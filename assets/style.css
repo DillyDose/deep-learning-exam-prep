@@ -442,3 +442,40 @@ body.reader pre { overflow-x: auto; max-width: 100%; }
 @media (max-width: 640px) { body.reader table { display: block; max-width: 100%; overflow-x: auto; } }
 body.reader :not(pre) > code { overflow-wrap: anywhere; }
 body.reader .qtext, body.reader .opt, body.reader .model-answer { overflow-wrap: anywhere; }
+
+/* ===== v2 reading polish (pilot L10 §3, 2026-11-29): one Thai+Latin face, concept cards, fewer box styles, tap tooltips ===== */
+body.v2 { font-family: "Sarabun", "Noto Sans Thai", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 18px; line-height: 1.85; max-width: 700px; }
+body.v2 h1, body.v2 h2, body.v2 h3 { font-family: inherit; font-weight: 700; }
+body.v2 h2 { font-size: 1.55rem; margin: 3em 0 0.4em; padding-top: 0.6em; border-top: 2px solid var(--ink); }
+body.v2 p { margin: 0.7em 0; }
+body.v2 .arc { display: grid; grid-template-columns: max-content 1fr; gap: 0.15em 0.8em; font-size: 0.95em; background: var(--accent-soft); border-radius: 10px; padding: 0.7em 1em; margin: 0.6em 0 1.6em; }
+body.v2 .arc b { color: var(--accent); white-space: nowrap; }
+body.v2 section.card { border: 1px solid var(--rule); border-radius: 14px; padding: 0.4em 1.3em 1em; margin: 1.8em 0; box-shadow: 0 1px 0 rgba(0,0,0,0.03); }
+body.v2 section.card > h3 { margin: 0.7em 0 0.5em; font-size: 1.22rem; }
+body.v2 section.card > h3 small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-soft); letter-spacing: 0.02em; }
+body.v2 .terms { font-size: 0.92em; margin: 0.2em 0 1em; display: flex; flex-wrap: wrap; gap: 0.4em; }
+body.v2 .terms > b { width: 100%; font-size: 0.78rem; color: var(--ink-soft); }
+body.v2 .terms span { background: #f4f2ec; border-radius: 999px; padding: 0.1em 0.8em; }
+body.v2 .terms dfn { font-style: normal; font-weight: 700; margin-right: 0.35em; }
+body.v2 p.lead { font-size: 1.06em; font-weight: 600; border-left: 4px solid var(--accent); padding-left: 0.8em; margin: 1em 0; }
+/* one box language: a thin coloured bar + small label, colour only where it means something */
+body.v2 p.pic, body.v2 p.num, body.v2 p.trap, body.v2 .numbox { background: none; border-radius: 0; border-left: 4px solid; padding: 0.1em 0 0.1em 0.9em; }
+body.v2 p.pic { border-color: #c9bfa8; color: var(--ink-soft); }
+body.v2 p.num, body.v2 .numbox { border-color: var(--good); }
+body.v2 p.trap { border-color: var(--bad); }
+body.v2 .numbox::before { content: "ลองตัวเลข"; display: block; font-size: 0.72rem; font-weight: 700; color: var(--good); }
+body.v2 .numbox table { margin: 0.3em 0 0.2em; font-size: 0.92em; }
+body.v2 .formula { border: 1px solid var(--rule); border-radius: 10px; margin: 1.2em 0; overflow: hidden; }
+body.v2 .formula > b { display: block; font-size: 0.72rem; color: var(--ink-soft); padding: 0.5em 1em 0; }
+body.v2 .formula .eq { border: none; border-radius: 0; margin: 0; }
+body.v2 .formula p.say { border: none; border-top: 1px dashed var(--rule); border-radius: 0; margin: 0; background: #fbfaf7; }
+body.v2 figure.thumb { max-width: 420px; }
+body.v2 figure.thumb figcaption { text-align: center; color: var(--ink-soft); }
+body.v2 details.more { border-left: 4px solid var(--rule); padding: 0.1em 0 0.1em 0.9em; margin: 1.2em 0; }
+body.v2 details.more > summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
+/* tap or hover tooltips for symbols and slide phrases */
+body.v2 abbr.sym { text-decoration: none; border-bottom: 1px dotted var(--accent); font-style: italic; cursor: help; }
+body.v2 [data-tip] { position: relative; }
+body.v2 [data-tip].tip-on::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; }
+@media (hover: hover) { body.v2 [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; } }
+@media (max-width: 640px) { body.v2 { font-size: 17px; } body.v2 section.card { padding: 0.3em 0.9em 0.8em; border-radius: 10px; } body.v2 .arc { grid-template-columns: 1fr; } }

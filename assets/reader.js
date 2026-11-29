@@ -37,5 +37,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }));
   if (location.hash) openTo(location.hash);
 
+  // v2 pages: tap a symbol or highlighted slide phrase to see its meaning (title alone does not show on phones)
+  if (document.body.classList.contains("v2")) {
+    document.querySelectorAll("mark.src[title]").forEach((m) => { m.dataset.tip = m.title; m.removeAttribute("title"); });
+    const tips = document.querySelectorAll("[data-tip]");
+    tips.forEach((el) => {
+      el.tabIndex = 0;
+      el.addEventListener("click", (e) => { e.stopPropagation(); const on = el.classList.contains("tip-on"); tips.forEach((x) => x.classList.remove("tip-on")); if (!on) el.classList.add("tip-on"); });
+    });
+    document.addEventListener("click", () => tips.forEach((x) => x.classList.remove("tip-on")));
+  }
+
   addEventListener("beforeprint", () => document.querySelectorAll("details.fold").forEach((d) => (d.open = true)));
 });

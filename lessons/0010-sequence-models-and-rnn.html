@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lesson 10: Sequence Models, RNN, GRU, LSTM และ Word Embeddings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <script defer src="../assets/katex/katex.min.js"></script>
@@ -11,7 +13,7 @@
 <script defer src="../assets/math.js"></script>
 <script defer src="../assets/reader.js"></script>
 </head>
-<body class="reader">
+<body class="reader v2">
 
 <nav class="lesson-nav">
   <span><a href="0009-functional-api-and-object-detection.html">← Lesson 9</a> · Lesson 10</span>
@@ -20,48 +22,62 @@
 
 <p class="kicker">Lecture 10 — Part 4.1 Sequence Modelling</p>
 <h1>Sequence Models: RNN, GRU, LSTM, Time Series และ Word Embeddings</h1>
-<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ ชี้เมาส์หรือแตะค้างเพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · ตัวอักษรขีดเส้นประแตะแล้วเห็นความหมาย · รูปสไลด์กดเพื่อขยาย</p>
 
-<p>Lesson 7–9 ทำงานกับภาพ ซึ่งสิ่งสำคัญคือตำแหน่งในพื้นที่ บทนี้เปลี่ยนเป็นข้อมูลที่สิ่งสำคัญคือลำดับ ได้แก่อนุกรมเวลาและข้อความ เรื่องเริ่มจาก RNN ที่อ่านทีละ step และจำสิ่งที่อ่านมาแล้ว ต่อด้วย GRU กับ LSTM ที่แก้ปัญหา RNN ลืมเรื่องที่อยู่ไกล แล้วจบที่การแปลงข้อความเป็นตัวเลขให้ RNN อ่านได้ ข้อสอบชอบถาม shape ของ input, จำนวน parameter ของ RNN, GRU, LSTM และค่า memory หลังผ่าน gate ซึ่งคิดด้วยมือได้ทั้งหมด</p>
+<p class="lead">บทนี้สอนโมเดลที่อ่านข้อมูลทีละชิ้นตามลำดับ และจำสิ่งที่อ่านมาแล้วไว้ใช้ต่อ</p>
+
+<p>Lesson 7–9 ทำงานกับภาพ ที่สำคัญคือตำแหน่งในพื้นที่ บทนี้เปลี่ยนเป็นข้อมูลที่ลำดับสำคัญ ได้แก่อนุกรมเวลาและข้อความ ข้อสอบชอบถาม shape ของ input จำนวน parameter และค่า memory หลังผ่าน gate ซึ่งคิดด้วยมือได้ทั้งหมด</p>
+
+<div class="arc"><b>ตอน 1–2</b><span>RNN อ่านทีละ step แต่ลืมเรื่องที่อยู่ไกล</span><b>ตอน 3</b><span>GRU กับ LSTM ใส่ประตูให้ความจำ แก้การลืม</span><b>ตอน 4</b><span>แก้ปัญหาตรงข้าม คือ gradient ระเบิด แล้วลองทายอุณหภูมิจริง</span><b>ตอน 5–6</b><span>แปลงข้อความเป็นตัวเลขให้ RNN อ่าน แล้วจำแนกรีวิวหนัง</span></div>
 
 <table class="map">
 <tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
 <tr><td>ทำไมต้องมี RNN</td><td>ลำดับสำคัญ ความยาวไม่เท่ากัน และต้องใช้ weight ซ้ำทุกตำแหน่ง</td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>RNN มีกี่แบบ เทรนอย่างไร</td><td>สี่แบบตาม \(T_x, T_y\) · BPTT บวก gradient ทุก step</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>GRU, LSTM แก้อะไร</td><td>gate คัดลอก memory ข้าม step ได้ gradient ไม่หาย</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>exploding gradient, dropout, bidirectional</td><td>clipping, tanh · recurrent dropout · อ่านสองทิศ · ซ้อนชั้น</td><td><a href="#s4">ตอน 4</a></td></tr>
-<tr><td>เตรียมข้อความอย่างไร</td><td>standardize → tokenize → vectorize · embedding แทน one-hot</td><td><a href="#s5">ตอน 5</a></td></tr>
+<tr><td>RNN มีกี่แบบ เทรนอย่างไร</td><td>สี่แบบตามความยาว input กับ output เทรนด้วย BPTT ที่รวม gradient ทุก step</td><td><a href="#s2">ตอน 2</a></td></tr>
+<tr><td>GRU, LSTM แก้อะไร</td><td>ประตูคัดลอก memory ข้าม step ได้ gradient ไม่จาง</td><td><a href="#s3">ตอน 3</a></td></tr>
+<tr><td>exploding gradient, dropout, bidirectional</td><td>clipping กับ tanh กัน gradient ระเบิด อ่านสองทิศ และซ้อนหลายชั้นได้</td><td><a href="#s4">ตอน 4</a></td></tr>
+<tr><td>เตรียมข้อความอย่างไร</td><td>standardize → tokenize → vectorize ใช้ embedding แทน one-hot</td><td><a href="#s5">ตอน 5</a></td></tr>
 <tr><td>โค้ด IMDB</td><td>TextVectorization, TF-IDF bigram, Embedding + Bi-LSTM, masking</td><td><a href="#s6">ตอน 6</a></td></tr>
 </table>
 
+<details class="more"><summary>ตารางสัญลักษณ์ทั้งบท</summary>
 <p class="legend">สีในสมการ: <span style="color:#c25e00">สีส้ม</span> คือ weight และ gate ที่เรียนได้</p>
-
 <table class="sym">
-<tr><td>\(x^{\langle t \rangle},\ \hat{y}^{\langle t \rangle}\)</td><td>input และ output ที่ time step \(t\)</td></tr>
-<tr><td>\(a^{\langle t \rangle}\)</td><td>hidden state ที่ step \(t\) · \(a^{\langle 0 \rangle} = 0\)</td></tr>
+<tr><td>\(x^{\langle t \rangle},\ \hat{y}^{\langle t \rangle}\)</td><td>input และผลทายที่ step \(t\)</td></tr>
+<tr><td>\(a^{\langle t \rangle}\)</td><td>hidden state ที่ step \(t\) เริ่มที่ \(a^{\langle 0 \rangle} = 0\)</td></tr>
 <tr><td>\(T_x,\ T_y\)</td><td>ความยาวลำดับ input และ output</td></tr>
 <tr><td>\(c^{\langle t \rangle},\ \tilde{c}^{\langle t \rangle}\)</td><td>memory cell และค่าใหม่ที่เสนอ</td></tr>
-<tr><td>\(\Gamma_u, \Gamma_r, \Gamma_f, \Gamma_o\)</td><td>update, reset, forget, output gate · sigmoid ช่วง 0 ถึง 1</td></tr>
+<tr><td>\(\Gamma_u, \Gamma_r, \Gamma_f, \Gamma_o\)</td><td>update, reset, forget, output gate ผ่าน sigmoid ค่า 0 ถึง 1</td></tr>
 <tr><td>\(*\)</td><td>คูณทีละสมาชิก</td></tr>
 </table>
+</details>
 
 <!-- ===================================================== -->
 <h2 id="s1">1. Sequence data และ RNN</h2>
 
-<h3 id="s1-why">1.1 ทำไม dense network ไม่พอ</h3>
+<div class="arc"><b>ปัญหา</b><span>dense network จาก Lesson 2–6 มองข้อมูลเป็นก้อนเดียว ไม่รู้ว่าอะไรมาก่อนมาหลัง</span><b>ทางแก้ในตอนนี้</b><span>RNN อ่านทีละ step แล้วส่งความจำต่อไปให้ step ถัดไป</span></div>
+
+<section class="card">
+<h3 id="s1-why"><small>1.1</small>ทำไม dense network ไม่พอ</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>sequential data</dfn>ข้อมูลที่ลำดับมีความหมาย</span><span><dfn>step</dfn>สมาชิกหนึ่งตัวในลำดับ เช่นหนึ่งคำ</span></div>
 
 <p class="pic">อ่านนิยายทีละหน้าแล้วลืมหน้าก่อนทุกครั้ง จะไม่รู้ว่าใครเป็นใคร การอ่านลำดับต้องจำสิ่งที่อ่านมาแล้วติดตัวไปด้วย</p>
 
-<p><mark class="src" data-p="2" title="Sequential data">ข้อมูลเชิงลำดับ</mark>คือข้อมูลที่เรียงตาม<mark class="src" data-p="2" title="some index">index บางอย่าง</mark> เช่น time series ที่เรียงตามเวลา ข้อความที่เรียงตามคำ และเสียงพูด งาน <mark class="src" data-p="2" title="natural language processing">natural language processing</mark> ที่ใช้ข้อมูลแบบนี้มีหลายรูป เช่น sentiment อ่านรีวิวหลายคำแล้วให้ดาวค่าเดียว speech recognition ฟังเสียงแล้วให้ข้อความ music generation รับแนวเพลงค่าเดียวแล้วสร้างลำดับโน้ต</p>
+<p class="lead">dense network ทำสามอย่างที่ข้อมูลเชิงลำดับต้องการไม่ได้</p>
 
-<p>dense network ที่เรียนมาใน Lesson 2–6 ไม่เหมาะกับข้อมูลแบบนี้ด้วยเหตุผลสามข้อ</p>
+<p><mark class="src" data-p="2" title="Sequential data">ข้อมูลเชิงลำดับ</mark>คือข้อมูลที่เรียงตาม<mark class="src" data-p="2" title="some index">index บางอย่าง</mark> เช่น time series เรียงตามเวลา ข้อความเรียงตามคำ และเสียงพูด</p>
+
+<p>งาน <mark class="src" data-p="2" title="natural language processing">natural language processing</mark> ใช้ข้อมูลแบบนี้หลายรูป sentiment อ่านรีวิวหลายคำแล้วให้ดาวค่าเดียว speech recognition ฟังเสียงแล้วให้ข้อความ music generation รับแนวเพลงค่าเดียวแล้วสร้างลำดับโน้ต</p>
 
 <table>
-<tr><th>เหตุผล</th><th>dense network ทำไม่ได้เพราะ</th></tr>
-<tr><td><mark class="src" data-p="3" title="order of elements matters">ลำดับของสมาชิกสำคัญ</mark> ค่าที่ step หนึ่งขึ้นกับ <mark class="src" data-p="3" title="previous elements">สมาชิกก่อนหน้า</mark></td><td>ไม่สน <mark class="src" data-p="3" title="orders">ลำดับ</mark> และ <mark class="src" data-p="3" title="inter-word relationships">ความสัมพันธ์ระหว่างคำ</mark> · "The dog bites the man." กับ "The man bites the dog." คำชุดเดียวกัน ความหมายตรงข้าม</td></tr>
-<tr><td>ลำดับมี <mark class="src" data-p="3" title="lengths">ความยาว</mark> ต่างกัน</td><td>ต้อง <mark class="src" data-p="3" title="same fixed lengths.">ยาวคงที่เท่ากัน</mark> เพราะ node ของ input layer ตายตัว</td></tr>
-<tr><td>ต้อง <mark class="src" data-p="3" title="reuse the feature learned across positions">ใช้ feature ที่เรียนได้ซ้ำทุกตำแหน่ง</mark></td><td>มี <mark class="src" data-p="3" title="no recurrent state">ไม่มี state ที่ส่งต่อ</mark> · รู้จัก "dog" ที่ตำแหน่ง 2 ไม่ช่วยตำแหน่ง 5 เพราะคนละ weight</td></tr>
+<tr><th>สิ่งที่ข้อมูลต้องการ</th><th>dense network ทำไม่ได้เพราะ</th></tr>
+<tr><td><mark class="src" data-p="3" title="order of elements matters">ลำดับของสมาชิกสำคัญ</mark> ค่าที่ step หนึ่งขึ้นกับ <mark class="src" data-p="3" title="previous elements">สมาชิกก่อนหน้า</mark></td><td>ไม่สน <mark class="src" data-p="3" title="orders">ลำดับ</mark> และ <mark class="src" data-p="3" title="inter-word relationships">ความสัมพันธ์ระหว่างคำ</mark> The dog bites the man กับ The man bites the dog ใช้คำชุดเดียวกัน แต่ความหมายตรงข้าม</td></tr>
+<tr><td>ลำดับมี <mark class="src" data-p="3" title="lengths">ความยาว</mark> ต่างกัน</td><td>input ต้อง <mark class="src" data-p="3" title="same fixed lengths.">ยาวคงที่เท่ากัน</mark> เพราะ node ของ input layer ตายตัว</td></tr>
+<tr><td>ต้อง <mark class="src" data-p="3" title="reuse the feature learned across positions">ใช้ feature ที่เรียนได้ซ้ำทุกตำแหน่ง</mark></td><td><mark class="src" data-p="3" title="no recurrent state">ไม่มี state ที่ส่งต่อ</mark> รู้จักคำว่า dog ที่ตำแหน่ง 2 ไม่ช่วยตำแหน่ง 5 เพราะคนละ weight</td></tr>
 </table>
+
+<p>สามข้อนี้ขนานกับเหตุผลที่ dense ไม่เหมาะกับภาพใน Lesson 7 ทางแก้ก็คล้ายกัน คือใช้ weight ชุดเดียวซ้ำทุกตำแหน่ง</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 2–3)</summary><div class="gallery">
 <figure>
@@ -73,24 +89,52 @@
 <figcaption>Lecture 10 หน้า 3 — Why do we need sequence models?</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s1-rnn">1.2 RNN และ shape ของ input</h3>
+<section class="card">
+<h3 id="s1-rnn"><small>1.2</small>RNN อ่านทีละ step และ input มีสามมิติ</h3>
 
-<p>RNN แก้ทั้งสามข้อด้วยการอ่าน<mark class="src" data-p="4" title="step by step">ทีละ step</mark> แต่ละ step รับ<mark class="src" data-p="4" title="one element in the sequence">สมาชิกหนึ่งตัวของลำดับ</mark> แล้วเก็บ<mark class="src" data-p="4" title="memory">ความจำ</mark>ของสิ่งที่เห็นมาแล้วไว้ใน hidden state ลูกศรวนกลับในรูปคือ output ของ hidden layer ที่ step นี้ถูกส่งกลับมาเป็น input ของ step ถัดไป และเพราะใช้ weight ชุดเดิมทุก step จึงรับลำดับ<mark class="src" data-p="4" title="arbitrary lengths">ยาวเท่าใดก็ได้</mark> แม้ในทางปฏิบัติมักใช้<mark class="src" data-p="4" title="fixed-sized inputs">input ขนาดคงที่</mark>เพื่อจัดเป็น batch ให้คำนวณเร็ว</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>hidden state <abbr class="sym" data-tip="hidden state ความจำที่ส่งต่อทุก step">a</abbr></dfn>ความจำที่ส่งต่อทุก step</span><span><dfn>recurrent connection</dfn>ลูกศรที่ส่ง state กลับมาใช้ step ถัดไป</span><span><dfn>batch</dfn>กลุ่มตัวอย่างที่ป้อนพร้อมกัน</span></div>
+
+<p class="lead">RNN อ่านสมาชิกทีละตัว ใช้ weight ชุดเดิมทุก step และเก็บสิ่งที่อ่านมาแล้วไว้ใน hidden state</p>
+
+<p>RNN แก้ทั้งสามข้อด้วยการอ่าน<mark class="src" data-p="4" title="step by step">ทีละ step</mark> แต่ละ step รับ<mark class="src" data-p="4" title="one element in the sequence">สมาชิกหนึ่งตัวของลำดับ</mark> แล้วเก็บ<mark class="src" data-p="4" title="memory">ความจำ</mark>ของสิ่งที่เห็นมาแล้วไว้ใน hidden state</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p04.png" alt="Lecture 10 หน้า 4: Recurrent Neural Networks: recurrent connection และโค้ด SimpleRNN" loading="lazy">
 <figcaption>Lecture 10 หน้า 4 — Recurrent Neural Networks: recurrent connection และโค้ด SimpleRNN</figcaption>
 </figure>
+<p>ลูกศรวนกลับในรูปคือ output ของ hidden layer ที่ step นี้ ถูกส่งกลับมาเป็น input ของ step ถัดไป weight เป็นชุดเดิมทุก step RNN รับลำดับ<mark class="src" data-p="4" title="arbitrary lengths">ยาวเท่าใดก็ได้</mark> แต่ในทางปฏิบัติมักใช้<mark class="src" data-p="4" title="fixed-sized inputs">input ขนาดคงที่</mark>เพื่อจัดเป็น batch ให้คำนวณเร็ว</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p05.png" alt="Lecture 10 หน้า 5: Example on Temperature Forecasting: ตารางข้อมูลดิบ" loading="lazy">
 <figcaption>Lecture 10 หน้า 5 — Example on Temperature Forecasting: ตารางข้อมูลดิบ</figcaption>
 </figure>
+<p>ข้อมูลที่ใช้ทั้งบทคือตารางนี้ weather timeseries จาก Jena หนึ่งแถวต่อ 10 นาที มี 14 คอลัมน์ เช่นความกดอากาศ p ค่าแรก 996.52 และอุณหภูมิ T ค่าแรก −8.02 ซึ่งเป็นค่าที่จะทาย เลข 14 ในโค้ดข้างล่างคือจำนวนคอลัมน์นี้</p>
 
-<p>ข้อมูลที่ใช้ทั้งบทคือตารางนี้ weather timeseries จาก Jena หนึ่งแถวต่อ 10 นาที มี 14 คอลัมน์ เช่นความกดอากาศ p ค่าแรก 996.52 และอุณหภูมิ T ค่าแรก −8.02 ซึ่งเป็นค่าที่จะทาย เลข 14 ในโค้ดและสูตรข้างล่างคือจำนวนคอลัมน์นี้ ส่วน −8.02, −8.41, −8.51 คืออุณหภูมิสามแถวแรกที่จะเห็นอีกในหน้า 6</p>
+<p>หัวสไลด์หน้า 5 ถามว่า What is the dimension of input to RNNs คำตอบคือสามมิติ</p>
 
-<p>โค้ดในสไลด์หน้า 4 ข้างบนใช้ SimpleRNN 16 neuron กับข้อมูลนี้ raw_data.shape[-1] คือ 14 สังเกตว่าจำนวน parameter ไม่ขึ้นกับความยาวลำดับ ลำดับยาว 3 หรือ 120 ก็ใช้ weight ชุดเดียวกัน</p>
+<div class="formula"><b>input ของ RNN</b>
+<div class="eq">\[\text{input ของ RNN} = (\text{batch size},\ \text{sequence},\ \text{feature})\]</div>
+<p class="say">กี่ตัวอย่างต่อ batch แต่ละตัวอย่างยาวกี่ step และแต่ละ step มีกี่ตัวแปร</p>
+</div>
+
+<figure class="viz"><img src="../assets/viz/l10-shapes.svg" alt="หน้าต่างเลื่อนบนคอลัมน์อุณหภูมิ"></figure>
+<p>หน้าต่างยาว 3 เลื่อนลงทีละแถว target คือค่าถัดจากหน้าต่าง batch ในรูปมี 7 หน้าต่าง ถ้าใช้แค่อุณหภูมิได้ shape (7, 3, 1) ถ้าใช้ทั้ง 14 คอลัมน์ได้ (7, 3, 14)</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl10-p06.png" alt="Lecture 10 หน้า 6: RNNs Unrolled Through Time: univariate" loading="lazy">
+<figcaption>Lecture 10 หน้า 6 — RNNs Unrolled Through Time: univariate</figcaption>
+</figure>
+<p>แบบ <mark class="src" data-p="6" title="Univariate Feature Sequence Target Example of 1 batch">univariate</mark> แต่ละ step มีค่าเดียวคืออุณหภูมิ ป้อน −8.02, −8.41, −8.51 แล้วทาย −8.31 รูป RNN สามกล่องเรียกว่า unrolled คือ RNN ตัวเดียวกันวาดซ้ำสามครั้งตามเวลา ไม่ใช่สาม layer</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl10-p07.png" alt="Lecture 10 หน้า 7: RNNs Unrolled Through Time (2): multivariate" loading="lazy">
+<figcaption>Lecture 10 หน้า 7 — RNNs Unrolled Through Time (2): multivariate</figcaption>
+</figure>
+<p>แบบ <mark class="src" data-p="7" title="Multivariate Feature Sequence Target Example of 1 batch">multivariate</mark> แต่ละ step เป็น vector 14 ค่า เช่น [996.52, −8.02, …] แต่ target ยังเป็นอุณหภูมิค่าเดียว −8.31</p>
+
+<p>โค้ดในสไลด์หน้า 4 ใช้ SimpleRNN 16 neuron กับข้อมูลนี้ raw_data.shape[-1] คือ 14</p>
 
 <pre><code>model = Sequential()
 model.add(layers.SimpleRNN(16, return_sequences=True,
@@ -100,64 +144,70 @@ model.summary()</code></pre>
 
 <table class="codeexp compact">
 <tr><td><code>layers.SimpleRNN(16, ...)</code></td><td>hidden state ยาว 16</td></tr>
-<tr><td><code>return_sequences=True</code></td><td>คืน state ทุก step shape (None, None, 16) · default False คืนแค่ step สุดท้าย (None, 16)</td></tr>
-<tr><td><code>input_shape=(None, raw_data.shape[-1])</code></td><td>(ความยาวลำดับ, feature) · None = ยาวเท่าใดก็ได้ · 14 feature</td></tr>
+<tr><td><code>return_sequences=True</code></td><td>คืน state ทุก step shape (None, None, 16) ถ้าเป็น False ซึ่งเป็น default คืนแค่ step สุดท้าย (None, 16)</td></tr>
+<tr><td><code>input_shape=(None, raw_data.shape[-1])</code></td><td>ความยาวลำดับกับจำนวน feature None คือยาวเท่าใดก็ได้ feature มี 14</td></tr>
 <tr><td><code>layers.Dense(1)</code></td><td>ทาย 1 ค่าต่อ step</td></tr>
 </table>
 
+<div class="formula"><b>นับ parameter ของ SimpleRNN</b>
 <div class="eq">\[\#\text{param}_{\text{SimpleRNN}} = n\,(n + m) + n\]</div>
-<p class="say">n คือจำนวน neuron m คือจำนวน feature ของ input · n·m จาก input, n·n จาก state ก่อนหน้า, n คือ bias</p>
+<p class="say"><abbr class="sym" data-tip="จำนวน neuron คือความยาวของ hidden state">n</abbr> คือจำนวน neuron <abbr class="sym" data-tip="จำนวน feature ต่อ step">m</abbr> คือจำนวน feature ส่วน n·m มาจาก input ส่วน n·n มาจาก state ก่อนหน้า และ n ตัวสุดท้ายคือ bias ความยาวลำดับไม่อยู่ในสูตร เพราะใช้ weight ชุดเดียวทุก step</p>
+</div>
 
-<p class="num">n = 16, m = 14: W_x 14·16 = 224 · W_a 16·16 = 256 · bias 16 · รวม 496 · Dense(1) 17 · ทั้งโมเดล 513 ตรงกับ model.summary() ในสไลด์หน้า 4 · ถ้าเป็น Dense 16 node จะได้ 240 ส่วนต่าง 256 คือ recurrent connection</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>n = 16 และ m = 14</th><th>parameter</th></tr>
+<tr><td><abbr class="sym" data-tip="weight ที่คูณ input ปัจจุบัน">W<sub>x</sub></abbr> รับ input 14 × 16</td><td>224</td></tr>
+<tr><td><abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> รับ state 16 × 16</td><td>256</td></tr>
+<tr><td>bias</td><td>16</td></tr>
+<tr><td>SimpleRNN รวม</td><td>496</td></tr>
+<tr><td>ทั้งโมเดล บวก Dense(1) อีก 17</td><td>513 ตรงกับ model.summary() ในสไลด์หน้า 4</td></tr>
+</table>
+<p>ถ้าเป็น Dense 16 node ธรรมดาจะได้ 240 ส่วนต่าง 256 คือ recurrent connection</p>
+</div>
 
-<p>หัวสไลด์หน้า 5 ถามว่า "What is the dimension of input to RNNs?" คำตอบคือสามมิติ</p>
-
-<div class="eq">\[\text{input ของ RNN} = (\text{batch size},\ \text{sequence},\ \text{feature})\]</div>
-<p class="say">กี่ตัวอย่างต่อ batch, แต่ละตัวอย่างยาวกี่ step, แต่ละ step มีกี่ตัวแปร</p>
-
-<figure class="viz"><img src="../assets/viz/l10-shapes.svg" alt="หน้าต่างเลื่อนบนคอลัมน์อุณหภูมิ"></figure>
-<p>หน้าต่างยาว 3 เลื่อนลงทีละแถว target คือค่าถัดจากหน้าต่าง batch ตัวอย่างนี้มี 7 หน้าต่าง ถ้าใช้แค่อุณหภูมิได้ (7, 3, 1) ถ้าใช้ทั้ง 14 คอลัมน์ได้ (7, 3, 14)</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl10-p06.png" alt="Lecture 10 หน้า 6: RNNs Unrolled Through Time: univariate" loading="lazy">
-<figcaption>Lecture 10 หน้า 6 — RNNs Unrolled Through Time: univariate</figcaption>
-</figure>
-
-<p>แบบ <mark class="src" data-p="6" title="Univariate Feature Sequence Target Example of 1 batch">univariate</mark> แต่ละ step มีค่าเดียวคืออุณหภูมิ ป้อน −8.02, −8.41, −8.51 แล้วทาย −8.31 รูปที่วาด RNN เรียงสามกล่องเรียกว่า unrolled คือ RNN ตัวเดียวกันวาดซ้ำสามครั้งตามเวลา ไม่ใช่สาม layer</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl10-p07.png" alt="Lecture 10 หน้า 7: RNNs Unrolled Through Time (2): multivariate" loading="lazy">
-<figcaption>Lecture 10 หน้า 7 — RNNs Unrolled Through Time (2): multivariate</figcaption>
-</figure>
-
-<p>แบบ <mark class="src" data-p="7" title="Multivariate Feature Sequence Target Example of 1 batch">multivariate</mark> แต่ละ step เป็น vector 14 ค่า เช่น [996.52, −8.02, …] แต่ target ยังเป็นอุณหภูมิค่าเดียว −8.31</p>
-
-<p class="trap">ความยาวลำดับไม่อยู่ในสูตร parameter · univariate คือ feature = 1 ไม่ใช่ sequence = 1</p>
+<p class="trap">ความยาวลำดับไม่อยู่ในสูตร parameter และ univariate คือ feature = 1 ไม่ใช่ sequence = 1</p>
 
 <details class="check"><summary>SimpleRNN(32) รับ input 10 feature มี parameter เท่าใด</summary>
 <p>32 × (32 + 10) + 32 = 1,344 + 32 = 1,376</p>
 </details>
+</section>
 
-<h3 id="s1-fwd">1.3 Forward propagation</h3>
+<section class="card">
+<h3 id="s1-fwd"><small>1.3</small>Forward propagation: state ใหม่มาจากไหน</h3>
 
-<div class="eq">\[a^{\langle t \rangle} = g\big(\net{W_a}\, a^{\langle t-1 \rangle} + \net{W_x}\, x^{\langle t \rangle} + \net{b_a}\big) = g\big(\net{W}\,[a^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_a}\big) \qquad \hat{y}^{\langle t \rangle} = g\big(\net{W_y}\, a^{\langle t \rangle} + \net{b_y}\big)\]</div>
-<p class="say">state ใหม่ = activation ของ state เก่าผ่าน W_a บวก input ปัจจุบันผ่าน W_x บวก bias · g ของ state คือ tanh · step แรกใช้ a⟨0⟩ = 0</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn><abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> กับ <abbr class="sym" data-tip="weight ที่คูณ input ปัจจุบัน">W<sub>x</sub></abbr></dfn>weight ของ state เก่ากับของ input ใหม่</span><span><dfn>memory cell</dfn>หน่วยที่ทำงานวนซ้ำทุก step</span></div>
+
+<p class="lead">state ใหม่ คือส่วนผสมของ state เก่ากับ input ปัจจุบัน แล้วผ่าน tanh</p>
+
+<figure class="viz"><img src="../assets/viz/l10-unroll.svg" alt="RNN unrolled สาม step"></figure>
+<p>รูปใช้ <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> = 0.5, <abbr class="sym" data-tip="weight ที่คูณ input ปัจจุบัน">W<sub>x</sub></abbr> = 1, bias 0 และ input 1, 0.5, −1 แต่ละกล่องคือ cell เดียวกันที่ step ต่างกัน state ของ step ก่อนถูกส่งเข้า step ถัดไปตามลูกศรฟ้า</p>
+
+<div class="numbox">
+<table class="compact">
+<tr><th>step</th><th>คำนวณ</th><th><abbr class="sym" data-tip="hidden state ความจำที่ส่งต่อทุก step">a</abbr></th></tr>
+<tr><td>1</td><td>tanh(0.5 × 0 + 1)</td><td>0.7616</td></tr>
+<tr><td>2</td><td>tanh(0.5 × 0.7616 + 0.5) = tanh(0.8808)</td><td>0.7068</td></tr>
+<tr><td>3</td><td>tanh(0.5 × 0.7068 − 1) = tanh(−0.6466)</td><td>−0.5694</td></tr>
+</table>
+</div>
+
+<div class="formula"><b>เขียนเป็นสูตร</b>
+<div class="eq">\[a^{\langle t \rangle} = g\big(\net{W_a}\, a^{\langle t-1 \rangle} + \net{W_x}\, x^{\langle t \rangle} + \net{b_a}\big) = g\big(\net{W}\,[a^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_a}\big)\]
+\[\hat{y}^{\langle t \rangle} = g\big(\net{W_y}\, a^{\langle t \rangle} + \net{b_y}\big)\]</div>
+<p class="say">state ใหม่ คือ activation ของ state เก่าคูณ <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> บวก input ปัจจุบันคูณ <abbr class="sym" data-tip="weight ที่คูณ input ปัจจุบัน">W<sub>x</sub></abbr> บวก bias g ของ state คือ tanh และ step แรกเริ่มที่ <abbr class="sym" data-tip="hidden state ความจำที่ส่งต่อทุก step">a</abbr>⟨0⟩ = 0 บรรทัดล่างแปลง state เป็นผลทาย <abbr class="sym" data-tip="ผลทายของ step นั้น">ŷ</abbr></p>
+</div>
 
 <table class="sym">
 <tr><td>\(W_x\)</td><td>\(n_{inputs} \times n_{neurons}\) weight ของ input</td></tr>
 <tr><td>\(W_a\)</td><td>\(n_{neurons} \times n_{neurons}\) weight ของ state ก่อนหน้า</td></tr>
-<tr><td>\(W\)</td><td>\((n_{neurons} + n_{inputs}) \times n_{neurons}\) คือ W_a กับ W_x ต่อกัน · 16 กับ 14 ได้ 30 × 16 = 480</td></tr>
+<tr><td>\(W\)</td><td>\((n_{neurons} + n_{inputs}) \times n_{neurons}\) คือ W<sub>a</sub> กับ W<sub>x</sub> ต่อกัน 16 กับ 14 ได้ 30 × 16 = 480</td></tr>
 <tr><td>\(a^{\langle t \rangle}\)</td><td>\(m \times n_{neurons}\) เมื่อ m คือจำนวนตัวอย่างใน batch</td></tr>
 </table>
 
-<p>จุดสำคัญคือ W_a, W_x และ W_y ใช้ชุดเดียวกันทุก time step แบบเดียวกับที่ filter ของ CNN ใช้ซ้ำทุกตำแหน่ง parameter จึงน้อยลงมาก หน่วยที่ทำงานวนซ้ำนี้เรียกว่า memory cell</p>
+<p><abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr>, <abbr class="sym" data-tip="weight ที่คูณ input ปัจจุบัน">W<sub>x</sub></abbr> และ <abbr class="sym" data-tip="weight ที่แปลง state เป็นผลทาย">W<sub>y</sub></abbr> ใช้ชุดเดียวกันทุก time step แบบเดียวกับที่ filter ของ CNN ใช้ซ้ำทุกตำแหน่ง parameter เลยน้อยลงมาก หน่วยที่ทำงานวนซ้ำนี้เรียกว่า memory cell</p>
 
-<figure class="viz"><img src="../assets/viz/l10-unroll.svg" alt="RNN unrolled สาม step"></figure>
-<p>ตัวอย่างในรูปใช้ W_a = 0.5, W_x = 1, bias 0 และ input 1, 0.5, −1 แต่ละกล่องคือ cell เดียวกันที่ step ต่างกัน state ของ step ก่อนถูกส่งเข้า step ถัดไปตามลูกศรฟ้า</p>
-
-<p class="num">a⟨1⟩ = tanh(0.5·0 + 1) = 0.7616 · a⟨2⟩ = tanh(0.5·0.7616 + 0.5) = tanh(0.8808) = 0.7068 · a⟨3⟩ = tanh(0.5·0.7068 − 1) = tanh(−0.6466) = −0.5694</p>
-
-<p class="trap">unrolled 3 step ไม่ใช่ 3 layer ที่ weight ต่างกัน · weight ชุดเดียวใช้ทุก step</p>
+<p class="trap">unrolled 3 step ไม่ใช่ 3 layer ที่ weight ต่างกัน weight ชุดเดียวใช้ทุก step</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 8–9)</summary><div class="gallery">
 <figure>
@@ -169,28 +219,33 @@ model.summary()</code></pre>
 <figcaption>Lecture 10 หน้า 9 — Forward Propagation: memory cell และ shape</figcaption>
 </figure>
 </div></details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. ชนิดของ RNN, BPTT และ vanishing gradient</h2>
 
-<h3 id="s2-types">2.1 สี่ชนิดของ RNN</h3>
+<div class="arc"><b>ปัญหา</b><span>งานแต่ละแบบมี input กับ output ยาวไม่เท่ากัน และยังไม่รู้ว่า RNN เทรนอย่างไร</span><b>ทางแก้ในตอนนี้</b><span>แบ่ง RNN เป็นสี่ชนิด และเทรนด้วย BPTT</span><b>ปัญหาที่เหลือ</b><span>gradient จางเมื่อลำดับยาว ตอน 3 จะแก้</span></div>
 
-<p>RNN แบ่งได้สี่แบบตามความยาวของ input (\(T_x\)) และ output (\(T_y\))</p>
+<section class="card">
+<h3 id="s2-types"><small>2.1</small>สี่ชนิดของ RNN ตามความยาว input กับ output</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn><abbr class="sym" data-tip="ความยาวลำดับ input">T<sub>x</sub></abbr> กับ <abbr class="sym" data-tip="ความยาวลำดับ output">T<sub>y</sub></abbr></dfn>ความยาวลำดับ input กับ output</span><span><dfn>encoder กับ decoder</dfn>ส่วนอ่านกับส่วนสร้างประโยค</span></div>
+
+<p class="lead">ดูแค่สองเลข คือ input ยาวเท่าไร และ output ยาวเท่าไร ก็รู้ว่าเป็น RNN ชนิดไหน</p>
 
 <table>
 <tr><th>ชนิด</th><th>เงื่อนไข</th><th>ตัวอย่าง</th><th>Keras</th></tr>
 <tr><td>sequence-to-vector</td><td>\(T_x > 1,\ T_y = 1\)</td><td>sentiment: รีวิว → ดาว</td><td>return_sequences=False</td></tr>
-<tr><td>vector-to-sequence</td><td>\(T_x = 1,\ T_y > 1\)</td><td>music generation, language model สร้างชื่อทีละตัวอักษร output ป้อนกลับเป็น input</td><td></td></tr>
-<tr><td>sequence-to-sequence</td><td>\(T_x = T_y\)</td><td>named entity recognition ติดป้าย 0/1 ทุกคำ</td><td>return_sequences=True</td></tr>
-<tr><td>encoder–decoder</td><td>\(T_x \neq T_y\)</td><td>แปล "Good Morning" → "สวัสดีครับ" decoder เริ่มจาก &lt;SOS&gt;</td><td></td></tr>
+<tr><td>vector-to-sequence</td><td>\(T_x = 1,\ T_y > 1\)</td><td>music generation และ language model ที่สร้างชื่อทีละตัวอักษร output ป้อนกลับเป็น input</td><td></td></tr>
+<tr><td>sequence-to-sequence</td><td>\(T_x = T_y\)</td><td>named entity recognition ติดป้าย 0 หรือ 1 ทุกคำ</td><td>return_sequences=True</td></tr>
+<tr><td>encoder–decoder</td><td>\(T_x \neq T_y\)</td><td>แปล Good Morning → สวัสดีครับ decoder เริ่มจาก &lt;SOS&gt;</td><td></td></tr>
 </table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p11.png" alt="Lecture 10 หน้า 11: Different Types of RNN (2): sequence-to-sequence และ encoder–decoder" loading="lazy">
 <figcaption>Lecture 10 หน้า 11 — Different Types of RNN (2): sequence-to-sequence และ encoder–decoder</figcaption>
 </figure>
-
-<p>การแปลภาษาใช้ sequence-to-sequence ตรงๆ ไม่ได้ เพราะจำนวนคำต้นทางกับปลายทางไม่เท่ากัน encoder จึงอ่านทั้งประโยคเก็บเป็น vector ก่อน แล้ว decoder ค่อยสร้างประโยคใหม่ทีละคำ เรื่องนี้ใช้ต่อใน Lesson 11</p>
+<p>การแปลภาษาใช้ sequence-to-sequence ตรงๆ ไม่ได้ เพราะจำนวนคำต้นทางกับปลายทางไม่เท่ากัน encoder อ่านทั้งประโยคเก็บเป็น vector ก่อน แล้ว decoder สร้างประโยคใหม่ทีละคำ เรื่องนี้ใช้ต่อใน Lesson 11</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 10)</summary><div class="gallery">
 <figure>
@@ -198,69 +253,117 @@ model.summary()</code></pre>
 <figcaption>Lecture 10 หน้า 10 — Different Types of RNN: sequence-to-vector และ vector-to-sequence</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s2-bptt">2.2 BPTT</h3>
+<section class="card">
+<h3 id="s2-bptt"><small>2.2</small>BPTT: รวม gradient ทุก step แล้วอัปเดตครั้งเดียว</h3>
 
-<p>BPTT คือ backpropagation บน network ที่คลี่ตามเวลา ขั้นแรก<mark class="src" data-p="12" title="First forward pass through the unrolled network">forward ผ่าน network ที่คลี่</mark> แล้ว<mark class="src" data-p="12" title="Then the output sequence is evaluated using a cost function">ประเมินลำดับ output ด้วย cost function</mark> ซึ่ง<mark class="src" data-p="12" title="BPTT is done at each point in time where the cost function is based on all the loss at every time step">รวม loss ของทุก time step</mark> จากนั้น<mark class="src" data-p="12" title="Gradients of cost function are then propagated backward through the unrolled networks (backward over timesteps)">ส่ง gradient ย้อนกลับตามเวลา</mark> และ<mark class="src" data-p="12" title="Model parameters are updated using the gradients computed during BPTT.">อัปเดต parameter</mark> จุดที่ต่างจาก backprop ปกติคือ<mark class="src" data-p="12" title="Because the weights are shared across the different time steps in the case of RNNs, we need to sum up the gradients across the various time steps in the case of BPTT.">weight ใช้ร่วมกันทุก step จึงต้องบวก gradient ของทุก step เข้าด้วยกัน</mark>ก่อนอัปเดต และ<mark class="src" data-p="12" title="Note the loss may ignore some outputs such as in a sequence-to-vector RNN.">loss อาจไม่ใช้บาง output</mark> เช่น sequence-to-vector ที่ใช้แค่ output สุดท้าย</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>BPTT</dfn>Backpropagation Through Time คือ backprop บน RNN ที่คลี่ตามเวลา</span></div>
+
+<p class="lead">weight ตัวเดียวถูกใช้ทุก step ตอนเทรนเลยต้องรวม gradient จากทุก step ก่อนแล้วค่อยอัปเดต</p>
+
+<p>BPTT ทำสี่ขั้น ขั้นแรก<mark class="src" data-p="12" title="First forward pass through the unrolled network">forward ผ่าน network ที่คลี่</mark> ขั้นสอง<mark class="src" data-p="12" title="Then the output sequence is evaluated using a cost function">ประเมินลำดับ output ด้วย cost function</mark> ซึ่ง<mark class="src" data-p="12" title="BPTT is done at each point in time where the cost function is based on all the loss at every time step">รวม loss ของทุก time step</mark> ขั้นสาม<mark class="src" data-p="12" title="Gradients of cost function are then propagated backward through the unrolled networks (backward over timesteps)">ส่ง gradient ย้อนกลับตามเวลา</mark> ขั้นสี่<mark class="src" data-p="12" title="Model parameters are updated using the gradients computed during BPTT.">อัปเดต parameter</mark></p>
+
+<p>จุดที่ต่างจาก backprop ปกติมีสองข้อ ข้อแรก<mark class="src" data-p="12" title="Because the weights are shared across the different time steps in the case of RNNs, we need to sum up the gradients across the various time steps in the case of BPTT.">weight ใช้ร่วมกันทุก step ต้องบวก gradient ของทุก step เข้าด้วยกัน</mark>ก่อนอัปเดต ข้อสอง<mark class="src" data-p="12" title="Note the loss may ignore some outputs such as in a sequence-to-vector RNN.">loss อาจไม่ใช้บาง output</mark> เช่น sequence-to-vector ที่ใช้แค่ output สุดท้าย</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p12.png" alt="Lecture 10 หน้า 12: BPTT: Back Propagation through Time" loading="lazy">
 <figcaption>Lecture 10 หน้า 12 — BPTT: Back Propagation through Time</figcaption>
 </figure>
+<p>ในรูป gradient ของ <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> จากสาม step ถูกรวมเป็นค่าเดียว เพราะ <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> มีตัวเดียวและอัปเดตครั้งเดียว</p>
 
-<p>ในรูป gradient ของ W_a จากสาม step ถูกรวมเป็นค่าเดียว เพราะ W_a มีตัวเดียวและอัปเดตครั้งเดียว</p>
+<div class="numbox">
+<p>สมมติ <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> เดิม 0.50 learning rate 0.1 gradient จากสาม step คือ 0.20, 0.05, −0.10 รวมได้ 0.15 <abbr class="sym" data-tip="weight ที่คูณ state ของ step ก่อน">W<sub>a</sub></abbr> ใหม่ = 0.50 − 0.1 × 0.15 = 0.485</p>
+</div>
+</section>
 
-<p class="num">สมมติ W_a เดิม 0.50 และ gradient ของ W_a จาก 3 step = 0.20, 0.05, −0.10 รวม 0.15 · lr 0.1: W_a = 0.50 − 0.1 × 0.15 = 0.485</p>
+<section class="card">
+<h3 id="s2-vanish"><small>2.3</small>ปัญหาของ simple RNN: ลืมเรื่องที่อยู่ไกล</h3>
 
-<h3 id="s2-vanish">2.3 ปัญหาของ simple RNN</h3>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>vanishing gradient</dfn>gradient เล็กลงเรื่อยๆ จนชั้นต้นแทบไม่เรียน</span><span><dfn>long-range dependency</dfn>คำสองคำที่เกี่ยวกันแต่อยู่ห่างกัน</span></div>
 
 <p class="pic">เล่นกระซิบต่อกันสิบคน ข้อความของคนแรกเพี้ยนและจางลงทุกครั้งที่ส่งต่อ พอถึงคนสุดท้ายแทบไม่เหลือ</p>
+
+<p class="lead">gradient ถูกคูณซ้ำทุก step ตอนย้อนเวลา ลำดับยาวมาก ข้อมูลจากคำแรกๆ เลยแทบไม่ส่งผล</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p13.png" alt="Lecture 10 หน้า 13: The Problems of Simple RNN: long-range dependencies" loading="lazy">
 <figcaption>Lecture 10 หน้า 13 — The Problems of Simple RNN: long-range dependencies</figcaption>
 </figure>
+<p>Simple RNN จับ<mark class="src" data-p="13" title="long-range dependencies">ความสัมพันธ์ระยะไกล</mark>ได้ไม่ดี ประโยคในสไลด์ That man who met Tenjiro … is my neighbor กริยา is ต้องเป็นเอกพจน์ให้เข้ากับ man ที่อยู่ห่างออกไปหลายคำ</p>
 
-<p>Simple RNN จับ<mark class="src" data-p="13" title="long-range dependencies">ความสัมพันธ์ระยะไกล</mark>ได้ไม่ดี เช่นประโยค "That man who met Tenjiro … is my neighbor." กริยา is ต้องเป็นเอกพจน์ให้เข้ากับ man ที่อยู่ห่างออกไปหลายคำ ความสัมพันธ์<mark class="src" data-p="13" title="man is">man กับ is</mark>นี้หายไปเพราะ<mark class="src" data-p="13" title="vanishing gradient problem">ปัญหา vanishing gradient</mark> แบบเดียวกับ network ที่ลึกมากใน Lesson 5 ตอนส่ง gradient ย้อนเวลา gradient ถูกคูณซ้ำทุก step จึงเล็กลงแบบ exponential ตามจำนวน step ลำดับที่ยาวมากจึงอาจ<mark class="src" data-p="13" title="untrainable">เทรนไม่ได้</mark> initialization, optimizer หรือ dropout ช่วยได้บ้าง แต่จะแก้จริงต้องเปลี่ยนเป็น<mark class="src" data-p="13" title="better architectures">สถาปัตยกรรมที่ดีกว่า</mark> คือ GRU และ LSTM ในตอนถัดไป</p>
+<p>ความสัมพันธ์<mark class="src" data-p="13" title="man is">man กับ is</mark>นี้หายไปเพราะ<mark class="src" data-p="13" title="vanishing gradient problem">ปัญหา vanishing gradient</mark> แบบเดียวกับ network ที่ลึกมากใน Lesson 5 ลำดับที่ยาวมากอาจ<mark class="src" data-p="13" title="untrainable">เทรนไม่ได้</mark> initialization, optimizer หรือ dropout ช่วยได้บ้าง แต่จะแก้จริงต้องเปลี่ยนเป็น<mark class="src" data-p="13" title="better architectures">สถาปัตยกรรมที่ดีกว่า</mark> คือ GRU และ LSTM ในตอนถัดไป</p>
 
-<p class="num">สมมติ gradient ถูกคูณด้วยค่าเดิมทุก step ที่ย้อน · ตัวคูณ 0.9 ย้อน 10 step: 0.349 · 50 step: 0.0052 · ตัวคูณ 0.5 ย้อน 10 step: 0.00098 · ตัวคูณ 1.1 ย้อน 50 step: 117.4 คือ exploding</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>สมมติ gradient ถูกคูณด้วยค่าเดิมทุก step</th><th>ย้อน 10 step</th><th>ย้อน 50 step</th></tr>
+<tr><td>ตัวคูณ 0.9</td><td>0.349</td><td>0.0052</td></tr>
+<tr><td>ตัวคูณ 0.5</td><td>0.00098</td><td>แทบเป็นศูนย์</td></tr>
+<tr><td>ตัวคูณ 1.1 ซึ่งคือ exploding</td><td>2.59</td><td>117.4</td></tr>
+</table>
+</div>
 
-<p class="trap">BPTT บวก gradient ทุก step แล้วอัปเดตครั้งเดียว ไม่ใช่อัปเดตทีละ step · ตัวคูณมากกว่า 1 นิดเดียวก็ระเบิดได้</p>
+<p class="trap">BPTT บวก gradient ทุก step แล้วอัปเดตครั้งเดียว ไม่ใช่อัปเดตทีละ step และตัวคูณมากกว่า 1 นิดเดียวก็ระเบิดได้</p>
+</section>
 
-<!-- ===================================================== -->
 <h2 id="s3">3. GRU และ LSTM</h2>
 
-<h3 id="s3-gru">3.1 GRU</h3>
+<div class="arc"><b>ปัญหาจากตอน 2</b><span>simple RNN ลืมคำที่อยู่ไกล เพราะ gradient ถูกคูณซ้ำทุก step จนจาง</span><b>ทางแก้ในตอนนี้</b><span>ใส่ประตูให้ความจำ ให้เลือกได้ว่าจะจดของใหม่หรือเก็บของเดิมไว้</span><b>ตอนถัดไป</b><span>แก้ปัญหาตรงข้าม คือ gradient ที่ระเบิด</span></div>
 
-<p class="pic">จดโน้ตลงสมุด เจอข้อมูลสำคัญก็เขียนทับ เจอเรื่องไม่สำคัญก็ไม่แตะสมุด หน้าที่จดไว้จึงอยู่รอดไปถึงตอนต้องใช้</p>
+<section class="card">
+<h3 id="s3-gru"><small>3.1</small>GRU: ความจำที่มีประตูเดียว</h3>
 
-<p>GRU (Cho et al., 2014) เพิ่มทางให้ข้อมูลข้ามหลาย step ได้โดยไม่จาง ใน GRU memory cell คือ hidden state เอง \(c^{\langle t \rangle} = a^{\langle t \rangle}\) แบบ simplified มี gate ตัวเดียวคือ update gate Γ_u ซึ่งตัดสินทุก step ว่าจะเขียน memory ใหม่หรือเก็บของเดิมไว้ สไลด์หน้า 14 ใช้ประโยค "<mark class="src" data-p="14" title="Man is">Man … is</mark>" แถว Γ_u ใต้แต่ละคำคือ 1, 0, 0, 0 ที่คำ man, who, met, Tenjiro ส่วนช่อง ? ที่คำ is คือสิ่งที่ต้องคิดต่อ</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>memory <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr></dfn>สมุดจดที่ส่งต่อทุก step</span><span><dfn>gate</dfn>ประตูที่เปิดได้ 0 ถึง 1</span><span><dfn>update gate <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr></dfn>ประตูที่ตัดสินว่าจะจดของใหม่ไหม</span></div>
+
+<p class="pic">จดโน้ตลงสมุด เจอข้อมูลสำคัญก็เขียนทับ เจอเรื่องไม่สำคัญก็ไม่แตะสมุด หน้าที่จดไว้เลยอยู่รอดไปถึงตอนต้องใช้</p>
+
+<p class="lead">GRU เปิดประตูเมื่อเจอข้อมูลสำคัญ และปิดประตูเพื่อเก็บของเดิมไว้ข้ามหลาย step</p>
+
+<p>GRU มาจากงานของ Cho และคณะ ปี 2014 ใน GRU สมุดจดกับ hidden state เป็นตัวเดียวกัน คือ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr>⟨t⟩ = <abbr class="sym" data-tip="hidden state หรือ state ระยะสั้น">a</abbr>⟨t⟩ แบบ simplified มีประตูบานเดียวคือ <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr></p>
+
+<p>สไลด์หน้า 14 ใช้ประโยค "<mark class="src" data-p="14" title="Man is">Man … is</mark>" แถวล่างของตารางคือค่า <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> ใต้แต่ละคำ ได้ 1, 0, 0, 0 ที่คำ man, who, met, Tenjiro ช่อง ? ใต้ is คือสิ่งที่ต้องคิดต่อ</p>
 
 <figure class="thumb">
-<img src="../assets/slides/dl10-p14.png" alt="Lecture 10 หน้า 14: GRU (Simplified): Γ_u ของแต่ละคำ" loading="lazy">
-<figcaption>Lecture 10 หน้า 14 — GRU (Simplified): Γ_u ของแต่ละคำ</figcaption>
+<img src="../assets/slides/dl10-p14.png" alt="Lecture 10 หน้า 14: GRU (Simplified): Γu ของแต่ละคำ" loading="lazy">
+<figcaption>Lecture 10 หน้า 14 — GRU (Simplified): Γu ของแต่ละคำ</figcaption>
 </figure>
-<p>อ่านตารางในรูปเป็นสองแถว แถวบนคือ memory c⟨1⟩ ถึง c⟨5⟩ แถวล่างคือ Γ_u ของคำนั้น ค่า 1 ที่ man คือเขียนข้อมูลใหม่ลง memory ค่า 0 สามตัวถัดมาคือเก็บของเดิมไว้ หน้า 15 ข้างล่างไล่สูตรทีละคำให้ดู</p>
 
-<div class="eq">\[\tilde{c}^{\langle t \rangle} = \tanh(\net{W_c}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_c}) \qquad \net{\Gamma_u} = \sigma(\net{W_u}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_u})\]
-\[c^{\langle t \rangle} = \net{\Gamma_u} * \tilde{c}^{\langle t \rangle} + (1 - \net{\Gamma_u}) * c^{\langle t-1 \rangle}\]</div>
-<p class="say">memory ใหม่ = ส่วนที่ gate เปิด × ค่าใหม่ที่เสนอ + ส่วนที่ปิด × memory เดิม · Γ_u คือ update gate หน้าที่ update ข้อมูลที่เกี่ยวข้องใน carry dataflow</p>
+<p>คำว่า man ได้ 1 ประตูเปิดเต็มที่ สมุดจดว่าประธานเป็นเอกพจน์ คำ who, met, Tenjiro ได้ 0 ประตูปิด สมุดคัดลอกของเดิมไปต่อ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr>⟨4⟩ = <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr>⟨1⟩ พอถึง is สมุดยังจำได้ว่าต้องใช้กริยาเอกพจน์</p>
+
+<p>การคัดลอกตรงๆ นี้ยังเป็นทางลัดให้ gradient ไหลย้อนโดยไม่จาง แบบเดียวกับ skip connection ของ ResNet ใน Lesson 8 ปัญหาของตอน 2 หายไปตรงนี้</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p15.png" alt="Lecture 10 หน้า 15: Example of How GRU Works: ไล่ทีละคำ" loading="lazy">
 <figcaption>Lecture 10 หน้า 15 — Example of How GRU Works: ไล่ทีละคำ</figcaption>
 </figure>
+<p>หน้า 15 ไล่สูตรข้างล่างทีละคำ ทุกบรรทัดคือ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr> ใหม่ เท่ากับ <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> คูณค่าใหม่ บวก 1 − <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> คูณ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr> เดิม</p>
 
-<p>man ได้ Γ_u = 1 memory จึงรับข้อมูล "ประธานเอกพจน์" เต็มที่ ส่วน who, met, Tenjiro ได้ Γ_u = 0 memory จึงถูกคัดลอกต่อไปเฉยๆ c⟨4⟩ = c⟨1⟩ พอถึง is จึงยังรู้ว่าต้องใช้กริยาเอกพจน์ การคัดลอกตรงๆ แบบนี้ยังเป็นทางลัดให้ gradient ไหลย้อนได้โดยไม่จาง คล้าย skip connection ของ ResNet</p>
+<div class="formula"><b>เขียนเป็นสูตร</b>
+<div class="eq">\[c^{\langle t \rangle} = \net{\Gamma_u} * \tilde{c}^{\langle t \rangle} + (1 - \net{\Gamma_u}) * c^{\langle t-1 \rangle}\]
+\[\tilde{c}^{\langle t \rangle} = \tanh(\net{W_c}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_c})\]
+\[\net{\Gamma_u} = \sigma(\net{W_u}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_u})\]</div>
+<p class="say">บรรทัดบนคือหัวใจ memory ใหม่ คือค่าใหม่คูณส่วนที่ประตูเปิด บวกของเดิมคูณส่วนที่ปิด บรรทัดล่างบอกที่มา ค่าใหม่ <abbr class="sym" data-tip="ค่าใหม่ที่เสนอจาก input ปัจจุบัน">c̃</abbr> มาจาก tanh ของ memory เดิมกับ input ปัจจุบัน ส่วน <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> ผ่าน sigmoid ค่าเลยอยู่ระหว่าง 0 ถึง 1</p>
+</div>
 
-<p class="num">สมมติค่าใหม่ c̃ = −0.2 และ memory เดิม c⟨t−1⟩ = 0.8: Γ_u = 1 ได้ −0.2 · Γ_u = 0 ได้ 0.8 · Γ_u = 0.25 ได้ 0.25·(−0.2) + 0.75·0.8 = 0.55</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>สมมติ <abbr class="sym" data-tip="ค่าใหม่ที่เสนอจาก input ปัจจุบัน">c̃</abbr> = −0.2 และ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr> เดิม = 0.8</th><th><abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr></th><th><abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr> ใหม่</th></tr>
+<tr><td>ประตูเปิดเต็ม จดทับ</td><td>1</td><td>−0.2</td></tr>
+<tr><td>ประตูปิด เก็บของเดิม</td><td>0</td><td>0.8</td></tr>
+<tr><td>เปิดหนึ่งในสี่ ผสมกัน</td><td>0.25</td><td>0.25 × (−0.2) + 0.75 × 0.8 = 0.55</td></tr>
+</table>
+</div>
 
-<p>Full GRU เพิ่ม gate ตัวที่สอง <mark class="src" data-p="16" title="Γr Γu">Γ_r</mark> เรียกว่า relevant หรือ reset gate คุมว่า memory เดิมเกี่ยวข้องแค่ไหนตอนสร้างค่าใหม่ที่เสนอ (candidate) ถ้า Γ_r = 0 candidate จะมาจาก input ปัจจุบันอย่างเดียว เหมือนเริ่มเรื่องใหม่</p>
+<details class="more"><summary>Full GRU: เพิ่มประตูบานที่สอง</summary>
+<p>Full GRU เพิ่ม <mark class="src" data-p="16" title="Γr Γu"><abbr class="sym" data-tip="reset gate ประตูเลือกใช้ความจำเดิมตอนสร้างค่าใหม่">Γ<sub>r</sub></abbr></mark> เรียกว่า relevant gate หรือ reset gate ประตูนี้คุมว่า memory เดิมเกี่ยวข้องแค่ไหนตอนสร้างค่าใหม่ ถ้า <abbr class="sym" data-tip="reset gate ประตูเลือกใช้ความจำเดิมตอนสร้างค่าใหม่">Γ<sub>r</sub></abbr> = 0 ค่าใหม่มาจาก input ปัจจุบันอย่างเดียว เหมือนเริ่มเรื่องใหม่</p>
+<div class="formula"><b>สูตรที่เปลี่ยน</b>
+<div class="eq">\[\tilde{c}^{\langle t \rangle} = \tanh(\net{W_c}[\net{\Gamma_r} * c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_c})\]
+\[\net{\Gamma_r} = \sigma(\net{W_r}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_r})\]</div>
+<p class="say">ต่างจากแบบ simplified จุดเดียว memory เดิมถูกคูณด้วย <abbr class="sym" data-tip="reset gate ประตูเลือกใช้ความจำเดิมตอนสร้างค่าใหม่">Γ<sub>r</sub></abbr> ก่อนเข้าคำนวณค่าใหม่</p>
+</div>
+</details>
 
-<div class="eq">\[\tilde{c}^{\langle t \rangle} = \tanh(\net{W_c}[\net{\Gamma_r} * c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_c}) \qquad \net{\Gamma_r} = \sigma(\net{W_r}[c^{\langle t-1 \rangle}, x^{\langle t \rangle}] + \net{b_r})\]</div>
-<p class="say">ต่างจากแบบ simplified จุดเดียว: memory เดิมถูกคูณด้วย Γ_r ก่อนเข้าคำนวณค่าใหม่</p>
-
-<p>สรุป GRU: เป็นรุ่นย่อของ LSTM แต่ทำงานได้ดีพอกัน จึงนิยมมากขึ้น · gate ตัวเดียว <mark class="src" data-p="17" title="Γu • Γr">Γ_u</mark> คุมทั้ง update และ forget ถ้า Γ_u = 1 คือเขียนใหม่เต็มที่และลืมของเดิมหมด พูดอีกแบบคือจะเขียนของใหม่ลงตำแหน่งไหนต้องลบตำแหน่งนั้นก่อน · gate เป็น vector ค่าระหว่าง 0 ถึง 1 · Γ_r ตัดสินว่าจะทิ้งข้อมูลก่อนหน้าไหม</p>
+<p>สรุป GRU เป็นรุ่นย่อของ LSTM แต่ทำงานได้ดีพอกัน คนเลยนิยมมากขึ้น ประตู <mark class="src" data-p="17" title="Γu • Γr"><abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr></mark> บานเดียวคุมทั้งการจดและการลืม ถ้า <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> = 1 คือจดใหม่เต็มที่และลืมของเดิมหมด จะเขียนของใหม่ลงช่องไหนต้องลบช่องนั้นก่อน</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 16–17)</summary><div class="gallery">
 <figure>
@@ -272,40 +375,57 @@ model.summary()</code></pre>
 <figcaption>Lecture 10 หน้า 17 — GRU Key Points</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s3-lstm">3.2 LSTM</h3>
+<section class="card">
+<h3 id="s3-lstm"><small>3.2</small>LSTM: สมุดสองเล่ม ประตูสามบาน</h3>
 
-<p>LSTM (Hochreiter &amp; Schmidhuber, 1997) เก่ากว่า GRU และละเอียดกว่า มี state สองตัวและ gate สามตัว</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn><abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr> กับ <abbr class="sym" data-tip="hidden state หรือ state ระยะสั้น">a</abbr></dfn>สมุดเล่มใหญ่ระยะยาว กับโน้ตระยะสั้น</span><span><dfn>forget gate <abbr class="sym" data-tip="forget gate ประตูเก็บของเดิม">Γ<sub>f</sub></abbr></dfn>ประตูเก็บของเดิม</span><span><dfn>output gate <abbr class="sym" data-tip="output gate ประตูเปิดความจำออกมาใช้">Γ<sub>o</sub></abbr></dfn>ประตูเปิดออกมาใช้</span></div>
 
-<div class="eq">\[c^{\langle t \rangle} = \net{\Gamma_u} * \tilde{c}^{\langle t \rangle} + \net{\Gamma_f} * c^{\langle t-1 \rangle} \qquad a^{\langle t \rangle} = \net{\Gamma_o} * \tanh(c^{\langle t \rangle})\]</div>
-<p class="say">long-term memory = update gate × ค่าใหม่ + forget gate × ค่าเดิม · short-term state = output gate × tanh ของ long-term · ทุก gate คำนวณจาก [a⟨t−1⟩, x⟨t⟩]</p>
+<p class="pic">LSTM มีสมุดสองเล่ม เล่มใหญ่เก็บเรื่องระยะยาว เล่มเล็กเป็นโน้ตที่หยิบมาใช้ตอนนี้ ประตูสามบานคุมว่าจะเขียนอะไรเพิ่ม เก็บอะไรไว้ และเปิดอะไรออกมาใช้</p>
 
-<p class="pic">LSTM มีสมุดสองเล่ม เล่มใหญ่เก็บเรื่องระยะยาว (c) เล่มเล็กเป็นโน้ตที่หยิบมาใช้ตอนนี้ (a) gate สามตัวคุมว่าจะเขียนอะไรเพิ่ม ลบอะไรทิ้ง และเปิดอะไรออกมาใช้</p>
+<p class="lead">LSTM แยกประตูจดของใหม่ออกจากประตูเก็บของเดิม เลยทำได้ทั้งสองอย่างพร้อมกัน ส่วน GRU ต้องแลกกัน</p>
 
-<p>LSTM เรียนว่า input ไหนสำคัญ (หน้าที่ของ <mark class="src" data-p="19" title="update gate">update gate</mark>) เก็บไว้นานแค่ไหน (หน้าที่ของ <mark class="src" data-p="19" title="forget gate">forget gate</mark>) และจะดึงออกมาใช้เมื่อไร (หน้าที่ของ output gate) state แบ่งเป็น 2 vector คือ <mark class="src" data-p="19" title="a <t>">a⟨t⟩</mark> เป็น<mark class="src" data-p="19" title="short-term state">state ระยะสั้น</mark> และ <mark class="src" data-p="19" title="c <t>">c⟨t⟩</mark> เป็น<mark class="src" data-p="19" title="long-term state">state ระยะยาว</mark> gate ทั้งสาม <mark class="src" data-p="19" title="Γu , Γf , Γo">Γ_u, Γ_f, Γ_o</mark> ใช้ <mark class="src" data-p="19" title="logistic activation function">logistic activation function</mark> คือ sigmoid ได้ค่า 0 ถึง 1 ค่า 0 คือปิด 1 คือเปิด เทียบกันแล้ว GRU เป็นรุ่นย่อ ส่วน LSTM ทรงพลังกว่า</p>
+<p>LSTM มาจากงานของ Hochreiter กับ Schmidhuber ปี 1997 เก่ากว่า GRU และละเอียดกว่า</p>
+
+<p>LSTM เรียนสามเรื่อง input ไหนสำคัญ เป็นหน้าที่ของ <mark class="src" data-p="19" title="update gate">update gate</mark> เก็บไว้นานแค่ไหน เป็นหน้าที่ของ <mark class="src" data-p="19" title="forget gate">forget gate</mark> และจะดึงออกมาใช้เมื่อไร เป็นหน้าที่ของ output gate</p>
+
+<p>state มีสอง vector <mark class="src" data-p="19" title="a &lt;t&gt;">a⟨t⟩</mark> เป็น<mark class="src" data-p="19" title="short-term state">state ระยะสั้น</mark> และ <mark class="src" data-p="19" title="c &lt;t&gt;">c⟨t⟩</mark> เป็น<mark class="src" data-p="19" title="long-term state">state ระยะยาว</mark> ประตูทั้งสาม <mark class="src" data-p="19" title="Γu , Γf , Γo">Γ<sub>u</sub>, Γ<sub>f</sub>, Γ<sub>o</sub></mark> ใช้ <mark class="src" data-p="19" title="logistic activation function">logistic activation function</mark> คือ sigmoid ค่า 0 คือปิด 1 คือเปิด</p>
 
 <figure class="viz"><img src="../assets/viz/l10-gates.svg" alt="GRU เทียบ LSTM ในการอัปเดต memory"></figure>
-<p>ตัวอย่างในรูป ค่าใหม่ 0.4 ค่าเดิม 1.0 และ Γ_u = 0.5 ทั้งคู่ GRU บังคับให้น้ำหนักของค่าเดิมเป็น 1 − Γ_u จึงได้ 0.7 แต่ LSTM มี Γ_f แยกเป็น 0.9 จึงได้ 1.1 ซึ่งเกิน 1 ได้ LSTM จึงเก็บของเก่าและรับของใหม่ได้พร้อมกัน ส่วน GRU ต้องแลกกัน</p>
+<p>รูปใช้ค่าใหม่ 0.4 ค่าเดิม 1.0 และ <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> = 0.5 ทั้งสองแบบ GRU บังคับให้น้ำหนักของค่าเดิมเป็น 1 − <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> ได้ 0.7 LSTM มี <abbr class="sym" data-tip="forget gate ประตูเก็บของเดิม">Γ<sub>f</sub></abbr> แยกเป็น 0.9 ได้ 1.1 ซึ่งเกิน 1 ได้</p>
 
-<table>
-<tr><th></th><th>Full GRU</th><th>LSTM</th></tr>
-<tr><td>hidden state</td><td>\(a = c\)</td><td>\(a = \Gamma_o * \tanh(c)\)</td></tr>
-<tr><td>memory</td><td>\(\Gamma_u \tilde{c} + (1 - \Gamma_u) c_{prev}\)</td><td>\(\Gamma_u \tilde{c} + \Gamma_f c_{prev}\)</td></tr>
-<tr><td>gate</td><td>2 ตัว: Γ_u, Γ_r</td><td>3 ตัว: Γ_u, Γ_f, Γ_o</td></tr>
-<tr><td>state ที่ส่งต่อ</td><td>1 ตัว</td><td>2 ตัว</td></tr>
-<tr><td>parameter เทียบ SimpleRNN</td><td>3 เท่า</td><td>4 เท่า</td></tr>
-</table>
+<div class="formula"><b>เขียนเป็นสูตร</b>
+<div class="eq">\[c^{\langle t \rangle} = \net{\Gamma_u} * \tilde{c}^{\langle t \rangle} + \net{\Gamma_f} * c^{\langle t-1 \rangle}\]
+\[a^{\langle t \rangle} = \net{\Gamma_o} * \tanh(c^{\langle t \rangle})\]</div>
+<p class="say">สมุดเล่มใหญ่ใหม่ คือ update gate คูณค่าใหม่ บวก forget gate คูณค่าเดิม โน้ตเล่มเล็ก คือ output gate คูณ tanh ของสมุดเล่มใหญ่ ทุกประตูคำนวณจาก <abbr class="sym" data-tip="hidden state หรือ state ระยะสั้น">a</abbr>⟨t−1⟩ กับ x⟨t⟩</p>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p20.png" alt="Lecture 10 หน้า 20: Full GRU vs LSTM: เทียบทีละสมการ" loading="lazy">
 <figcaption>Lecture 10 หน้า 20 — Full GRU vs LSTM: เทียบทีละสมการ</figcaption>
 </figure>
+<p>หน้า 20 วางสมการของสองแบบเทียบกันทีละบรรทัด ตารางนี้สรุปความต่าง</p>
 
-<p>gate สองตัวที่ LSTM มีเพิ่มคือ Γ_f ทำหน้าที่ลืมข้อมูลที่ไม่เกี่ยวข้อง และ Γ_o กำหนดว่าจะเปิดเผยสิ่งที่อยู่ใน cell ออกไปแค่ไหน</p>
+<table>
+<tr><th></th><th>Full GRU</th><th>LSTM</th></tr>
+<tr><td>hidden state</td><td>\(a = c\)</td><td>\(a = \Gamma_o * \tanh(c)\)</td></tr>
+<tr><td>memory</td><td>\(\Gamma_u \tilde{c} + (1 - \Gamma_u) c_{prev}\)</td><td>\(\Gamma_u \tilde{c} + \Gamma_f c_{prev}\)</td></tr>
+<tr><td>gate</td><td>2 ตัว: Γ<sub>u</sub>, Γ<sub>r</sub></td><td>3 ตัว: Γ<sub>u</sub>, Γ<sub>f</sub>, Γ<sub>o</sub></td></tr>
+<tr><td>state ที่ส่งต่อ</td><td>1 ตัว</td><td>2 ตัว</td></tr>
+<tr><td>parameter เทียบ SimpleRNN</td><td>3 เท่า</td><td>4 เท่า</td></tr>
+</table>
 
-<p class="num">ใช้ค่าเดียวกับรูปข้างบน LSTM ค่าใหม่ 0.4 ค่าเดิม 1.0 Γ_u 0.5 Γ_f 0.9 Γ_o 0.6: c = 0.2 + 0.9 = 1.1 · a = 0.6 × tanh(1.1) = 0.6 × 0.8005 = 0.4803 · parameter ที่ n = 16 m = 14: SimpleRNN 496 · GRU 3 × 496 = 1,488 · LSTM 4 × 496 = 1,984 · ถ้าสร้าง GRU(16) ใน Keras แล้วเรียก model.summary() จะเห็น 1,536 ไม่ใช่ 1,488 เพราะ Keras ใช้ bias สองชุด 3 × 512 = 1,536</p>
+<div class="numbox">
+<p>ใช้ค่าเดียวกับรูป ค่าใหม่ 0.4 ค่าเดิม 1.0 <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> 0.5 <abbr class="sym" data-tip="forget gate ประตูเก็บของเดิม">Γ<sub>f</sub></abbr> 0.9 <abbr class="sym" data-tip="output gate ประตูเปิดความจำออกมาใช้">Γ<sub>o</sub></abbr> 0.6</p>
+<table class="compact">
+<tr><td>สมุดเล่มใหญ่ <abbr class="sym" data-tip="memory หรือ state ระยะยาว สมุดจด">c</abbr></td><td>0.5 × 0.4 + 0.9 × 1.0 = 1.1</td></tr>
+<tr><td>โน้ต <abbr class="sym" data-tip="hidden state หรือ state ระยะสั้น">a</abbr></td><td>0.6 × tanh(1.1) = 0.6 × 0.8005 = 0.4803</td></tr>
+</table>
+<p>นับ parameter ที่ 16 neuron 14 feature: SimpleRNN 496 GRU 3 × 496 = 1,488 LSTM 4 × 496 = 1,984 ถ้าเรียก model.summary() ของ GRU(16) ใน Keras จะเห็น 1,536 เพราะ Keras ใช้ bias สองชุด 3 × 512 = 1,536</p>
+</div>
 
-<p class="trap">GRU ไม่มี output gate และ forget ผูกกับ update เป็น 1 − Γ_u · LSTM มี 4 ชุด weight ไม่ใช่ 3 · Γ_u = 0 ใน GRU คือคัดลอก memory เดิม ไม่ใช่ลบ</p>
+<p class="trap">GRU ไม่มี output gate และการลืมผูกกับการจดเป็น 1 − <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> ส่วน LSTM มี weight 4 ชุด ไม่ใช่ 3 อีกข้อ <abbr class="sym" data-tip="update gate ประตูจดของใหม่ 0 ถึง 1">Γ<sub>u</sub></abbr> = 0 ใน GRU คือคัดลอก memory เดิม ไม่ใช่ลบทิ้ง</p>
 
 <details class="check"><summary>LSTM(32) รับ input 8 feature มี parameter เท่าใด</summary>
 <p>4 × [32 × (32 + 8) + 32] = 4 × 1,312 = 5,248</p>
@@ -321,17 +441,29 @@ model.summary()</code></pre>
 <figcaption>Lecture 10 หน้า 19 — LSTM Key Points</figcaption>
 </figure>
 </div></details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Exploding gradient, ทางเลือกการ implement และ temperature forecasting</h2>
 
-<h3 id="s4-explode">4.1 Exploding gradient และ clipping</h3>
+<div class="arc"><b>ปัญหา</b><span>ตอน 3 แก้ gradient ที่จาง แต่ gradient ก็ระเบิดได้ และยังไม่ได้ลองกับข้อมูลจริง</span><b>ทางแก้ในตอนนี้</b><span>clipping กัน gradient ระเบิด เทคนิคเสริมสามอย่าง แล้วทายอุณหภูมิจริงด้วย Keras</span></div>
 
-<p>อีกปัญหาที่ตรงข้ามกันคือ<mark class="src" data-p="21" title="exploding gradient problem (easily detectable, e.g. NaN)">exploding gradient ซึ่งตรวจเจอง่าย เช่น loss กลายเป็น NaN</mark> เกิดเมื่อตัวคูณย้อนเวลามากกว่า 1 แล้วถูกคูณซ้ำจนพุ่ง ReLU อาจไม่ช่วยเพราะไม่มีเพดาน weight ชุดเดียวที่ใช้ซ้ำทุก step จึงขยายค่าต่อไปเรื่อยๆ ได้ ให้ใช้ activation ที่อิ่มตัวอย่าง <mark class="src" data-p="21" title="hyperbolic tangent.">tanh</mark> ซึ่งอยู่ในช่วง −1 ถึง 1 และลดความเสี่ยงด้วย<mark class="src" data-p="21" title="smaller learning rate">learning rate เล็กลง</mark>หรือ<mark class="src" data-p="21" title="gradient clipping">gradient clipping</mark> ซึ่งย่อ gradient ที่ใหญ่เกินเกณฑ์ลงโดยคงทิศเดิม</p>
+<section class="card">
+<h3 id="s4-explode"><small>4.1</small>Exploding gradient และ clipping</h3>
 
-<p class="num">gradient [6, 8] norm 10 threshold 5: ย่อด้วย 5/10 ได้ [3, 4] norm 5 ทิศเดิม · Keras: Adam(clipnorm=5.0)</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>exploding gradient</dfn>gradient ใหญ่ขึ้นเรื่อยๆ จนค่าพัง</span><span><dfn>gradient clipping</dfn>ย่อ gradient ที่ใหญ่เกินเกณฑ์ลงโดยคงทิศ</span></div>
 
-<p class="trap">กับ RNN ให้ใช้ tanh ไม่ใช่ ReLU ซึ่งกลับกับคำแนะนำของ feedforward ใน Lesson 5 · clipping ย่อขนาดแต่คงทิศ</p>
+<p class="lead">ตัวคูณที่มากกว่า 1 ถูกคูณซ้ำทุก step gradient เลยพุ่ง ทางแก้คือใช้ tanh ลด learning rate และ clipping</p>
+
+<p>ปัญหานี้ตรงข้ามกับตอน 2 และ<mark class="src" data-p="21" title="exploding gradient problem (easily detectable, e.g. NaN)">exploding gradient ซึ่งตรวจเจอง่าย เช่น loss กลายเป็น NaN</mark> ReLU ไม่ช่วยเพราะไม่มีเพดาน weight ชุดเดียวที่ใช้ซ้ำทุก step ขยายค่าต่อไปเรื่อยๆ ได้</p>
+
+<p>ให้ใช้ activation ที่อิ่มตัวอย่าง <mark class="src" data-p="21" title="hyperbolic tangent.">tanh</mark> ซึ่งอยู่ในช่วง −1 ถึง 1 และลดความเสี่ยงด้วย<mark class="src" data-p="21" title="smaller learning rate">learning rate เล็กลง</mark>หรือ<mark class="src" data-p="21" title="gradient clipping">gradient clipping</mark></p>
+
+<div class="numbox">
+<p>gradient [6, 8] มีขนาด 10 ตั้งเกณฑ์ 5 ย่อด้วย 5/10 ได้ [3, 4] ขนาด 5 ทิศเดิม ใน Keras เขียน Adam(clipnorm=5.0)</p>
+</div>
+
+<p class="trap">กับ RNN ให้ใช้ tanh ไม่ใช่ ReLU ซึ่งกลับกับคำแนะนำของ feedforward ใน Lesson 5 และ clipping ย่อขนาดแต่คงทิศ</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 21)</summary><div class="gallery">
 <figure>
@@ -339,10 +471,14 @@ model.summary()</code></pre>
 <figcaption>Lecture 10 หน้า 21 — The Problems of Simple RNN (2): exploding gradient</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s4-impl">4.2 Recurrent dropout, bidirectional, deep RNN</h3>
+<section class="card">
+<h3 id="s4-impl"><small>4.2</small>เทคนิคเสริมสามอย่าง: recurrent dropout, bidirectional, deep RNN</h3>
 
-<p>นอกจากเลือก cell แล้ว ยังมีเทคนิคเสริมอีกสามอย่าง</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>recurrent dropout</dfn>dropout บน state ที่ส่งข้าม step</span><span><dfn>bidirectional</dfn>อ่านสองทิศ ซ้ายไปขวาและขวาไปซ้าย</span><span><dfn>deep RNN</dfn>ซ้อน RNN หลายชั้น</span></div>
+
+<p class="lead">เลือก cell ได้แล้ว ยังปรับได้อีกสามทาง คือกัน overfitting อ่านสองทิศ และซ้อนหลายชั้น</p>
 
 <table>
 <tr><th>เทคนิค</th><th>ทำอะไร</th></tr>
@@ -351,12 +487,13 @@ model.summary()</code></pre>
 <tr><td><mark class="src" data-p="22" title="Deep (Bi-)RNN/GRU/LSTM">Deep RNN, GRU, LSTM และแบบสองทิศ</mark></td><td>ซ้อนหลายชั้นเพิ่ม capacity ต้องตั้ง return_sequences=True ทุกชั้นยกเว้นชั้นสุดท้าย</td></tr>
 </table>
 
+<p>ประโยคที่ต้องใช้ bidirectional: That man, who met Donal Trump, is my neighbor กับ That man, who met Donal Duck, is my neighbor สองประโยคเหมือนกันจนถึงคำว่า Donal จะรู้ว่า Donal คือใครต้องดูคำที่ตามมา RNN ที่อ่านซ้ายไปขวายังไม่เห็นคำนั้น RNN ที่อ่านขวาไปซ้ายเห็นก่อน</p>
+
 <figure class="thumb">
 <img src="../assets/slides/dl10-p22.png" alt="Lecture 10 หน้า 22: Other Implementation Issues: โค้ด bidirectional และ deep LSTM" loading="lazy">
 <figcaption>Lecture 10 หน้า 22 — Other Implementation Issues: โค้ด bidirectional และ deep LSTM</figcaption>
 </figure>
-
-<p>ตัวอย่างที่ต้องใช้ bidirectional: "That man, who met Donal Trump, is my neighbor." กับ "That man, who met Donal Duck, is my neighbor." เหมือนกันจนถึงคำว่า Donal จะรู้ว่า Donal คือใคร ต้องดูคำที่ตามมา RNN ที่อ่านจากซ้ายไปขวายังไม่เห็นคำนั้น แต่ RNN ที่อ่านจากขวาไปซ้ายเห็นก่อน</p>
+<p>โค้ดในสไลด์มีสองโมเดล ชุดบนคือ bidirectional ชุดล่างคือ LSTM ซ้อนสองชั้น</p>
 
 <pre><code>model = Sequential()
 model.add(Bidirectional(LSTM(16, recurrent_dropout=0.2),
@@ -372,19 +509,31 @@ model.add(layers.Dropout(0.2))
 model.add(layers.Dense(1))</code></pre>
 
 <table class="codeexp compact">
-<tr><td><code>Bidirectional(LSTM(16, recurrent_dropout=0.2), input_shape=...)</code></td><td>LSTM สองตัว output 16 + 16 = 32 · input_shape ใส่ที่ Bidirectional</td></tr>
-<tr><td><code>recurrent_dropout=0.2</code> · <code>Dropout(0.2)</code></td><td>dropout บน state ที่ส่งข้าม step · dropout ปกติบน output</td></tr>
+<tr><td><code>Bidirectional(LSTM(16, recurrent_dropout=0.2), input_shape=...)</code></td><td>LSTM สองตัว output 16 + 16 = 32 ส่วน input_shape ใส่ที่ Bidirectional</td></tr>
+<tr><td><code>recurrent_dropout=0.2</code> กับ <code>Dropout(0.2)</code></td><td>ตัวแรก dropout บน state ที่ส่งข้าม step ตัวหลัง dropout ปกติบน output</td></tr>
 <tr><td><code>LSTM(16, ..., return_sequences = True)</code></td><td>ชั้นแรกคืนทุก step (None, None, 16) ชั้นถัดไปต้องได้ input 3 มิติ</td></tr>
 <tr><td><code>LSTM(16, recurrent_dropout=0.2)</code></td><td>ชั้นสุดท้ายคืน step สุดท้าย (None, 16)</td></tr>
 </table>
 
-<p class="num">bidirectional: 2 × 1,984 = 3,968 · Dense รับ 32: 33 · รวม 4,001 · deep: ชั้นแรก m = 14 ได้ 1,984 · ชั้นสอง m = 16 จาก output ชั้นแรก ได้ 4 × [16 × 32 + 16] = 2,112 · Dense 17 · รวม 4,113</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>โมเดล</th><th>นับ parameter</th><th>รวม</th></tr>
+<tr><td>bidirectional</td><td>LSTM 2 × 1,984 = 3,968 บวก Dense รับ 32 ได้ 33</td><td>4,001</td></tr>
+<tr><td>LSTM ซ้อนสองชั้น</td><td>ชั้นแรก m = 14 ได้ 1,984 ชั้นสอง m = 16 ได้ 4 × [16 × 32 + 16] = 2,112 บวก Dense 17</td><td>4,113</td></tr>
+</table>
+</div>
 
-<p class="trap">ลืม return_sequences=True ที่ชั้นแรก ชั้นที่สองได้ input 2 มิติแล้ว error · m ของชั้นที่สองคือจำนวน neuron ชั้นแรก ไม่ใช่ feature ของข้อมูล</p>
+<p class="trap">ลืม return_sequences=True ที่ชั้นแรก ชั้นที่สองได้ input 2 มิติแล้ว error และ m ของชั้นที่สองคือจำนวน neuron ชั้นแรก ไม่ใช่ feature ของข้อมูล</p>
+</section>
 
-<h3 id="s4-temp">4.3 Temperature forecasting</h3>
+<section class="card">
+<h3 id="s4-temp"><small>4.3</small>Temperature forecasting: ทายอุณหภูมิอีก 24 ชั่วโมง</h3>
 
-<p>ตัวอย่างใหญ่ของบทคือการทายอุณหภูมิ ข้อมูลมาจาก Max Planck Institute ที่เมือง Jena ประเทศเยอรมนี มี 14 ตัวแปร เช่นอุณหภูมิ ความกดอากาศ ความชื้น บันทึกทุก 10 นาที ตัวอย่างใช้ปี 2009–2016 เป้าหมายคือรับข้อมูลย้อนหลังเช่น 5 วัน แล้วทายอุณหภูมิอีก 24 ชั่วโมงข้างหน้า RNN ไม่จำเป็นต้องตัด trend และ seasonality ออกก่อน แต่บางครั้งตัดแล้วช่วยได้ เพราะโมเดลไม่ต้องเรียนส่วนนั้นเอง</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>horizon</dfn>ทายล่วงหน้ากี่ step</span><span><dfn>recursive forecasting</dfn>ทายหนึ่ง step แล้วป้อนกลับเพื่อทายต่อ</span></div>
+
+<p class="lead">ข้อมูลจริงจาก Jena รับย้อนหลัง 5 วัน ทายอุณหภูมิอีก 24 ชั่วโมงข้างหน้า</p>
+
+<p>ข้อมูลมาจาก Max Planck Institute ที่เมือง Jena ประเทศเยอรมนี มี 14 ตัวแปร เช่นอุณหภูมิ ความกดอากาศ ความชื้น บันทึกทุก 10 นาที ปี 2009–2016 RNN ไม่จำเป็นต้องตัด trend และ seasonality ออกก่อน แต่บางครั้งตัดแล้วช่วยได้ เพราะโมเดลไม่ต้องเรียนส่วนนั้นเอง</p>
 
 <p>จำนวนแถวไม่อยู่บนสไลด์ มาจาก output ใน notebook ของอาจารย์ deep_learning_lecture10_69.ipynb ซึ่งแบ่ง train, val, test 50:25:25 ตามเวลา</p>
 
@@ -395,26 +544,33 @@ number of train samples 210225
 number of val samples 105112
 number of test samples 105112</code></pre>
 
-<p class="num">ชั่วโมงละ 6 แถว วันละ 144 แถว · 420,451 × 0.5 = 210,225 · × 0.25 = 105,112 · val กับ test เป็นช่วงหลัง train ไม่สุ่ม เพราะต้องทายอนาคตจากอดีต</p>
+<div class="numbox">
+<p>ชั่วโมงละ 6 แถว วันละ 144 แถว 420,451 × 0.5 = 210,225 และ × 0.25 = 105,112 val กับ test เป็นช่วงหลัง train ไม่สุ่ม เพราะต้องทายอนาคตจากอดีต</p>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p24.png" alt="Lecture 10 หน้า 24: Plotting the Temperature Timeseries: ทั้งหมดเทียบ 10 วันแรก" loading="lazy">
 <figcaption>Lecture 10 หน้า 24 — Plotting the Temperature Timeseries: ทั้งหมดเทียบ 10 วันแรก</figcaption>
 </figure>
-
-<p>กราฟทั้งช่วงเป็นคลื่นรายปีชัดเจน 8 รอบ การทายอุณหภูมิเฉลี่ยรายเดือนจึงง่าย แต่กราฟ 10 วันแรกขึ้นลงไม่เป็นจังหวะ การทายอุณหภูมิรายวันจึงยากกว่ามาก</p>
+<p>กราฟทั้งช่วงเป็นคลื่นรายปีชัดเจน 8 รอบ ทายอุณหภูมิเฉลี่ยรายเดือนเลยง่าย แต่กราฟ 10 วันแรกขึ้นลงไม่เป็นจังหวะ ทายรายวันยากกว่ามาก</p>
 
 <p>ถ้าอยากทายหลาย step ข้างหน้า เช่น 10 step มีสี่วิธีจัด input กับ output</p>
 
 <figure class="viz"><img src="../assets/viz/l10-strategies.svg" alt="สี่กลยุทธ์การทำนาย"></figure>
-<p>สี่แถวต่างกันที่ว่าโมเดลทายครั้งละกี่ค่า และป้อนคำทายของตัวเองกลับเข้าไปหรือไม่ แถวแรก (recursive) ทายทีละ step แล้วป้อนกลับ ง่ายแต่ error สะสม แถว 2–4 ทายจากข้อมูลจริงตรงๆ จึงไม่สะสม แถว 2 ทายทั้ง 10 ค่าในครั้งเดียว แถว 3 ทายเฉพาะ step ที่ต้องการ แถว 4 ทาย 10 ค่าข้างหน้าที่ทุก time step ได้สัญญาณเทรนมากกว่าแต่เตรียมข้อมูลยากกว่า แบบฝึกอุณหภูมิใช้แบบ 3</p>
+
+<table class="compact">
+<tr><th>แถวในรูป</th><th>วิธี</th><th>ข้อดี ข้อเสีย</th></tr>
+<tr><td>1 recursive</td><td>ทายทีละ step แล้วป้อนคำทายกลับ</td><td>ง่าย แต่ error สะสม</td></tr>
+<tr><td>2</td><td>ทายทั้ง 10 ค่าในครั้งเดียวจากข้อมูลจริง</td><td>ไม่สะสม error</td></tr>
+<tr><td>3</td><td>ทายเฉพาะ step ที่ต้องการ</td><td>ไม่สะสม error แบบฝึกอุณหภูมิใช้แบบนี้</td></tr>
+<tr><td>4</td><td>ทาย 10 ค่าข้างหน้าที่ทุก time step</td><td>สัญญาณเทรนมากกว่า แต่เตรียมข้อมูลยากกว่า</td></tr>
+</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p25.png" alt="Lecture 10 หน้า 25: Prediction Strategies: recursive forecasting" loading="lazy">
 <figcaption>Lecture 10 หน้า 25 — Prediction Strategies: recursive forecasting</figcaption>
 </figure>
-
-<p>กราฟของแบบ recursive ช่วง step 50–60 เส้นจริงกับเส้นทายซ้อนกันตอนแรกแล้วค่อยๆ ถ่างออก <mark class="src" data-p="25" title="Larger errors for later time steps!!">ยิ่ง step ไกล error ยิ่งใหญ่</mark> เพราะคำทายที่ผิดนิดหน่อยถูกป้อนกลับเป็น input ของ step ถัดไป ความผิดจึงทบกันไปเรื่อยๆ</p>
+<p>กราฟของแบบ recursive ช่วง step 50–60 เส้นจริงกับเส้นทายซ้อนกันตอนแรกแล้วค่อยๆ ถ่างออก <mark class="src" data-p="25" title="Larger errors for later time steps!!">ยิ่ง step ไกล error ยิ่งใหญ่</mark> เพราะคำทายที่ผิดนิดหน่อยถูกป้อนกลับเป็น input ของ step ถัดไป ความผิดเลยทบกันไปเรื่อยๆ</p>
 
 <p class="trap">ในสไลด์ ชื่อกลยุทธ์ 3 พิมพ์ซ้ำกับ 2 ว่า Direct multi-output forecasting แต่เนื้อหาของกลยุทธ์ 3 คือทาย horizon เดียว</p>
 
@@ -428,15 +584,20 @@ number of test samples 105112</code></pre>
 <figcaption>Lecture 10 หน้า 26 — Prediction Strategies (2): สี่กลยุทธ์</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s4-prep">4.4 timeseries_dataset_from_array</h3>
+<section class="card">
+<h3 id="s4-prep"><small>4.4</small>timeseries_dataset_from_array: ตัดหน้าต่างให้อัตโนมัติ</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>sampling_rate</dfn>หยิบทุกกี่แถว</span><span><dfn>delay</dfn>ระยะจากต้นหน้าต่างถึง target นับเป็นแถวดิบ</span></div>
+
+<p class="lead">ฟังก์ชันนี้ตัดข้อมูลยาวเป็นหน้าต่างพร้อม target ลองกับเลข 0–9 ก่อน แล้วค่อยใช้กับข้อมูลจริง</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p27.png" alt="Lecture 10 หน้า 27: Preparation: timeseries_dataset_from_array()" loading="lazy">
 <figcaption>Lecture 10 หน้า 27 — Preparation: timeseries_dataset_from_array()</figcaption>
 </figure>
-
-<p>ก่อนใช้กับข้อมูลจริง ลองฟังก์ชันนี้กับเลข 0 ถึง 9 ก่อน หน้าต่างยาว 3 และ target คือค่าถัดจากหน้าต่าง data ใช้แค่ 0–8 จึงได้ 9 − 3 + 1 = 7 หน้าต่าง batch ละ 2 จึงมี 4 batch โดย batch สุดท้ายมีหน้าต่างเดียว</p>
+<p>หน้าต่างยาว 3 target คือค่าถัดจากหน้าต่าง data ใช้แค่ 0–8 ได้ 9 − 3 + 1 = 7 หน้าต่าง batch ละ 2 มี 4 batch โดย batch สุดท้ายมีหน้าต่างเดียว</p>
 
 <pre><code># testing timeseries_dataset_from_array()
 int_sequence = np.arange(10)
@@ -462,7 +623,7 @@ for inputs, targets in dummy_dataset:
 [5, 6, 7] 8
 [6, 7, 8] 9</code></pre>
 
-<p>ข้อมูลจริงใช้ฟังก์ชันเดียวกัน ต่างกันแค่ตั้ง sampling_rate ให้กลายเป็นรายชั่วโมง และตั้ง delay ให้ target อยู่ 24 ชั่วโมงหลังจุดสุดท้ายของหน้าต่าง</p>
+<p>ข้อมูลจริงใช้ฟังก์ชันเดียวกัน ต่างแค่ตั้ง sampling_rate ให้กลายเป็นรายชั่วโมง และตั้ง delay ให้ target อยู่ 24 ชั่วโมงหลังจุดสุดท้ายของหน้าต่าง</p>
 
 <pre><code># use timeseries_dataset_from_array() to instantiate 3 datasets (training, validation and test set)
 sampling_rate = 6 # now the data point will be in hourly scale
@@ -482,15 +643,17 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
     end_index=num_train_samples)</code></pre>
 
 <table class="codeexp compact">
-<tr><td><code>data = int_sequence[:-1]</code> · <code>targets=int_sequence[3:]</code></td><td>data 0–8 · target ของหน้าต่างที่เริ่ม data[N] คือ data[N+3]</td></tr>
+<tr><td><code>data = int_sequence[:-1]</code> กับ <code>targets=int_sequence[3:]</code></td><td>data 0–8 target ของหน้าต่างที่เริ่มที่ data[N] คือ data[N+3]</td></tr>
 <tr><td><code>sampling_rate = 6</code></td><td>หยิบทุกแถวที่ 6 ข้อมูล 10 นาทีกลายเป็นรายชั่วโมง</td></tr>
 <tr><td><code>sequence_length = 120</code></td><td>ย้อนหลัง 120 ชั่วโมง = 5 วัน</td></tr>
 <tr><td><code>delay = sampling_rate * (sequence_length + 24 - 1)</code></td><td>ระยะเป็นแถวดิบจากต้นลำดับถึง target ที่อยู่ 24 ชั่วโมงหลังจุดสุดท้าย</td></tr>
 <tr><td><code>shuffle=True</code></td><td>สับลำดับหน้าต่าง ข้อมูลในหน้าต่างยังเรียงตามเวลา</td></tr>
-<tr><td><code>start_index=0, end_index=num_train_samples</code></td><td>ช่วง train · val และ test เลื่อน start_index ต่อไป</td></tr>
+<tr><td><code>start_index=0, end_index=num_train_samples</code></td><td>ช่วง train ส่วน val และ test เลื่อน start_index ต่อไป</td></tr>
 </table>
 
-<p class="num">delay = 6 × (120 + 24 − 1) = 6 × 143 = 858 แถว = 143 ชั่วโมง · จุดสุดท้ายของลำดับอยู่ชั่วโมง 119 บวก 24 ได้ 143 · batch shape (256, 120, 14) target (256,)</p>
+<div class="numbox">
+<p>delay = 6 × (120 + 24 − 1) = 6 × 143 = 858 แถว = 143 ชั่วโมง จุดสุดท้ายของลำดับอยู่ชั่วโมง 119 บวก 24 ได้ 143 batch มี shape (256, 120, 14) target มี shape (256,)</p>
+</div>
 
 <p>ผลของแต่ละโมเดลไม่อยู่บนสไลด์ มาจาก notebook ตัวเดียวกัน ตัวเลขคือ MAE บน test หน่วยองศาเซลเซียส ยิ่งต่ำยิ่งดี baseline ไม่ใช้ machine learning เลย แค่ทายว่าอีก 24 ชั่วโมงอุณหภูมิเท่าตอนนี้</p>
 
@@ -504,20 +667,28 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <tr><td>Bidirectional LSTM(16)</td><td>2.52</td></tr>
 </table>
 
-<p>ตัวอย่างนี้มีไว้ให้เห็นว่า RNN ชนะ baseline แค่ราว 0.1 องศา และ Conv1D แพ้ baseline ด้วยซ้ำ ต้องเทียบกับ baseline ก่อนเสมอ ไม่งั้นไม่รู้ว่าโมเดลดีจริงไหม</p>
+<p class="lead">RNN ชนะ baseline แค่ราว 0.1 องศา และ Conv1D แพ้ baseline ด้วยซ้ำ ต้องเทียบกับ baseline ก่อนเสมอ</p>
 
-<p class="trap">"− 1" ใน delay มาจากลำดับ 120 จุดครอบคลุม 119 ช่วง · shuffle=True สับระหว่างหน้าต่าง ไม่ได้สับในหน้าต่าง</p>
+<p class="trap">"− 1" ใน delay มาจากลำดับ 120 จุดครอบคลุม 119 ช่วง และ shuffle=True สับระหว่างหน้าต่าง ไม่ได้สับในหน้าต่าง</p>
 
 <details class="check"><summary>sampling_rate = 3 sequence_length = 48 ทาย 12 ชั่วโมงข้างหน้า ข้อมูลทุก 10 นาที delay เท่าใด</summary>
-<p>sampling_rate 3 คือทุก 30 นาที 12 ชั่วโมง = 24 จุด · delay = 3 × (48 + 24 − 1) = 3 × 71 = 213 แถว</p>
+<p>sampling_rate 3 คือทุก 30 นาที 12 ชั่วโมงเท่ากับ 24 จุด delay = 3 × (48 + 24 − 1) = 3 × 71 = 213 แถว</p>
 </details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. ข้อความ: เตรียม, one-hot และ word embeddings</h2>
 
-<h3 id="s5-nlp">5.1 NLP และความท้าทาย</h3>
+<div class="arc"><b>ปัญหา</b><span>RNN รับได้แค่ตัวเลข แต่ข้อความเป็นตัวอักษร และคำที่ความหมายใกล้กันควรได้ตัวเลขใกล้กัน</span><b>ทางแก้ในตอนนี้</b><span>แปลงข้อความเป็น token แล้วแทนแต่ละคำด้วย embedding ที่เรียนความหมายได้</span></div>
 
-<p>NLP คือสาขาที่ทำให้คอมพิวเตอร์<mark class="src" data-p="28" title="understand human language">เข้าใจภาษามนุษย์</mark> แล้ว<mark class="src" data-p="28" title="predict">ทำนาย</mark>หรือ<mark class="src" data-p="28" title="generate">สร้าง</mark>สิ่งที่มีประโยชน์ งานมีตั้งแต่ง่ายเช่นตรวจคำผิด (spell checking) ระดับกลางเช่นจำแนกข้อความ (text classification) ไปจนถึงยากเช่นสรุปความ (summarization) ตอบคำถาม (QA) และแปลภาษา (machine translation)</p>
+<section class="card">
+<h3 id="s5-nlp"><small>5.1</small>NLP ทำอะไร และเตรียมข้อความสามขั้น</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>NLP</dfn>natural language processing งานที่ให้คอมพิวเตอร์เข้าใจภาษา</span><span><dfn>token</dfn>หน่วยย่อยของข้อความ เช่นหนึ่งคำ</span><span><dfn>vectorize</dfn>แปลง token เป็นตัวเลข</span></div>
+
+<p class="lead">ก่อนเข้าโมเดล ข้อความต้องผ่านสามขั้น ทำให้เป็นแบบเดียวกัน ตัดเป็นชิ้น แล้วแปลงเป็นตัวเลข</p>
+
+<p>NLP คือสาขาที่ทำให้คอมพิวเตอร์<mark class="src" data-p="28" title="understand human language">เข้าใจภาษามนุษย์</mark> แล้ว<mark class="src" data-p="28" title="predict">ทำนาย</mark>หรือ<mark class="src" data-p="28" title="generate">สร้าง</mark>สิ่งที่มีประโยชน์ งานง่ายเช่นตรวจคำผิด ระดับกลางเช่นจำแนกข้อความ งานยากเช่นสรุปความ ตอบคำถาม และแปลภาษา</p>
 
 <table>
 <tr><th>ช่วง</th><th>แนวทาง</th></tr>
@@ -525,23 +696,29 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <tr><td>1990s ถึงต้น 2010s</td><td><mark class="src" data-p="29" title="decision trees">decision tree</mark> และ <mark class="src" data-p="29" title="logistic regression">logistic regression</mark> เน้น feature engineering</td></tr>
 <tr><td>2011</td><td>deep learning กับ <mark class="src" data-p="29" title="human speech data">ข้อมูลเสียงพูด</mark></td></tr>
 <tr><td>2014–2017</td><td><mark class="src" data-p="29" title="LSTM">LSTM</mark> แล้ว <mark class="src" data-p="29" title="Bidirectional LSTM">Bidirectional LSTM</mark> เป็นมาตรฐาน</td></tr>
-<tr><td>2017–2018</td><td><mark class="src" data-p="29" title="Transformers">Transformer</mark> ปฏิวัติ NLP</td></tr>
+<tr><td>2017–2018</td><td><mark class="src" data-p="29" title="Transformers">Transformer</mark> ปฏิวัติ NLP ต่อใน Lesson 11</td></tr>
 </table>
 
-<p>ข้อความยากกว่าภาพสี่เรื่อง: <mark class="src" data-p="30" title="Words">คำ</mark> โดยลำพัง <mark class="src" data-p="30" title="no real meaning">ไม่มีความหมายจริง</mark> ความหมายมาจาก <mark class="src" data-p="30" title="context">บริบท</mark> · <mark class="src" data-p="30" title="order of words">ลำดับคำ</mark> สำคัญ และมี <mark class="src" data-p="30" title="long-term sequential dependencies">ความสัมพันธ์ระยะไกล</mark> · <mark class="src" data-p="30" title="Textual data">ข้อความ</mark> มี <mark class="src" data-p="30" title="rules-based grammatical structure">โครงสร้างไวยากรณ์ตามกฎ</mark> และต้องสมเหตุสมผล · <mark class="src" data-p="30" title="Textual data">ข้อความ</mark> ไวต่อการเปลี่ยนเล็กน้อย เพราะ <mark class="src" data-p="30" title="every word is vital to the overall meaning of the passage">ทุกคำสำคัญต่อความหมายทั้งข้อความ</mark> เปลี่ยน pixel 120 เป็น 121 ภาพยังเหมือนเดิม แต่เติม not คำเดียว ความหมายกลับด้าน</p>
+<p>ข้อความยากกว่าภาพสี่เรื่อง</p>
+<table class="compact">
+<tr><th>เรื่อง</th><th>ความหมาย</th></tr>
+<tr><td><mark class="src" data-p="30" title="Words">คำ</mark>โดยลำพัง<mark class="src" data-p="30" title="no real meaning">ไม่มีความหมายจริง</mark></td><td>ความหมายมาจาก<mark class="src" data-p="30" title="context">บริบท</mark></td></tr>
+<tr><td><mark class="src" data-p="30" title="order of words">ลำดับคำ</mark>สำคัญ</td><td>และมี<mark class="src" data-p="30" title="long-term sequential dependencies">ความสัมพันธ์ระยะไกล</mark></td></tr>
+<tr><td><mark class="src" data-p="30" title="Textual data">ข้อความ</mark>มีกฎ</td><td>มี<mark class="src" data-p="30" title="rules-based grammatical structure">โครงสร้างไวยากรณ์ตามกฎ</mark> และต้องสมเหตุสมผล</td></tr>
+<tr><td><mark class="src" data-p="30" title="Textual data">ข้อความ</mark>ไวต่อการเปลี่ยนเล็กน้อย</td><td>เพราะ<mark class="src" data-p="30" title="every word is vital to the overall meaning of the passage">ทุกคำสำคัญต่อความหมายทั้งข้อความ</mark> เปลี่ยน pixel 120 เป็น 121 ภาพยังเหมือนเดิม แต่เติม not คำเดียว ความหมายกลับด้าน</td></tr>
+</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p31.png" alt="Lecture 10 หน้า 31: Preparing Text: standardize, tokenize, vectorize" loading="lazy">
 <figcaption>Lecture 10 หน้า 31 — Preparing Text: standardize, tokenize, vectorize</figcaption>
 </figure>
-
-<p>ก่อนเข้าโมเดลต้อง <mark class="src" data-p="31" title="transforming text into vectorized arrays">แปลงข้อความเป็น array ตัวเลข</mark> ซึ่งมีสามขั้น:</p>
+<p>ก่อนเข้าโมเดลต้อง<mark class="src" data-p="31" title="transforming text into vectorized arrays">แปลงข้อความเป็น array ตัวเลข</mark> ประโยคในสไลด์ผ่านสามขั้นนี้</p>
 
 <table>
 <tr><th>ขั้น</th><th>ทำอะไร</th></tr>
-<tr><td><mark class="src" data-p="31" title="Text Standardization">Text standardization</mark></td><td>ตัวพิมพ์เล็ก ลบวรรคตอน stemming · "Story was so lovely because it was true." → "story was so lovely because it was true"</td></tr>
-<tr><td><mark class="src" data-p="31" title="Tokenization">Tokenization</mark></td><td>แบ่งเป็น <mark class="src" data-p="31" title="tokens">token</mark> คือตัวอักษร คำ หรือ n-gram · ประโยคในสไลด์ได้ 8 token x⟨1⟩ ถึง x⟨8⟩</td></tr>
-<tr><td><mark class="src" data-p="31" title="Vectorization">Vectorization</mark></td><td>ผูกแต่ละ token กับ <mark class="src" data-p="31" title="numerical vectorized array">array ตัวเลข</mark> เช่น one-hot หรือ embedding</td></tr>
+<tr><td><mark class="src" data-p="31" title="Text Standardization">Text standardization</mark></td><td>ทำเป็นตัวพิมพ์เล็ก ลบวรรคตอน และ stemming Story was so lovely because it was true. กลายเป็น story was so lovely because it was true</td></tr>
+<tr><td><mark class="src" data-p="31" title="Tokenization">Tokenization</mark></td><td>แบ่งเป็น<mark class="src" data-p="31" title="tokens">token</mark> คือตัวอักษร คำ หรือ n-gram ประโยคในสไลด์ได้ 8 token x⟨1⟩ ถึง x⟨8⟩</td></tr>
+<tr><td><mark class="src" data-p="31" title="Vectorization">Vectorization</mark></td><td>ผูกแต่ละ token กับ<mark class="src" data-p="31" title="numerical vectorized array">array ตัวเลข</mark> เช่น one-hot หรือ embedding</td></tr>
 </table>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 28–30)</summary><div class="gallery">
@@ -558,34 +735,48 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <figcaption>Lecture 10 หน้า 30 — Challenges in Processing Text</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s5-onehot">5.2 One-hot และปัญหา</h3>
+<section class="card">
+<h3 id="s5-onehot"><small>5.2</small>One-hot: ทุกคำห่างกันเท่ากัน</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>one-hot</dfn>vector ที่เป็น 0 ทั้งหมด ยกเว้นตำแหน่งของคำนั้นเป็น 1</span><span><dfn>vocabulary</dfn>รายการคำทั้งหมดที่โมเดลรู้จัก</span><span><dfn>sparse</dfn>ค่าส่วนใหญ่เป็นศูนย์</span></div>
 
 <p class="pic">one-hot เหมือนให้ทุกคนในห้องมีเลขที่ประจำตัว รู้เลขที่ไม่ได้บอกว่าใครนิสัยคล้ายใคร embedding เหมือนให้แต่ละคนมีคะแนนหลายด้าน เช่นชอบกีฬาแค่ไหน ชอบดนตรีแค่ไหน คนที่คะแนนใกล้กันก็นิสัยคล้ายกัน</p>
 
-<p>วิธีง่ายที่สุดคือ one-hot ให้ index กับทุกคำ แล้วแทนคำด้วย vector ยาวเท่า vocabulary ที่เป็น 0 ทั้งหมด ยกเว้นตำแหน่งของคำนั้นเป็น 1 ปัญหาคือ one-hot มองคำ<mark class="src" data-p="33" title="as atomic units">เป็นหน่วยเดี่ยว</mark> <mark class="src" data-p="33" title="not its context">ไม่ดูบริบท</mark> ทุกคำห่างกันเท่ากันหมด โมเดลจึง generalize เอาสิ่งที่เรียนจากคำหนึ่งไปใช้กับ<mark class="src" data-p="33" title="different words">คำที่ต่างกัน</mark>ไม่ได้ ถ้ารู้<mark class="src" data-p="33" title="semantics representation">ความหมายของคำ</mark> โมเดลจะเรียน feature ร่วมกันได้ อีกปัญหาคือ vector ยาวตาม vocabulary จึง<mark class="src" data-p="33" title="computationally inefficient">คำนวณไม่มีประสิทธิภาพ</mark></p>
+<p class="lead">one-hot ง่ายที่สุด แต่บอกไม่ได้ว่าคำไหนความหมายใกล้กัน และยาวเท่า vocabulary</p>
 
-<figure class="viz"><img src="../assets/viz/l10-embedding.svg" alt="embedding space และ one-hot เทียบ dense"></figure>
-<p>ซ้ายคือ embedding 2 มิติ จาก Dog ไป Wolf ขยับขึ้น (0, 0.4) ถ้าเลื่อน Cat ไปทิศเดียวกันจะได้ Tiger ทิศทางจึงแทนความสัมพันธ์ "สัตว์เลี้ยง → สัตว์ป่า" ขวาคือ one-hot ที่มีเลข 1 ตัวเดียวใน 20,000 เทียบกับ embedding ที่ทุกค่ามีข้อมูล</p>
+<p>one-hot ให้ index กับทุกคำ แล้วแทนคำด้วย vector ยาวเท่า vocabulary ปัญหาแรกคือ one-hot มองคำ<mark class="src" data-p="33" title="as atomic units">เป็นหน่วยเดี่ยว</mark> <mark class="src" data-p="33" title="not its context">ไม่ดูบริบท</mark> ทุกคำห่างกันเท่ากันหมด โมเดลเอาสิ่งที่เรียนจากคำหนึ่งไปใช้กับ<mark class="src" data-p="33" title="different words">คำที่ต่างกัน</mark>ไม่ได้ ถ้ารู้<mark class="src" data-p="33" title="semantics representation">ความหมายของคำ</mark> โมเดลจะเรียน feature ร่วมกันได้</p>
 
-<p class="num">ใช้ประโยค 8 token จากหน้า 31 และสมมติ vocab 20,000: one-hot 160,000 ค่า ไม่เป็นศูนย์ 0.005% · embedding 8 มิติ 64 ค่า น้อยกว่า 2,500 เท่า · dot product ของ one-hot story กับ novel = 0 เท่าคู่อื่นทุกคู่</p>
+<p>ปัญหาที่สองคือ vector ยาวตาม vocabulary เลย<mark class="src" data-p="33" title="computationally inefficient">คำนวณไม่มีประสิทธิภาพ</mark></p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p33.png" alt="Lecture 10 หน้า 33: Problems of One-hot Encoding: story กับ novel" loading="lazy">
 <figcaption>Lecture 10 หน้า 33 — Problems of One-hot Encoding: story กับ novel</figcaption>
 </figure>
+<p>ตัวอย่างในสไลด์ ถ้าเคยเห็น story are short tales แล้วต้องเติม novel are ____ works of fictions คนที่รู้ว่า novel ความหมายใกล้ story จะเดาคำบอกความยาวได้ แต่ one-hot ไม่รู้ว่า novel ใกล้ story</p>
 
-<p>ตัวอย่างในสไลด์: ถ้าเคยเห็น "story are short tales" แล้วต้องเติม "novel are ____ works of fictions" คนที่รู้ว่า novel ความหมายใกล้ story จะเดาคำบอกความยาวได้ แต่ one-hot ไม่รู้ว่า novel ใกล้ story</p>
+<figure class="viz"><img src="../assets/viz/l10-embedding.svg" alt="embedding space และ one-hot เทียบ dense"></figure>
+<p>ซ้ายคือ embedding 2 มิติ จาก Dog ไป Wolf ขยับขึ้น (0, 0.4) ถ้าเลื่อน Cat ไปทิศเดียวกันจะได้ Tiger ทิศนี้แทนความสัมพันธ์สัตว์เลี้ยงไปสัตว์ป่า ขวาคือ one-hot ที่มีเลข 1 ตัวเดียวใน 20,000 เทียบกับ embedding ที่ทุกค่ามีข้อมูล</p>
+
+<div class="numbox">
+<table class="compact">
+<tr><th>ใช้ประโยค 8 token จากหน้า 31 สมมติ vocab 20,000</th><th>one-hot</th><th>embedding 8 มิติ</th></tr>
+<tr><td>จำนวนค่าทั้งประโยค</td><td>160,000</td><td>64</td></tr>
+<tr><td>ค่าที่ไม่เป็นศูนย์</td><td>0.005%</td><td>ทุกค่า</td></tr>
+<tr><td>dot product ของ story กับ novel</td><td>0 เท่ากับคู่อื่นทุกคู่</td><td>สูงถ้าความหมายใกล้กัน</td></tr>
+</table>
+</div>
 
 <p>ทางแก้มีสองกลุ่ม</p>
 
 <table>
 <tr><th>กลุ่ม</th><th>เทคนิค</th><th>ลักษณะ</th></tr>
-<tr><td>Information retrieval</td><td><mark class="src" data-p="34" title="Bag of Words (BOW)">Bag of Words</mark>, <mark class="src" data-p="34" title="TF-IDF">TF-IDF</mark></td><td>จับ <mark class="src" data-p="34" title="document-centric semantic similarity">ความคล้ายเชิงเอกสาร</mark> ยังเป็น sparse ยาวเท่า vocabulary</td></tr>
-<tr><td><mark class="src" data-p="34" title="Word embeddings">Word embeddings</mark></td><td>Word2Vec, GloVe</td><td>ใช้คำข้างเคียงเป็นบริบท ได้ <mark class="src" data-p="34" title="meaningful semantic similarity">ความคล้ายเชิงความหมายที่มีความหมาย</mark> เป็น <mark class="src" data-p="34" title="fundamental technique for various NLP tasks">เทคนิคพื้นฐานของงาน NLP</mark></td></tr>
+<tr><td>Information retrieval</td><td><mark class="src" data-p="34" title="Bag of Words (BOW)">Bag of Words</mark>, <mark class="src" data-p="34" title="TF-IDF">TF-IDF</mark></td><td>จับ<mark class="src" data-p="34" title="document-centric semantic similarity">ความคล้ายเชิงเอกสาร</mark> ยังเป็น sparse ยาวเท่า vocabulary</td></tr>
+<tr><td><mark class="src" data-p="34" title="Word embeddings">Word embeddings</mark></td><td>Word2Vec, GloVe</td><td>ใช้คำข้างเคียงเป็นบริบท ได้<mark class="src" data-p="34" title="meaningful semantic similarity">ความคล้ายเชิงความหมายที่มีความหมาย</mark> เป็น<mark class="src" data-p="34" title="fundamental technique for various NLP tasks">เทคนิคพื้นฐานของงาน NLP</mark></td></tr>
 </table>
 
-<p class="trap">TF-IDF ยังเป็น sparse ไม่ใช่ dense · คำที่พบทุกเอกสารเช่น the ได้น้ำหนัก TF-IDF ต่ำ</p>
+<p class="trap">TF-IDF ยังเป็น sparse ไม่ใช่ dense และคำที่พบทุกเอกสารเช่น the ได้น้ำหนัก TF-IDF ต่ำ</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 32, 34)</summary><div class="gallery">
 <figure>
@@ -597,38 +788,51 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <figcaption>Lecture 10 หน้า 34 — Problems of One-hot Encoding (2): BOW, TF-IDF, embeddings</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s5-emb">5.3 Word embeddings และการเรียน</h3>
+<section class="card">
+<h3 id="s5-emb"><small>5.3</small>Word embeddings: คำความหมายใกล้กัน vector ใกล้กัน</h3>
 
-<p><mark class="src" data-p="35" title="Word embeddings">Word embeddings</mark> แทนคำด้วย vector ทศนิยม ต่างจาก one-hot ตรงที่<mark class="src" data-p="35" title="dense, relatively low dimensional, which reduce">dense มิติค่อนข้างต่ำ ซึ่งลดขนาด</mark>ข้อมูลที่ต้องใช้เทรน และเรียนได้เร็วจาก<mark class="src" data-p="35" title="semantic relationship of words.">ความสัมพันธ์เชิงความหมายของคำ</mark> การขยับไปทิศใดทิศหนึ่งใน vector space แทนความสัมพันธ์ระหว่างคำ สรุปสั้นๆ: one-hot เป็น sparse มิติสูง กำหนดตายตัว (hardcoded) · embedding เป็น dense มิติต่ำ เรียนจากข้อมูล</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>embedding</dfn>vector ทศนิยมสั้นๆ แทนหนึ่งคำ</span><span><dfn>embedding matrix E</dfn>ตารางที่เก็บ vector ของทุกคำ</span><span><dfn>pretrained</dfn>เรียนจากข้อความจำนวนมากไว้แล้ว</span></div>
+
+<p class="lead">embedding เป็น dense มิติต่ำ และเรียนจากข้อมูล ส่วน one-hot เป็น sparse มิติสูง และกำหนดตายตัว</p>
+
+<p><mark class="src" data-p="35" title="Word embeddings">Word embeddings</mark> แทนคำด้วย vector ทศนิยม ต่างจาก one-hot ตรงที่<mark class="src" data-p="35" title="dense, relatively low dimensional, which reduce">dense มิติค่อนข้างต่ำ ซึ่งลดขนาด</mark>ข้อมูลที่ต้องใช้เทรน และเรียนได้เร็วจาก<mark class="src" data-p="35" title="semantic relationship of words.">ความสัมพันธ์เชิงความหมายของคำ</mark> การขยับไปทิศใดทิศหนึ่งใน vector space แทนความสัมพันธ์ระหว่างคำ</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p35.png" alt="Lecture 10 หน้า 35: Word Embeddings: Dog, Wolf, Cat และช่องว่าง" loading="lazy">
 <figcaption>Lecture 10 หน้า 35 — Word Embeddings: Dog, Wolf, Cat และช่องว่าง</figcaption>
 </figure>
+<p>คำที่ควรเติมในช่องว่างคือ tiger สไลด์ไม่ได้ให้พิกัด ถ้าใช้พิกัดจากรูปวาดในการ์ด 5.2 Dog (0.3, 0.3) ไป Wolf (0.3, 0.7) ขยับ (0, 0.4) เลื่อน Cat (0.6, 0.2) ไปเท่ากันได้ (0.6, 0.6) ตรงกับจุด Tiger</p>
 
-<p>คำที่ควรเติมในช่องว่างคือ tiger สไลด์ไม่ได้ให้พิกัด ถ้าใช้พิกัดจากรูปวาดในหัวข้อ 5.2 Dog (0.3, 0.3) ไป Wolf (0.3, 0.7) ขยับ (0, 0.4) เลื่อน Cat (0.6, 0.2) ไปเท่ากันได้ (0.6, 0.6) ตรงกับจุด Tiger</p>
-
-<p>วิธีง่ายที่สุดในการได้ embedding คือเรียนไปพร้อมกับงานหลัก เรียกว่า<mark class="src" data-p="36" title="unsupervised way">แบบ unsupervised</mark> เพราะ label มาจากตัวข้อความเอง ไม่ต้องมีคนติดป้าย <mark class="src" data-p="36" title="Embedding layer">Embedding layer</mark> ทำหน้าที่แปลง index ของคำเป็น dense vector ตัวอย่างคือ vocab 10,000 คำ ใช้ 3 คำก่อนหน้าทายคำถัดไป</p>
-
-<div class="eq">\[e_{6222} = \net{E} \cdot O_{6222} \qquad (8 \times 10{,}000)\cdot(10{,}000 \times 1) = (8 \times 1)\]</div>
-<p class="say">คูณ embedding matrix กับ one-hot = หยิบคอลัมน์ที่ตรงตำแหน่งเลข 1 · Keras lookup ตาม index แทนการคูณจริง</p>
+<p>วิธีง่ายที่สุดคือเรียน embedding ไปพร้อมกับงานหลัก เรียกว่า<mark class="src" data-p="36" title="unsupervised way">แบบ unsupervised</mark> เพราะ label มาจากตัวข้อความเอง ไม่ต้องมีคนติดป้าย <mark class="src" data-p="36" title="Embedding layer">Embedding layer</mark> แปลง index ของคำเป็น dense vector สไลด์ใช้ vocab 10,000 คำ และใช้ 3 คำก่อนหน้าทายคำถัดไป</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p36.png" alt="Lecture 10 หน้า 36: Learning Word Embeddings: embedding matrix E" loading="lazy">
 <figcaption>Lecture 10 หน้า 36 — Learning Word Embeddings: embedding matrix E</figcaption>
 </figure>
 
-<p class="num">E มี 8 × 10,000 = 80,000 parameter · hidden layer รับ 3 × 8 = 24 ค่า แทน 3 × 10,000 = 30,000 ถ้าป้อน one-hot · output softmax 10,000 node · Keras: Embedding(input_dim=10000, output_dim=8)</p>
+<div class="formula"><b>หยิบ vector ของคำที่ 6222</b>
+<div class="eq">\[e_{6222} = \net{E} \cdot O_{6222} \qquad (8 \times 10{,}000)\cdot(10{,}000 \times 1) = (8 \times 1)\]</div>
+<p class="say">คูณ embedding matrix กับ one-hot ได้ผลเท่ากับหยิบคอลัมน์ที่ตรงตำแหน่งเลข 1 Keras เลยหยิบตาม index ตรงๆ ไม่ได้คูณจริง</p>
+</div>
+
+<div class="numbox">
+<p>E มี 8 × 10,000 = 80,000 parameter hidden layer รับ 3 × 8 = 24 ค่า แทน 3 × 10,000 = 30,000 ถ้าป้อน one-hot output เป็น softmax 10,000 node ใน Keras เขียน Embedding(input_dim=10000, output_dim=8)</p>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p37.png" alt="Lecture 10 หน้า 37: Words Embeddings-Text Classification: dense เทียบ recurrent" loading="lazy">
 <figcaption>Lecture 10 หน้า 37 — Words Embeddings-Text Classification: dense เทียบ recurrent</figcaption>
 </figure>
+<p>ได้ embedding แล้วนำไปจำแนกข้อความได้สองแบบตามสองรูปในสไลด์</p>
+<table class="compact">
+<tr><th>แบบ</th><th>ทำงานอย่างไร</th><th>ข้อจำกัด</th></tr>
+<tr><td>ซ้าย Embedding + Flatten + Dense</td><td>ต่อ vector ทุกคำเป็นแถวเดียว ประโยค every good boy does fine มี 5 คำ ถ้าสมมติ 8 มิติ Dense รับ 40 ค่า</td><td>ตำแหน่งคำผูกกับ weight ทุกประโยคต้องยาวเท่ากัน</td></tr>
+<tr><td>ขวา Embedding + RNN</td><td>ป้อน vector ทีละคำ</td><td>รับความยาวต่างกันได้</td></tr>
+</table>
 
-<p>เมื่อได้ embedding แล้ว นำไปจำแนกข้อความได้สองแบบ ตามสองรูปในสไลด์ แบบแรกทางซ้าย Embedding + Flatten + Dense ตำแหน่งคำผูกกับ weight จึงต้องยาวเท่ากันทุกประโยค ประโยคในรูป every good boy does fine มี 5 คำ ถ้าสมมติ embedding 8 มิติ flatten แล้ว dense รับ 40 ค่า แบบที่สองทางขวา Embedding + RNN ป้อน vector ทีละคำ จึงรับความยาวต่างกันได้</p>
-
-<p>ถ้าไม่อยากเรียนเอง ใช้ pretrained embedding ที่เรียนจากข้อความจำนวนมากไว้แล้ว มองเป็นคู่ key-value: key คือคำ value คือ vector ตัวที่นิยมคือ Word2Vec ของ Mikolov ที่ Google ปี 2013, GloVe ของ Stanford ปี 2014 และ fastText ของ Facebook Word2Vec เรียนแบบ self-supervised ได้สองแบบ:</p>
+<p>ถ้าไม่อยากเรียนเอง ใช้ pretrained embedding มองเป็นคู่ key-value key คือคำ value คือ vector ตัวที่นิยมคือ Word2Vec ของ Mikolov ที่ Google ปี 2013 GloVe ของ Stanford ปี 2014 และ fastText ของ Facebook Word2Vec เรียนแบบ self-supervised ได้สองแบบ</p>
 
 <table>
 <tr><th>แบบ</th><th>ทาย</th><th>ลักษณะ</th></tr>
@@ -641,12 +845,19 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <figcaption>Lecture 10 หน้า 40 — SkipGram: คู่ (target, context)</figcaption>
 </figure>
 
-<p class="num">"The quick brown fox jumps …" หน้าต่าง 2 ข้าง: บริบทของ The, quick, brown, fox มี 2, 3, 4, 4 คำ · CBOW ได้ 4 sample · SkipGram ได้ 2 + 3 + 4 + 4 = 13 คู่ ราว 3 เท่า</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>The quick brown fox jumps … หน้าต่าง 2 ข้าง</th><th>The</th><th>quick</th><th>brown</th><th>fox</th><th>รวม</th></tr>
+<tr><td>จำนวนคำรอบข้าง</td><td>2</td><td>3</td><td>4</td><td>4</td><td></td></tr>
+<tr><td>CBOW ได้ sample</td><td>1</td><td>1</td><td>1</td><td>1</td><td>4</td></tr>
+<tr><td>SkipGram ได้คู่</td><td>2</td><td>3</td><td>4</td><td>4</td><td>13 ราว 3 เท่า</td></tr>
+</table>
+</div>
 
-<p class="trap">ในรูป SkipGram มีคู่หนึ่งพิมพ์ว่า (blown, fox) หมายถึง (brown, fox) · CBOW ทายคำกลาง SkipGram ทายคำรอบข้าง อย่าสลับ</p>
+<p class="trap">ในรูป SkipGram มีคู่หนึ่งพิมพ์ว่า blown, fox หมายถึง brown, fox และ CBOW ทายคำกลาง SkipGram ทายคำรอบข้าง อย่าสลับ</p>
 
 <details class="check"><summary>Embedding(input_dim=5000, output_dim=64) มี parameter เท่าใด และประโยค 20 คำได้ output shape อะไร</summary>
-<p>5,000 × 64 = 320,000 · output (20, 64) ต่อประโยค หรือ (batch, 20, 64)</p>
+<p>5,000 × 64 = 320,000 output (20, 64) ต่อประโยค หรือ (batch, 20, 64)</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 38–39)</summary><div class="gallery">
@@ -659,20 +870,31 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 <figcaption>Lecture 10 หน้า 39 — CBOW</figcaption>
 </figure>
 </div></details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. โค้ด IMDB</h2>
 
-<h3 id="s6-load">6.1 โหลดข้อมูลและ TextVectorization</h3>
+<div class="arc"><b>ปัญหา</b><span>มีทั้ง RNN และ embedding แล้ว แต่ยังไม่ได้ลองกับข้อความจริง</span><b>ทางแก้ในตอนนี้</b><span>จำแนกรีวิวหนังด้วยสองวิธี แล้วเทียบผล</span></div>
 
-<p>ตัวอย่างสุดท้ายจำแนกรีวิวหนัง IMDB ว่าบวกหรือลบ โฟลเดอร์ train/pos มีรีวิวบวก 12,500 ไฟล์ train/neg มีรีวิวลบอีก 12,500 ไฟล์ รวม train 25,000 และ test อีก 25,000 โค้ดแยกส่วนหนึ่งของ train ไปเป็น val จึงพิมพ์ว่า Found 20000 files (train), 5000 (val), 25000 (test) · inputs.shape (32,) dtype string · targets.shape (32,) dtype int32</p>
+<section class="card">
+<h3 id="s6-load"><small>6.1</small>โหลดรีวิว IMDB และ TextVectorization</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>TextVectorization</dfn>layer ที่ทำสามขั้นของการ์ด 5.1 ให้เอง</span><span><dfn>OOV</dfn>out of vocabulary คำที่ไม่อยู่ใน vocabulary</span></div>
+
+<p class="lead">input เป็นข้อความดิบ ต้องผ่าน TextVectorization ก่อนเข้าโมเดล</p>
+
+<p>งานคือจำแนกรีวิวหนัง IMDB ว่าบวกหรือลบ โฟลเดอร์ train/pos มีรีวิวบวก 12,500 ไฟล์ train/neg มีรีวิวลบอีก 12,500 ไฟล์ รวม train 25,000 และ test อีก 25,000</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p41.png" alt="Lecture 10 หน้า 41: IMDB Dataset: โหลดข้อมูล" loading="lazy">
 <figcaption>Lecture 10 หน้า 41 — IMDB Dataset: โหลดข้อมูล</figcaption>
 </figure>
+<p>โค้ดแยกส่วนหนึ่งของ train ไปเป็น val เลยพิมพ์ว่า Found 20000 files สำหรับ train 5000 สำหรับ val และ 25000 สำหรับ test inputs มี shape (32,) dtype string คือข้อความดิบหนึ่งรีวิวต่อสมาชิก targets มี shape (32,) dtype int32</p>
 
-<p>input ยังเป็นข้อความดิบ หนึ่งรีวิวต่อสมาชิก จึงมี shape (32,) มิติเดียว ต้องผ่าน TextVectorization ก่อนเข้าโมเดล จำนวน batch ต่อ epoch: train 20,000/32 = 625 · test ⌈25,000/32⌉ = 782</p>
+<div class="numbox">
+<p>จำนวน batch ต่อ epoch train 20,000/32 = 625 test ⌈25,000/32⌉ = 782</p>
+</div>
 
 <pre><code># These datasets yield inputs that are TensorFlow tf.string tensors and targets that are
 # int32 tensors encoding the value "0" or "1."
@@ -714,14 +936,20 @@ vocabulary = text_vectorization.get_vocabulary()
 vocabulary</code></pre>
 
 <table class="codeexp compact">
-<tr><td><code>text_dataset_from_directory("aclImdb/train", ...)</code></td><td>อ่านไฟล์ข้อความ label 0/1 จากชื่อโฟลเดอร์ neg, pos</td></tr>
+<tr><td><code>text_dataset_from_directory("aclImdb/train", ...)</code></td><td>อ่านไฟล์ข้อความ label 0 หรือ 1 มาจากชื่อโฟลเดอร์ neg กับ pos</td></tr>
 <tr><td><code>train_ds.map(lambda x, y: x)</code></td><td>เหลือแค่ข้อความ ให้ TextVectorization เรียน vocabulary</td></tr>
-<tr><td><code>TextVectorization(max_tokens=20000, output_mode="int")</code></td><td>default: lowercase ลบวรรคตอน split ตามช่องว่าง · คืนลำดับ index รักษาลำดับคำ</td></tr>
+<tr><td><code>TextVectorization(max_tokens=20000, output_mode="int")</code></td><td>default ทำตัวพิมพ์เล็ก ลบวรรคตอน แบ่งตามช่องว่าง แล้วคืนลำดับ index ที่รักษาลำดับคำ</td></tr>
 <tr><td><code>text_vectorization.adapt(text_only_train_ds)</code></td><td>สร้าง vocabulary จาก training set</td></tr>
-<tr><td>index 0 และ 1</td><td>0 = mask token สำหรับ padding · 1 = OOV token คำที่ไม่อยู่ใน vocabulary</td></tr>
+<tr><td>index 0 และ 1</td><td>0 คือ mask token สำหรับ padding 1 คือ OOV token สำหรับคำที่ไม่อยู่ใน vocabulary</td></tr>
 </table>
 
-<p class="num">สมมติ vocabulary ["", "[UNK]", "the", "movie", "was", "great"]: "The movie was GREAT!!" ได้ [2, 3, 4, 5] · "The film was great" ได้ [2, 1, 4, 5] เพราะ film ไม่อยู่ใน vocabulary</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>สมมติ vocabulary ["", "[UNK]", "the", "movie", "was", "great"]</th><th>ได้</th></tr>
+<tr><td>The movie was GREAT!!</td><td>[2, 3, 4, 5]</td></tr>
+<tr><td>The film was great</td><td>[2, 1, 4, 5] เพราะ film ไม่อยู่ใน vocabulary</td></tr>
+</table>
+</div>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 42)</summary><div class="gallery">
 <figure>
@@ -729,15 +957,26 @@ vocabulary</code></pre>
 <figcaption>Lecture 10 หน้า 42 — TextVectorization</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s6-models">6.2 Bag-of-bigrams กับ sequence model</h3>
+<section class="card">
+<h3 id="s6-models"><small>6.2</small>สองวิธีจำแนกรีวิว: bag-of-bigrams กับ sequence model</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>bigram</dfn>คู่คำที่ติดกัน</span><span><dfn>TF-IDF</dfn>น้ำหนักคำ สูงเมื่อพบบ่อยในรีวิวนี้แต่พบน้อยในรีวิวอื่น</span></div>
+
+<p class="lead">วิธีที่ไม่สนลำดับคำชนะวิธีที่สนลำดับเล็กน้อย โมเดลซับซ้อนกว่าไม่ได้ชนะเสมอ</p>
+
+<table class="compact">
+<tr><th>วิธี</th><th>input ที่โมเดลเห็น</th><th>Test acc</th></tr>
+<tr><td>bag-of-bigrams + TF-IDF + Dense</td><td>vector ยาว 20,000 ค่าต่อรีวิว ไม่มีลำดับ</td><td>0.892</td></tr>
+<tr><td>Embedding + Bi-LSTM</td><td>ลำดับ index ของคำ</td><td>0.882</td></tr>
+</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p43.png" alt="Lecture 10 หน้า 43: Bigrams with TF-IDF Encoding" loading="lazy">
 <figcaption>Lecture 10 หน้า 43 — Bigrams with TF-IDF Encoding</figcaption>
 </figure>
-
-<p>แนวทางแรกไม่สนลำดับคำ แต่ดูว่ามีคำและคู่คำ (bigram) อะไรบ้าง แล้วถ่วงน้ำหนักด้วย TF-IDF รีวิวหนึ่งเรื่องจึงกลายเป็น vector ยาว 20,000 ค่า ไม่ใช่ลำดับ แล้วเข้า dense model loss ลดจาก 0.4783 เหลือ 0.2232 ใน 10 epoch ได้ Test acc 0.892</p>
+<p>วิธีแรกไม่สนลำดับคำ ดูแค่ว่ามีคำและคู่คำอะไรบ้าง แล้วถ่วงน้ำหนักด้วย TF-IDF รีวิวหนึ่งเรื่องกลายเป็น vector ยาว 20,000 ค่า แล้วเข้า dense model loss ลดจาก 0.4783 เหลือ 0.2232 ใน 10 epoch</p>
 
 <pre><code>text_vectorization = TextVectorization(
     ngrams=2,
@@ -765,18 +1004,17 @@ model = keras.models.load_model("model3")
 print(f"Test acc: {model.evaluate(tfidf_2gram_test_ds)[1]:.3f}")</code></pre>
 
 <table class="codeexp compact">
-<tr><td><code>ngrams=2</code></td><td>unigram + bigram · "the cat sat" ได้ the, cat, sat, the cat, cat sat รวม 5</td></tr>
+<tr><td><code>ngrams=2</code></td><td>เก็บทั้งคำเดี่ยวและ bigram the cat sat ได้ the, cat, sat, the cat, cat sat รวม 5</td></tr>
 <tr><td><code>output_mode="tf_idf"</code></td><td>คืน vector ยาว max_tokens น้ำหนัก TF-IDF ต่อ token</td></tr>
-<tr><td><code>train_ds.map(lambda x, y: (text_vectorization(x), y), num_parallel_calls=4)</code></td><td>แปลงทุก batch คง label · ทำขนาน 4 เส้น</td></tr>
-<tr><td><code>callbacks=[model_checkpoint_cb3, reduce_lr_cb]</code> · <code>load_model("model3")</code></td><td>ModelCheckpoint, ReduceLROnPlateau จาก Lesson 6 · โหลดตัวดีสุดก่อน evaluate</td></tr>
+<tr><td><code>train_ds.map(lambda x, y: (text_vectorization(x), y), num_parallel_calls=4)</code></td><td>แปลงทุก batch คง label และทำขนาน 4 เส้น</td></tr>
+<tr><td><code>callbacks=[model_checkpoint_cb3, reduce_lr_cb]</code> กับ <code>load_model("model3")</code></td><td>ModelCheckpoint กับ ReduceLROnPlateau จาก Lesson 6 แล้วโหลดตัวดีสุดก่อน evaluate</td></tr>
 </table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p44.png" alt="Lecture 10 หน้า 44: Sequence Model & Word embeddings: Embedding + Bidirectional LSTM" loading="lazy">
 <figcaption>Lecture 10 หน้า 44 — Sequence Model & Word embeddings: Embedding + Bidirectional LSTM</figcaption>
 </figure>
-
-<p>แนวทางที่สองเก็บลำดับคำไว้ ใช้ output_mode="int" ได้ลำดับ index แล้วเข้า Embedding และ Bi-LSTM เขียนด้วย Functional API ได้ Test acc 0.882 ต่ำกว่า bigram เล็กน้อย training loss ลงถึง 0.0200 แต่ test loss อยู่ที่ 0.2980 เป็นสัญญาณ overfitting งานจำแนก sentiment หลายงานแค่รู้ว่ามีคำอะไรบ้างก็พอแล้ว</p>
+<p>วิธีที่สองเก็บลำดับคำไว้ ใช้ output_mode="int" ได้ลำดับ index แล้วเข้า Embedding และ Bi-LSTM เขียนด้วย Functional API training loss ลงถึง 0.0200 แต่ test loss อยู่ที่ 0.2980 เป็นสัญญาณ overfitting งานจำแนก sentiment หลายงานแค่รู้ว่ามีคำอะไรบ้างก็พอแล้ว</p>
 
 <pre><code>inputs = Input(shape=(None,), dtype="int64")
 # Instantiating an Embedding layer
@@ -790,26 +1028,40 @@ model = Model(inputs, outputs)</code></pre>
 
 <table class="codeexp compact">
 <tr><td><code>Input(shape=(None,), dtype="int64")</code></td><td>ลำดับ index ยาวเท่าใดก็ได้</td></tr>
-<tr><td><code>Embedding(input_dim=max_tokens, output_dim=256, mask_zero=True)</code></td><td>vocab 20,000 มิติ 256 output (None, None, 256) · เปิด masking ของ index 0</td></tr>
+<tr><td><code>Embedding(input_dim=max_tokens, output_dim=256, mask_zero=True)</code></td><td>vocab 20,000 มิติ 256 output (None, None, 256) และเปิด masking ของ index 0</td></tr>
 <tr><td><code>Bidirectional(LSTM(32))</code></td><td>output (None, 64)</td></tr>
 <tr><td><code>Dense(1, activation="sigmoid")</code></td><td>บวกหรือลบ</td></tr>
 </table>
 
-<p class="num">Embedding 20,000 × 256 = 5,120,000 · LSTM หนึ่งทิศ 4 × [32 × 288 + 32] = 36,992 · สองทิศ 73,984 · Dense 65 · total 5,194,049 · embedding กิน 98.6%</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>ส่วน</th><th>parameter</th></tr>
+<tr><td>Embedding 20,000 × 256</td><td>5,120,000</td></tr>
+<tr><td>LSTM หนึ่งทิศ 4 × [32 × 288 + 32]</td><td>36,992</td></tr>
+<tr><td>LSTM สองทิศ</td><td>73,984</td></tr>
+<tr><td>Dense</td><td>65</td></tr>
+<tr><td>รวม</td><td>5,194,049 embedding กิน 98.6%</td></tr>
+</table>
+</div>
 
-<p class="trap">โมเดลซับซ้อนกว่าไม่ได้ชนะเสมอ: bigram TF-IDF 0.892 ชนะ Bi-LSTM 0.882 · Embedding input_dim คือขนาด vocabulary output_dim คือมิติ vector</p>
+<p class="trap">bigram TF-IDF 0.892 ชนะ Bi-LSTM 0.882 และ input_dim ของ Embedding คือขนาด vocabulary ส่วน output_dim คือมิติของ vector</p>
+</section>
 
-<h3 id="s6-mask">6.3 Padding และ masking</h3>
+<section class="card">
+<h3 id="s6-mask"><small>6.3</small>Padding และ masking: ข้ามช่องว่างที่เติมไว้</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>padding</dfn>เติม 0 ให้ทุกประโยคใน batch ยาวเท่ากัน</span><span><dfn>mask</dfn>ตารางบอกว่าตำแหน่งไหนเป็นคำจริง</span></div>
 
 <p class="pic">อ่านหนังสือที่มีหน้าว่างแทรกท้ายบท ถ้าต้องอ่านหน้าว่างทุกหน้าด้วย เนื้อเรื่องที่จำไว้จะเลือนไป masking คือบอกให้ข้ามหน้าว่างไปเลย</p>
 
-<p>ประโยคใน batch ต้องยาวเท่ากัน ประโยคที่สั้นกว่าจึงถูกเติม 0 ต่อท้าย (padding) ถ้ามี 0 เยอะ ข้อมูลใน state จะจางลงเพราะ RNN ต้องประมวลผลค่าที่ไม่มีความหมาย <mark class="src" data-p="45" title="Masking">Masking</mark> บอกโมเดลให้<mark class="src" data-p="45" title="skip processing">ข้ามการประมวลผล</mark>ตำแหน่งเหล่านี้</p>
+<p class="lead">ประโยคสั้นถูกเติม 0 ให้ยาวเท่ากัน masking บอก RNN ให้ข้ามตำแหน่งเหล่านั้น</p>
+
+<p>ถ้ามี 0 เยอะ ข้อมูลใน state จะจางลง เพราะ RNN ต้องประมวลผลค่าที่ไม่มีความหมาย <mark class="src" data-p="45" title="Masking">Masking</mark> บอกโมเดลให้<mark class="src" data-p="45" title="skip processing">ข้ามการประมวลผล</mark>ตำแหน่งเหล่านี้</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl10-p45.png" alt="Lecture 10 หน้า 45: Padding and Masking: compute_mask" loading="lazy">
 <figcaption>Lecture 10 หน้า 45 — Padding and Masking: compute_mask</figcaption>
 </figure>
-
 <p>mask ที่พิมพ์มี shape (3, 5) เท่า input แถวสองมี True 2 ตัวตรง token 6, 7 และ False 3 ตัวตรง padding รวม token จริง 5 + 2 + 3 = 10 จาก 15 ตำแหน่ง RNN หยุดอัปเดต state ที่ False</p>
 
 <pre><code>embedding_layer_dummy = Embedding(input_dim=10, output_dim=256, mask_zero=True)
@@ -826,9 +1078,11 @@ array([[ True,  True,  True,  True,  True],
        [ True,  True, False, False, False],
        [ True,  True,  True, False, False]])&gt;</code></pre>
 
-<p class="trap">True คือ token จริง False คือ padding ที่ข้าม · mask_zero=True ทำให้ index 0 ใช้แทนคำจริงไม่ได้</p>
+<p class="trap">True คือ token จริง False คือ padding ที่ข้าม และ mask_zero=True ทำให้ index 0 ใช้แทนคำจริงไม่ได้</p>
+</section>
 
 <p class="nextpage">ลองฝึกต่อใน<a href="0010-sequence-models-and-rnn-exercises.html">แบบฝึก Lesson 10</a> หรืออ่านต่อ <a href="0011-text-generation-translation-and-transformer.html">Lesson 11 — Text Generation, Translation และ Transformer</a></p>
+
 
 <!--REFS-->
 <details class="fold" id="appendix"><summary>ภาคผนวก: ทุกหน้าของสไลด์ Lecture 10 อยู่ตรงไหน</summary>
