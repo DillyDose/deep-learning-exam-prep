@@ -22,25 +22,17 @@
 
 <p class="kicker">Lecture 9 — Part 3.3 Functional API, Visualizing ConvNets &amp; Object Detection</p>
 <h1>Functional API, การมองเข้าไปใน ConvNet และ Object Detection</h1>
-<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทนี้มีสามเรื่องที่ต่อกัน และเรื่องสุดท้ายใช้เรื่องแรก</p>
+
+<p>บทนี้เล่าสามช่วงต่อกัน ช่วงแรกเปลี่ยนวิธีต่อ layer จากสายพานเส้นเดียวเป็นผังท่อที่แยกและรวมได้ ช่วงที่สองเปิดกล่องดำดูว่า CNN เรียนอะไร ช่วงสุดท้ายสอนให้โมเดลบอกทั้งว่าเป็นอะไรและอยู่ตรงไหน ซึ่งต้องใช้ผังท่อจากช่วงแรก ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
 
 <table>
 <tr><th>เรื่อง</th><th>คืออะไร</th></tr>
 <tr><td>Functional API</td><td>วิธีเขียน Keras เมื่อโมเดลไม่เรียงเป็นเส้นตรง เช่นหลาย input หลาย output หรือแตกกิ่ง ข้อสอบมีโค้ดเติมคำเรื่องนี้</td></tr>
 <tr><td>มองเข้าไปใน CNN</td><td>เปิดดูว่า CNN เรียนอะไรด้วย feature map, filter และ Grad-CAM</td></tr>
 <tr><td>object detection</td><td>ตอบทั้งเป็นอะไรและอยู่ตรงไหน เป็นโมเดลสอง output ที่เขียนด้วย Functional API</td></tr>
-</table>
-
-<table class="map">
-<tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
-<tr><td>Functional API เขียนอย่างไร</td><td><code>x = Layer(...)(tensor)</code> แล้ว <code>Model(inputs, outputs)</code></td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>หลาย output, auxiliary output</td><td>list ของ outputs, loss และ label · total loss ถ่วงน้ำหนัก</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>CNN เรียนอะไร</td><td>feature map, filter และ Grad-CAM heatmap</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>วัดและคัดกรอบอย่างไร</td><td>target \(5 + K\) ค่า · IoU · NMS · mAP</td><td><a href="#s4">ตอน 4</a></td></tr>
-<tr><td>R-CNN ช้าเพราะอะไร</td><td>multi-stage · แก้ด้วย one-stage และ fully convolutional</td><td><a href="#s5">ตอน 5</a></td></tr>
-<tr><td>YOLO ทำนายอะไรออกมา</td><td>\(S \times S \times B \times (5 + K)\) ที่ 3 scale</td><td><a href="#s6">ตอน 6</a></td></tr>
 </table>
 
 <table class="sym">
@@ -54,10 +46,12 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. Functional API: layer คือฟังก์ชันของ tensor</h2>
 
-<div class="arc"><b>ปัญหา</b><span>Sequential เขียนได้แค่ 1 input 1 output เรียงเส้นเดียว</span><b>ทางแก้ในตอนนี้</b><span>เรียก layer เหมือนฟังก์ชันกับ tensor ต่อเป็นกราฟอะไรก็ได้</span></div>
+<p>Sequential เขียนได้แค่ 1 input 1 output เรียงเส้นเดียว ตอนนี้เปลี่ยนเป็นการเรียก layer เหมือนฟังก์ชัน คือ <code>x = Layer(...)(tensor)</code> แล้ว <code>Model(inputs, outputs)</code></p>
 
 <section class="card">
-<h3 id="s1-basic"><small>1.1</small>Sequential เทียบ Functional</h3>
+<h3 id="s1-basic"><small>ขั้นที่ 1</small>Sequential เทียบ Functional</h3>
+
+<p class="problem">Sequential ต่อ layer ได้แค่เส้นเดียว แตกกิ่งหรือมีหลาย input ไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Functional API</dfn>เขียน Keras โดยต่อ layer กับ tensor ทีละคู่</span><span><dfn>DAG</dfn>directed acyclic graph กราฟมีทิศที่ไม่วนกลับ</span></div>
 
@@ -76,6 +70,15 @@
 <img src="../assets/slides/dl9-p01.png" alt="Lecture 9 หน้า 1: Functional API: Sequential เทียบกับ functional" loading="lazy">
 <figcaption>Lecture 9 หน้า 1 — Functional API: Sequential เทียบกับ functional</figcaption>
 </figure>
+
+<p>ต้องมีวิธีเขียนแบบนี้เพราะสถาปัตยกรรมใหม่หลายตัวเป็น <mark class="src" data-p="4" title="directed acyclic graphs.">directed acyclic graph</mark> ตัวอย่างจาก Lesson 8 คือ inception module ที่แตก 4 กิ่งแล้วนำมาต่อกัน และ residual block ที่ส่ง input ข้ามไปบวกกับ output ทั้งสองแบบเขียนด้วย Sequential ไม่ได้ เพราะ tensor ตัวเดียวถูกใช้มากกว่าหนึ่งที่</p>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ เรียก layer กับ tensor ทีละคู่</b><code>input_tensor = Input(shape=(64,))
+x = layers.Dense(32, activation='relu')(input_tensor)</code></div>
+
+<p class="trap">Sequential ไม่ได้เขียนโมเดลลึกไม่ได้ ข้อจำกัดคือ 1 input 1 output และไม่มีกิ่ง · ใน <code>Dense(32)(x)</code> วงเล็บที่สองคือ tensor ที่ป้อน ไม่ใช่ argument ของ layer</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>โค้ดข้างล่างสร้างโมเดลเดียวกันสองแบบ ทั้งคู่มี parameter 64·32 + 32 = 2,080, 32·32 + 32 = 1,056 และ 32·10 + 10 = 330 รวม 3,466 ตัว ต่างแค่วิธีเขียน</p>
 
 <pre><code>from keras.models import Sequential, Model
@@ -100,10 +103,7 @@ model.summary()</code></pre>
 <tr><td><code>layers.Dense(32, ...)(input_tensor)</code></td><td>วงเล็บแรกสร้าง layer วงเล็บที่สองเรียก layer บน tensor ได้ tensor ใหม่</td></tr>
 <tr><td><code>model = Model(input_tensor, output_tensor)</code></td><td>Keras ไล่ย้อนจาก output หา layer ทุกตัวระหว่างทาง</td></tr>
 </table>
-
-<p>ต้องมีวิธีเขียนแบบนี้เพราะสถาปัตยกรรมใหม่หลายตัวเป็น <mark class="src" data-p="4" title="directed acyclic graphs.">directed acyclic graph</mark> ตัวอย่างจาก Lesson 8 คือ inception module ที่แตก 4 กิ่งแล้วนำมาต่อกัน และ residual block ที่ส่ง input ข้ามไปบวกกับ output ทั้งสองแบบเขียนด้วย Sequential ไม่ได้ เพราะ tensor ตัวเดียวถูกใช้มากกว่าหนึ่งที่</p>
-
-<p class="trap">Sequential ไม่ได้เขียนโมเดลลึกไม่ได้ ข้อจำกัดคือ 1 input 1 output และไม่มีกิ่ง · ใน <code>Dense(32)(x)</code> วงเล็บที่สองคือ tensor ที่ป้อน ไม่ใช่ argument ของ layer</p>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 4)</summary><div class="gallery">
 <figure>
@@ -111,10 +111,14 @@ model.summary()</code></pre>
 <figcaption>Lecture 9 หน้า 4 — (Acyclic) Graph-like Models: inception module และ residual block</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ต่อ layer แบบฟังก์ชันได้แล้ว ต่อไปลองใช้กับข้อมูลหลายชนิด</p>
 </section>
 
 <section class="card">
-<h3 id="s1-multi"><small>1.2</small>หลาย input และ Wide &amp; Deep</h3>
+<h3 id="s1-multi"><small>ขั้นที่ 2</small>หลาย input และ Wide &amp; Deep</h3>
+
+<p class="problem">ข้อมูลต่างชนิดควรเข้าคนละกิ่ง แล้วค่อยรวมกัน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>wide path</dfn>ทางที่ input วิ่งตรงไปถึง output</span><span><dfn>deep path</dfn>ทางที่ผ่าน hidden หลายชั้น</span><span><dfn>concatenate</dfn>ต่อ vector ยาวขึ้น</span></div>
 
@@ -123,7 +127,7 @@ model.summary()</code></pre>
 <p>บางงานมีข้อมูลหลายชนิด เช่นทำนายราคาสินค้าจาก metadata แบบตาราง ข้อความคำอธิบาย และรูป ตารางใช้ Dense ข้อความใช้ RNN รูปใช้ ConvNet แล้วนำผลมารวมกัน ได้โมเดลที่มี<mark class="src" data-p="2" title="multi-inputs">หลาย input</mark> ซึ่งแม่นกว่าการแยกเป็นหลายโมเดล เพราะโมเดลเดียวเห็นข้อมูลทุกแหล่งพร้อมกัน</p>
 
 <figure class="viz"><img src="../assets/viz/l9-wide-deep.svg" alt="Wide and Deep สอง input และ auxiliary output"></figure>
-<p>input_A วิ่งตรงไปที่ concat คือทาง wide ส่วน input_B ผ่าน hidden สองชั้นคือทาง deep ทาง wide ส่งความสัมพันธ์ง่ายๆ ไปถึง output ตรงๆ ทาง deep เรียน pattern ที่ซับซ้อน หลัง concat ได้ 5 + 30 = 35 ค่า กล่องขวาล่างคือ auxiliary output ในการ์ด 2.2</p>
+<p>input_A วิ่งตรงไปที่ concat คือทาง wide ส่วน input_B ผ่าน hidden สองชั้นคือทาง deep ทาง wide ส่งความสัมพันธ์ง่ายๆ ไปถึง output ตรงๆ ทาง deep เรียน pattern ที่ซับซ้อน หลัง concat ได้ 5 + 30 = 35 ค่า กล่องขวาล่างคือ auxiliary output ในขั้นที่ 5</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl9-p05.png" alt="Lecture 9 หน้า 5: Wide and Deep Neural Network: California housing input เดียว" loading="lazy">
@@ -131,6 +135,18 @@ model.summary()</code></pre>
 </figure>
 <p>เริ่มจากแบบ input เดียว ข้อมูลบ้าน California มี 8 feature ทั้ง 8 ตัวเข้าทาง deep และวิ่งตรงไป concat ด้วย parameter คือ 8·30 + 30 = 270, 30·30 + 30 = 930 และ concat ได้ 38 ค่าเข้า Dense(1) อีก 39 รวม 1,239</p>
 
+<figure class="thumb">
+<img src="../assets/slides/dl9-p03.png" alt="Lecture 9 หน้า 3: สอง input: wide path 5 feature, deep path 6 feature" loading="lazy">
+<figcaption>Lecture 9 หน้า 3 — สอง input: wide path 5 feature, deep path 6 feature</figcaption>
+</figure>
+<p>ถ้าอยากให้สองทางเห็น feature ต่างกัน ให้แยกเป็นสอง input เช่นส่ง feature 0–4 ทาง wide และอีก 6 ตัวทาง deep ตอน fit ต้องส่งข้อมูลเป็น list เรียงตามลำดับใน inputs คือ <code>model.fit([X_train_A, X_train_B], y_train)</code></p>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ต่อสองกิ่งด้วย concatenate</b><code>concat = concatenate([input_A, hidden2])
+model = Model(inputs=[input_A, input_B], outputs=[output])</code></div>
+
+<p class="trap">concatenate รับ list ไม่ใช่สอง argument · ขนาดหลัง concat คือผลบวก ไม่ใช่ผลคูณ · tensor ที่เข้า hidden1 คือ input_B ถ้าตอบ input_A คือสลับกิ่ง</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from keras.layers import Input, Dense, concatenate
 from keras import Model
 
@@ -140,12 +156,6 @@ hidden2 = Dense(30, activation="relu")(hidden1)
 concat = concatenate([input, hidden2])
 output = Dense(1)(concat)
 model = Model(inputs=[input], outputs=[output])</code></pre>
-
-<figure class="thumb">
-<img src="../assets/slides/dl9-p03.png" alt="Lecture 9 หน้า 3: สอง input: wide path 5 feature, deep path 6 feature" loading="lazy">
-<figcaption>Lecture 9 หน้า 3 — สอง input: wide path 5 feature, deep path 6 feature</figcaption>
-</figure>
-<p>ถ้าอยากให้สองทางเห็น feature ต่างกัน ให้แยกเป็นสอง input เช่นส่ง feature 0–4 ทาง wide และอีก 6 ตัวทาง deep ตอน fit ต้องส่งข้อมูลเป็น list เรียงตามลำดับใน inputs คือ <code>model.fit([X_train_A, X_train_B], y_train)</code></p>
 
 <pre><code>input_A = Input(shape=[5])
 input_B = Input(shape=[6])
@@ -160,8 +170,7 @@ model = Model(inputs=[input_A, input_B], outputs=[output])</code></pre>
 <tr><td><code>concatenate([input_A, hidden2])</code></td><td>รับ list ของ tensor ต่อตามแกนสุดท้าย 5 + 30 = 35 ไม่มี parameter</td></tr>
 <tr><td><code>Model(inputs=[input_A, input_B], outputs=[output])</code></td><td>inputs เป็น list สองตัว · total 210 + 930 + 36 = 1,176</td></tr>
 </table>
-
-<p class="trap">concatenate รับ list ไม่ใช่สอง argument · ขนาดหลัง concat คือผลบวก ไม่ใช่ผลคูณ · tensor ที่เข้า hidden1 คือ input_B ถ้าตอบ input_A คือสลับกิ่ง</p>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 2)</summary><div class="gallery">
 <figure>
@@ -169,10 +178,14 @@ model = Model(inputs=[input_A, input_B], outputs=[output])</code></pre>
 <figcaption>Lecture 9 หน้า 2 — Multi-input Models: metadata, text, picture</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">หลาย input ได้แล้ว บางครั้งอยากให้หลายกิ่งอ่านจาก input เดียวกัน</p>
 </section>
 
 <section class="card">
-<h3 id="s1-share"><small>1.3</small>ใช้ input ร่วมกัน: โค้ดเว้นช่อง</h3>
+<h3 id="s1-share"><small>ขั้นที่ 3</small>ใช้ input ร่วมกัน: โค้ดเว้นช่อง</h3>
+
+<p class="problem">อยากให้สอง conv อ่านภาพเดียวกันแล้วรวมผล</p>
 
 <p class="pic">ให้คนสองคนดูรูปเดียวกัน คนหนึ่งใช้แว่นขยายดูรายละเอียด อีกคนยืนไกลดูภาพรวม แล้วเอาความเห็นมารวมกัน</p>
 
@@ -189,6 +202,21 @@ model = Model(inputs=[input_A, input_B], outputs=[output])</code></pre>
 <img src="../assets/slides/dl9-p07.png" alt="Lecture 9 หน้า 7: โค้ดเว้นช่อง: สอง feature extractor จาก input เดียว" loading="lazy">
 <figcaption>Lecture 9 หน้า 7 — โค้ดเว้นช่อง: สอง feature extractor จาก input เดียว</figcaption>
 </figure>
+
+<div class="numbox">
+<table class="compact">
+<tr><th>กิ่ง</th><th>ขนาด</th><th>flatten</th><th>parameter</th></tr>
+<tr><td>1</td><td>64 − 4 + 1 = 61 pool ได้ 30</td><td>30·30·32 = 28,800</td><td>(4·4·1 + 1)·32 = 544</td></tr>
+<tr><td>2</td><td>64 − 8 + 1 = 57 pool ได้ 28</td><td>28·28·16 = 12,544</td><td>(8·8·1 + 1)·16 = 1,040</td></tr>
+</table>
+<p>merge 41,344 · Dense(10) 413,450 · Dense(1) 11 · total 415,045</p>
+</div>
+
+<details class="check"><summary>ถ้ากิ่งที่สองเปลี่ยนเป็น Conv2D(16, kernel_size=5) merge ยาวเท่าใด</summary>
+<p>64 − 5 + 1 = 60 pool ได้ 30 flatten 30·30·16 = 14,400 · merge 28,800 + 14,400 = 43,200</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>ให้ดูกราฟแล้วเติมโค้ด ช่องที่ต้องเติมคือ 32, input, conv1, 16, 8, input, conv2, Dense, merge, activation, input, output โค้ดที่เติมครบแล้วอยู่ข้างล่าง</p>
 
 <pre><code>from keras.utils import plot_model
@@ -215,18 +243,6 @@ model = Model(inputs=input, outputs=output)</code></pre>
 <tr><td><code>merge = concatenate([flat1, flat2])</code></td><td>feature map สองกิ่งขนาดไม่เท่ากัน ต้อง flatten ก่อนถึงต่อกันได้</td></tr>
 <tr><td><code>Dense(1, activation='sigmoid')</code></td><td>binary output</td></tr>
 </table>
-
-<div class="numbox">
-<table class="compact">
-<tr><th>กิ่ง</th><th>ขนาด</th><th>flatten</th><th>parameter</th></tr>
-<tr><td>1</td><td>64 − 4 + 1 = 61 pool ได้ 30</td><td>30·30·32 = 28,800</td><td>(4·4·1 + 1)·32 = 544</td></tr>
-<tr><td>2</td><td>64 − 8 + 1 = 57 pool ได้ 28</td><td>28·28·16 = 12,544</td><td>(8·8·1 + 1)·16 = 1,040</td></tr>
-</table>
-<p>merge 41,344 · Dense(10) 413,450 · Dense(1) 11 · total 415,045</p>
-</div>
-
-<details class="check"><summary>ถ้ากิ่งที่สองเปลี่ยนเป็น Conv2D(16, kernel_size=5) merge ยาวเท่าใด</summary>
-<p>64 − 5 + 1 = 60 pool ได้ 30 flatten 30·30·16 = 14,400 · merge 28,800 + 14,400 = 43,200</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 6)</summary><div class="gallery">
@@ -235,23 +251,35 @@ model = Model(inputs=input, outputs=output)</code></pre>
 <figcaption>Lecture 9 หน้า 6 — Models that Re-use Layers</figcaption>
 </figure>
 </div></details>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ สองกิ่งอ่าน input เดียวกัน</b><code>conv1 = Conv2D(32, kernel_size=4, activation='relu')(input)
+conv2 = Conv2D(16, kernel_size=8, activation='relu')(input)
+merge = concatenate([flat1, flat2])</code></div>
+
+<p class="bridge">หลาย input ทำได้แล้ว อีกด้านคือหลาย output</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. หลาย output และ auxiliary output</h2>
 
-<div class="arc"><b>ปัญหา</b><span>บางงานต้องทายหลายอย่าง และส่วนล่างของ network อาจแค่จำข้อมูล</span><b>ทางแก้ในตอนนี้</b><span>แตกหลายหัว ให้ loss ของแต่ละหัว แล้วรวมแบบถ่วงน้ำหนัก</span></div>
+<p>บางงานต้องทายหลายอย่าง และส่วนล่างของ network อาจแค่จำข้อมูล ตอนนี้แตกหลายหัว</p>
 
 <section class="card">
-<h3 id="s2-multi"><small>2.1</small>ทำนายหลาย target</h3>
+<h3 id="s2-multi"><small>ขั้นที่ 4</small>ทำนายหลาย target</h3>
+
+<p class="problem">บางงานต้องทายหลายอย่างจาก input เดียว</p>
 
 <p class="lead">target ที่เกี่ยวข้องกัน ทายด้วยโมเดลเดียวที่แชร์ส่วนอ่านข้อมูลดีกว่าแยกโมเดล</p>
 
 <p>บางงานต้องทาย<mark class="src" data-p="8" title="multiple target">หลาย target</mark>จาก input เดียว เช่นอ่านข้อความนิยายแล้วทายทั้ง genre ซึ่งเป็น classification และปีที่แต่งซึ่งเป็น regression สองอย่างนี้เกี่ยวข้องกัน สิ่งที่ช่วยทาย genre มักช่วยทายปีด้วย โมเดลเดียวที่มี shared representation แล้วแตกเป็นสองหัวทายได้ดีกว่า</p>
+
+<p class="bridge">หลาย output ยังใช้เป็น regularization ได้ด้วย</p>
 </section>
 
 <section class="card">
-<h3 id="s2-aux"><small>2.2</small>Auxiliary output เพื่อ regularization</h3>
+<h3 id="s2-aux"><small>ขั้นที่ 5</small>Auxiliary output เพื่อ regularization</h3>
+
+<p class="problem">ส่วนล่างของ network อาจแค่จำข้อมูลส่งต่อ ไม่ได้เรียนสิ่งที่ใช้ทายเอง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>auxiliary output</dfn>output เสริมที่ต่อจาก layer กลาง</span><span><dfn>loss_weights</dfn>น้ำหนักของ loss แต่ละหัว</span></div>
 
@@ -265,17 +293,6 @@ model = Model(inputs=input, outputs=output)</code></pre>
 <img src="../assets/slides/dl9-p09.png" alt="Lecture 9 หน้า 9: Auxiliary Output for Regularization" loading="lazy">
 <figcaption>Lecture 9 หน้า 9 — Auxiliary Output for Regularization</figcaption>
 </figure>
-<p>โค้ดเหมือนโมเดลสอง input ในการ์ด 1.2 เพิ่มแค่บรรทัด <code>aux_output = Dense(1)(hidden2)</code> และใส่ output สองตัวใน list hidden2 ถูกใช้สองที่ aux เห็นแค่ 30 ค่าจากทาง deep ได้ 31 parameter รวมทั้งโมเดล 1,176 + 31 = 1,207</p>
-
-<pre><code>input_A = Input(shape=[5])
-input_B = Input(shape=[6])
-hidden1 = Dense(30, activation="relu")(input_B)
-hidden2 = Dense(30, activation="relu")(hidden1)
-concat = concatenate([input_A, hidden2])
-output = Dense(1)(concat)
-aux_output = Dense(1)(hidden2)
-model = Model(inputs=[input_A, input_B],
-              outputs=[output, aux_output])</code></pre>
 
 <p>output แต่ละตัวต้องมี loss ของตัวเอง ตอน compile ส่ง loss เป็น list ถ้าส่ง loss ตัวเดียว Keras ใช้ตัวนั้นกับทุก output ตอนเทรนต้องให้ label ครบทุก output ตัวอย่างนี้ main กับ aux ทายสิ่งเดียวกัน ใช้ label ชุดเดียวกัน</p>
 
@@ -292,21 +309,8 @@ model = Model(inputs=[input_A, input_B],
 <p>loss_weights = [0.9, 0.1] ตามโค้ด สมมติ main loss 0.40 aux loss 0.50 ได้ total = 0.9 × 0.40 + 0.1 × 0.50 = 0.36 + 0.05 = 0.41 · gradient จาก aux ไหลเข้าเฉพาะ hidden1 และ hidden2</p>
 </div>
 
-<pre><code>model.compile(loss=["mse", "mse"], loss_weights=[0.9, 0.1], optimizer="sgd")
-
-history = model.fit(
-    [X_train_A, X_train_B], [y_train, y_train], epochs=20,
-    validation_data=([X_valid_A, X_valid_B], [y_valid, y_valid]))
-total_loss, main_loss, aux_loss = model.evaluate(
-    [X_test_A, X_test_B], [y_test, y_test])
-y_pred_main, y_pred_aux = model.predict([X_new_A, X_new_B])</code></pre>
-
-<table class="codeexp compact">
-<tr><td><code>loss=["mse", "mse"]</code> · <code>loss_weights=[0.9, 0.1]</code></td><td>loss ต่อ output ตามลำดับ [output, aux_output] · main สำคัญกว่า</td></tr>
-<tr><td><code>fit([X_train_A, X_train_B], [y_train, y_train])</code></td><td>input list ตาม inputs · label list ตาม outputs เป็น y_train ตัวเดียวกัน</td></tr>
-<tr><td><code>total_loss, main_loss, aux_loss = model.evaluate(...)</code></td><td>คืน 3 ค่า: loss รวมถ่วงน้ำหนัก และ loss แต่ละ output</td></tr>
-<tr><td><code>y_pred_main, y_pred_aux = model.predict(...)</code></td><td>คืน 2 ชุดตามจำนวน output</td></tr>
-</table>
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ต่อ aux_output จาก hidden2 แล้วให้ loss สองตัว</b><code>aux_output = Dense(1)(hidden2)
+model.compile(loss=["mse", "mse"], loss_weights=[0.9, 0.1], optimizer="sgd")</code></div>
 
 <p class="trap">evaluate คืน 3 ค่า แต่ predict คืน 2 ค่า · aux_output ต่อจาก hidden2 ไม่ใช่จาก concat</p>
 
@@ -328,21 +332,55 @@ y_pred_main, y_pred_aux = model.predict([X_new_A, X_new_B])</code></pre>
 <p>loss เดียวถูกใช้กับทั้งสอง output · 0.5 × 0.2 + 0.5 × 0.6 = 0.4</p>
 </details>
 
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<p>โค้ดเหมือนโมเดลสอง input ในขั้นที่ 2 เพิ่มแค่บรรทัด <code>aux_output = Dense(1)(hidden2)</code> และใส่ output สองตัวใน list hidden2 ถูกใช้สองที่ aux เห็นแค่ 30 ค่าจากทาง deep ได้ 31 parameter รวมทั้งโมเดล 1,176 + 31 = 1,207</p>
+
+<pre><code>input_A = Input(shape=[5])
+input_B = Input(shape=[6])
+hidden1 = Dense(30, activation="relu")(input_B)
+hidden2 = Dense(30, activation="relu")(hidden1)
+concat = concatenate([input_A, hidden2])
+output = Dense(1)(concat)
+aux_output = Dense(1)(hidden2)
+model = Model(inputs=[input_A, input_B],
+              outputs=[output, aux_output])</code></pre>
+
+<pre><code>model.compile(loss=["mse", "mse"], loss_weights=[0.9, 0.1], optimizer="sgd")
+
+history = model.fit(
+    [X_train_A, X_train_B], [y_train, y_train], epochs=20,
+    validation_data=([X_valid_A, X_valid_B], [y_valid, y_valid]))
+total_loss, main_loss, aux_loss = model.evaluate(
+    [X_test_A, X_test_B], [y_test, y_test])
+y_pred_main, y_pred_aux = model.predict([X_new_A, X_new_B])</code></pre>
+
+<table class="codeexp compact">
+<tr><td><code>loss=["mse", "mse"]</code> · <code>loss_weights=[0.9, 0.1]</code></td><td>loss ต่อ output ตามลำดับ [output, aux_output] · main สำคัญกว่า</td></tr>
+<tr><td><code>fit([X_train_A, X_train_B], [y_train, y_train])</code></td><td>input list ตาม inputs · label list ตาม outputs เป็น y_train ตัวเดียวกัน</td></tr>
+<tr><td><code>total_loss, main_loss, aux_loss = model.evaluate(...)</code></td><td>คืน 3 ค่า: loss รวมถ่วงน้ำหนัก และ loss แต่ละ output</td></tr>
+<tr><td><code>y_pred_main, y_pred_aux = model.predict(...)</code></td><td>คืน 2 ชุดตามจำนวน output</td></tr>
+</table>
+</details>
+
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 8)</summary><div class="gallery">
 <figure>
 <img src="../assets/slides/dl9-p08.png" alt="Lecture 9 หน้า 8: Multi-output Models: genre และ date" loading="lazy">
 <figcaption>Lecture 9 หน้า 8 — Multi-output Models: genre และ date</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">สร้างโมเดลซับซ้อนได้แล้ว แต่ยังไม่รู้ว่าข้างในเรียนอะไร</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. มองเข้าไปใน ConvNet</h2>
 
-<div class="arc"><b>ปัญหา</b><span>deep learning ถูกมองว่าเป็นกล่องดำ</span><b>ทางแก้ในตอนนี้</b><span>CNN เรียนแนวคิดเชิงภาพ วาดออกมาดูได้สามแบบ</span></div>
+<p>deep learning ถูกมองว่าเป็นกล่องดำ ตอนนี้เปิดดูว่า CNN เรียนอะไรด้วยสามวิธี</p>
 
 <section class="card">
-<h3 id="s3-act"><small>3.1</small>Intermediate activations</h3>
+<h3 id="s3-act"><small>ขั้นที่ 6</small>Intermediate activations</h3>
+
+<p class="problem">CNN เป็นกล่องดำ ไม่รู้ว่าแต่ละ layer แปลงภาพเป็นอะไร</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>activation</dfn>ค่าที่ layer ส่งออก</span><span><dfn>sparsity</dfn>สัดส่วนช่องที่เป็นศูนย์</span></div>
 
@@ -366,13 +404,6 @@ y_pred_main, y_pred_aux = model.predict([X_new_A, X_new_B])</code></pre>
 <figcaption>Lecture 9 หน้า 13 — Visualizing Intermediate Activations: ขั้นตอนและ model.summary()</figcaption>
 </figure>
 <p>ตัวอย่างใช้โมเดลแยกหมากับแมว cats_and_dogs_small_2.h5 มี conv 4 ชั้น filter 32, 64, 128, 128 ภาพเล็กลงตามความลึกเป็น 150 → 148 → 74 → 72 → 36 → 34 → 17 → 15 → 7 แต่ละชั้นมี feature map เท่าจำนวน filter</p>
-
-<pre><code>!pip install gdown
-!gdown --id 18ixz_2j_BJe6vhgbmcgxoN6m9EV-P7D-
-
-from tensorflow.keras.models import load_model
-model = load_model("cats_and_dogs_small_2.h5")
-model.summary()</code></pre>
 
 <div class="numbox">
 <table class="compact">
@@ -400,23 +431,36 @@ model.summary()</code></pre>
 
 <p class="trap">layer ลึกเห็นหน้าตาภาพน้อยลง ไม่ใช่มากขึ้น · ช่องว่างใน layer ลึกไม่ใช่ filter เสีย แต่คือ pattern นั้นไม่มีในภาพ</p>
 
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>!pip install gdown
+!gdown --id 18ixz_2j_BJe6vhgbmcgxoN6m9EV-P7D-
+
+from tensorflow.keras.models import load_model
+model = load_model("cats_and_dogs_small_2.h5")
+model.summary()</code></pre>
+</details>
+
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 12)</summary><div class="gallery">
 <figure>
 <img src="../assets/slides/dl9-p12.png" alt="Lecture 9 หน้า 12: Visualizing the Convnets: สามเทคนิค" loading="lazy">
 <figcaption>Lecture 9 หน้า 12 — Visualizing the Convnets: สามเทคนิค</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">เห็น feature map แล้ว ต่อไปดูตัว filter ที่สร้าง feature map เหล่านั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s3-filter"><small>3.2</small>Visualizing filters</h3>
+<h3 id="s3-filter"><small>ขั้นที่ 7</small>Visualizing filters</h3>
+
+<p class="problem">filter แต่ละตัวตอบสนอง pattern แบบไหน</p>
 
 <p class="lead">filter ชั้นต้นเป็นสีและขอบ ชั้นลึกเป็น texture ซับซ้อน</p>
 
 <p>CNN ทำ convolution ด้วย<mark class="src" data-p="15" title="learned filters">filter ที่เรียนมา</mark> filter คือ weight สองมิติที่ค่าติดกันสัมพันธ์กันตามตำแหน่ง วาดเป็นภาพได้ ขั้นตอนคือวนทุก layer ใน model.layers → ถ้าเป็น conv ดึง weight กับ bias ด้วย get_weights() → normalize ให้อยู่ระหว่าง 0–1 → plot ทุก channel ภาพสีมี 3 ภาพขาวดำมี 1</p>
 
 <div class="numbox">
-<p>get_weights() ของ Conv2D คืน weight shape (f, f, n_C, n_C') และ bias shape (n_C',) · conv แรกของโมเดลการ์ด 3.1 คือ (3, 3, 3, 32) กับ (32,) รวม 864 + 32 = 896</p>
+<p>get_weights() ของ Conv2D คืน weight shape (f, f, n_C, n_C') และ bias shape (n_C',) · conv แรกของโมเดลขั้นที่ 6 คือ (3, 3, 3, 32) กับ (32,) รวม 864 + 32 = 896</p>
 </div>
 
 <figure class="thumb">
@@ -437,10 +481,14 @@ model.summary()</code></pre>
 <figcaption>Lecture 9 หน้า 15 — Visualizing Filters in a CNN: ขั้นตอน</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้ว่า filter มองอะไร แต่ยังไม่รู้ว่าบริเวณไหนของภาพทำให้โมเดลตัดสินแบบนั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s3-gradcam"><small>3.3</small>Grad-CAM</h3>
+<h3 id="s3-gradcam"><small>ขั้นที่ 8</small>Grad-CAM</h3>
+
+<p class="problem">โมเดลตัดสินจากบริเวณไหนของภาพ ดูถูกที่หรือโกง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>CAM</dfn>class activation map heatmap ความสำคัญต่อ class</span><span><dfn>alpha</dfn>น้ำหนักของ channel ได้จาก gradient เฉลี่ย</span></div>
 
@@ -495,17 +543,21 @@ model.summary()</code></pre>
 <figcaption>Lecture 9 หน้า 22 — Grad-CAM: up-sample heatmap</figcaption>
 </figure>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ เรียกฟังก์ชันสร้าง heatmap</b><code>heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></div>
+
+<p class="trap">alpha คือค่าเฉลี่ยของ gradient ไม่ใช่ค่าสูงสุด · ใช้ conv ชั้นสุดท้าย ไม่ใช่ Dense ชั้นสุดท้าย เพราะ Dense ไม่มีตำแหน่งแล้ว · Grad-CAM ไม่เทรนอะไรเพิ่ม</p>
+
+<details class="check"><summary>gradient ของ channel หนึ่งคือ [[0.6, 0.2], [0.0, −0.4]] alpha เท่าใด</summary>
+<p>(0.6 + 0.2 + 0.0 − 0.4)/4 = 0.4/4 = 0.1</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code># Generate class activation heatmap
 heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></pre>
 
 <table class="codeexp compact">
 <tr><td><code>last_conv_layer_name</code></td><td>ชื่อ conv ชั้นสุดท้าย เช่น "block5_conv3" ของ VGG16 · heatmap ได้ขนาดเท่า feature map ของ layer นี้ VGG16 คือ 14×14</td></tr>
 </table>
-
-<p class="trap">alpha คือค่าเฉลี่ยของ gradient ไม่ใช่ค่าสูงสุด · ใช้ conv ชั้นสุดท้าย ไม่ใช่ Dense ชั้นสุดท้าย เพราะ Dense ไม่มีตำแหน่งแล้ว · Grad-CAM ไม่เทรนอะไรเพิ่ม</p>
-
-<details class="check"><summary>gradient ของ channel หนึ่งคือ [[0.6, 0.2], [0.0, −0.4]] alpha เท่าใด</summary>
-<p>(0.6 + 0.2 + 0.0 − 0.4)/4 = 0.4/4 = 0.1</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 20)</summary><div class="gallery">
@@ -514,15 +566,19 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 20 — Grad-CAM Steps: สามขั้นแรก</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">Grad-CAM บอกตำแหน่งคร่าวๆ ได้ แต่งานจริงต้องการกรอบที่ชัดและ class ของทุกวัตถุ</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Object detection: target, pipeline, IoU, NMS, mAP</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ต้องบอกทั้งเป็นอะไรและอยู่ตรงไหน และมักได้หลายกรอบต่อวัตถุเดียว</span><b>ทางแก้ในตอนนี้</b><span>target 5 + K ค่า · วัดการซ้อนด้วย IoU · คัดกรอบด้วย NMS · วัดรวมด้วย mAP</span></div>
+<p>ตอนนี้โมเดลต้องบอกทั้งว่าเป็นอะไรและอยู่ตรงไหน และมักได้หลายกรอบต่อวัตถุเดียว</p>
 
 <section class="card">
-<h3 id="s4-task"><small>4.1</small>โจทย์และ target vector</h3>
+<h3 id="s4-task"><small>ขั้นที่ 9</small>โจทย์และ target vector</h3>
+
+<p class="problem">ต้องบอกทั้งเป็นอะไรและอยู่ตรงไหน คำตอบควรมีหน้าตาแบบไหน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>localization</dfn>หาตำแหน่งกรอบ</span><span><dfn>one-hot</dfn>vector ที่เป็น 1 ช่องเดียว</span></div>
 
@@ -580,10 +636,14 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 26 — Object Detection Challenges</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีรูปแบบคำตอบแล้ว แต่โมเดลมักให้หลายกรอบต่อวัตถุเดียว</p>
 </section>
 
 <section class="card">
-<h3 id="s4-pipe"><small>4.2</small>Pipeline สามขั้น และ NMS</h3>
+<h3 id="s4-pipe"><small>ขั้นที่ 10</small>Pipeline สามขั้น และ NMS</h3>
+
+<p class="problem">ได้หลายกรอบล้อมวัตถุเดียว นับวัตถุผิด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>NMS</dfn>non-maximum suppression เหลือกรอบเดียวต่อวัตถุ</span><span><dfn>objectness score</dfn>คะแนนว่าบริเวณนี้มีวัตถุ</span></div>
 
@@ -610,7 +670,7 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <tr><td>ทำทีละ class</td><td>เลือกกรอบคะแนนสูงสุด แล้ว suppress กรอบที่ทับกรอบนี้เกิน NMS threshold เช่น IoU 0.5</td></tr>
 <tr><td>ซ้ำ</td><td>เลือกกรอบสูงสุดที่เหลือ ทำจนหมด</td></tr>
 </table>
-<p>IoU คือตัววัดว่ากรอบทับกันแค่ไหน อยู่ในการ์ด 4.3</p>
+<p>IoU คือตัววัดว่ากรอบทับกันแค่ไหน อยู่ในขั้นที่ 11</p>
 
 <p class="trap">NMS มีสอง threshold คนละจังหวะ confidence threshold กรองก่อน loop · NMS threshold ที่เป็น IoU ใช้ใน loop · NMS ทำแยกต่อ class</p>
 
@@ -628,10 +688,14 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 30 — Pipeline (4): อัลกอริทึม NMS</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">NMS ต้องรู้ว่าสองกรอบทับกันแค่ไหน และต้องวัดว่าโมเดลดีแค่ไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s4-iou"><small>4.3</small>IoU และ mAP</h3>
+<h3 id="s4-iou"><small>ขั้นที่ 11</small>IoU และ mAP</h3>
+
+<p class="problem">จะวัดว่ากรอบทับกันแค่ไหน และโมเดลทั้งตัวดีแค่ไหน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>IoU</dfn>intersection over union วัดการซ้อนของสองกรอบ</span><span><dfn>mAP</dfn>mean average precision คะแนนรวมทั้งโมเดล</span><span><dfn>FPS</dfn>จำนวนภาพต่อวินาที</span></div>
 
@@ -678,15 +742,19 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 32 — Pipeline (6): mAP</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">วัดผลได้แล้ว ต่อไปคือทำ detector จริง เริ่มจากวิธีที่ง่ายที่สุด</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Sliding windows, R-CNN และ convolutional implementation</h2>
 
-<div class="arc"><b>ปัญหา</b><span>วิธีแรกรัน CNN เป็นพันครั้งต่อภาพ</span><b>ทางแก้ในตอนนี้</b><span>แต่ละรุ่นตัดงานซ้ำทีละส่วน จนเหลือ forward ครั้งเดียว</span></div>
+<p>วิธีแรกของ detection รัน CNN เป็นพันครั้งต่อภาพ ตอนนี้ดูว่าแต่ละรุ่นตัดงานซ้ำออกอย่างไร</p>
 
 <section class="card">
-<h3 id="s5-slide"><small>5.1</small>Sliding windows</h3>
+<h3 id="s5-slide"><small>ขั้นที่ 12</small>Sliding windows</h3>
+
+<p class="problem">วิธีที่ง่ายที่สุดคือเลื่อนหน้าต่างไปทั่วภาพ</p>
 
 <p class="pic">หาเพื่อนในรูปรวมรุ่นด้วยกระดาษเจาะช่อง เลื่อนทีละนิดจนทั่วรูปแล้วถามทุกครั้งว่าใช่เพื่อนไหม เจอแน่ แต่ช้ามาก</p>
 
@@ -704,10 +772,14 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 33 — Traditional Object Detection: sliding windows</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">หน้าต่างเยอะเกินไป ต้องเลือกเฉพาะบริเวณที่น่าจะมีวัตถุ</p>
 </section>
 
 <section class="card">
-<h3 id="s5-rcnn"><small>5.2</small>R-CNN family</h3>
+<h3 id="s5-rcnn"><small>ขั้นที่ 13</small>R-CNN family</h3>
+
+<p class="problem">ตรวจทุกหน้าต่างช้ามาก</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Selective Search</dfn>อัลกอริทึมเสนอบริเวณ ไม่ใช่ neural network</span><span><dfn>RPN</dfn>Region Proposal Network</span><span><dfn>multi-stage</dfn>เสนอบริเวณก่อน แล้วค่อยจำแนก</span></div>
 
@@ -751,16 +823,20 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <figcaption>Lecture 9 หน้า 36 — Disadvantage: multi-stage เทียบ one-stage</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">เร็วขึ้น 250 เท่าแล้ว แต่ยังเป็นหลายขั้นต่อกัน ช้าเกินสำหรับ real-time</p>
 </section>
 
 <section class="card">
-<h3 id="s5-conv"><small>5.3</small>One-stage เริ่มต้น และ fully convolutional</h3>
+<h3 id="s5-conv"><small>ขั้นที่ 14</small>One-stage เริ่มต้น และ fully convolutional</h3>
+
+<p class="problem">multi-stage ช้า อยากได้คำตอบใน forward ครั้งเดียว</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>fully convolutional</dfn>network ที่ไม่มี FC layer เลย</span></div>
 
 <p class="lead">แทน FC ด้วย conv แล้วภาพใหญ่ขึ้นได้คำตอบของหลายหน้าต่างใน forward ครั้งเดียว</p>
 
-<p>one-stage detector แบบง่ายที่สุดใช้กับภาพที่มีวัตถุชิ้นเดียว layer สุดท้ายให้ 8 ค่าตาม target vector ของการ์ด 4.1</p>
+<p>one-stage detector แบบง่ายที่สุดใช้กับภาพที่มีวัตถุชิ้นเดียว layer สุดท้ายให้ 8 ค่าตาม target vector ของขั้นที่ 9</p>
 <table class="compact">
 <tr><th>ค่า</th><th>ความหมาย</th></tr>
 <tr><td>p_c</td><td>มีวัตถุหรือเป็น<mark class="src" data-p="37" title="Background">พื้นหลัง</mark></td></tr>
@@ -773,6 +849,34 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <img src="../assets/slides/dl9-p37.png" alt="Lecture 9 หน้า 37: Initial Convnet Model for One-stage Detector" loading="lazy">
 <figcaption>Lecture 9 หน้า 37 — Initial Convnet Model for One-stage Detector</figcaption>
 </figure>
+
+<p>ถ้าอยากได้หลายกรอบโดยไม่กลับไปเลื่อนหน้าต่าง network ต้องเป็น <mark class="src" data-p="38" title="fully convolutional">fully convolutional</mark> มี<mark class="src" data-p="38" title="only convolution operations">แค่ convolution</mark> เลย<mark class="src" data-p="38" title="Faster">เร็วกว่า</mark> วิธีทำคือแทน FC สามชั้นท้ายด้วย<mark class="src" data-p="38" title="filter 3x3 #filter=200 p = 0, s = 1 filter 1x1 #filter=200 p = 0, s = 1 filter 1x1 #filter=4 p = 0, s = 1">conv 3×3 200 filter → conv 1×1 200 filter → conv 1×1 4 filter ทุกตัว p = 0 s = 1</mark></p>
+
+<figure class="viz"><img src="../assets/viz/l9-fc-conv.svg" alt="แทน FC ด้วย conv และ output 13x13x4"></figure>
+<p>FC ชั้นแรกเท่ากับ conv ที่ kernel ใหญ่เท่า feature map ชั้นถัดไปเท่ากับ conv 1×1 parameter ตรงกันทุกชั้น ความต่างเกิดตอนภาพใหญ่ขึ้น FC รับได้แค่ 180 ค่าตามที่ออกแบบไว้ แต่ conv เลื่อนต่อไปได้ทั่ว feature map</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl9-p38.png" alt="Lecture 9 หน้า 38: Convolutional Implementation: แทน FC ด้วย convolution" loading="lazy">
+<figcaption>Lecture 9 หน้า 38 — Convolutional Implementation: แทน FC ด้วย convolution</figcaption>
+</figure>
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ แตกเป็นหัว class กับหัวกรอบ</b><code>class_output = keras.layers.Dense(n_classes, activation="softmax")(avg)
+loc_output = keras.layers.Dense(4)(avg)</code></div>
+
+<p class="trap">แถวบนของรูปพิมพ์ขนาดหลัง pooling ว่า 15×30×10 ค่าถูกคือ 15×15×10 ตามแถวล่าง</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl9-p39.png" alt="Lecture 9 หน้า 39: Convolutional Implementation: sliding windows ใน forward pass เดียว" loading="lazy">
+<figcaption>Lecture 9 หน้า 39 — Convolutional Implementation: sliding windows ใน forward pass เดียว</figcaption>
+</figure>
+<p>ถ้า feature ที่เข้าหัว classifier ใหญ่กว่าที่ออกแบบไว้ เช่น 15×15×10 พอผ่าน<mark class="src" data-p="39" title="filter 3x3 #filter=200 p = 0, s = 1 filter 1x1 #filter=200 p = 0, s = 1 filter 1x1 #filter=4 p = 0, s = 1">สาม conv ชุดเดิม</mark>จะได้ 13×13×4 แต่ละช่องคือคำตอบของ classifier ที่หน้าต่างหนึ่งตำแหน่ง รวม 169 หน้าต่างจาก forward ครั้งเดียว</p>
+
+<p>หน้าต่างที่ซ้อนกันใช้ผลคำนวณร่วมกัน ไม่ต้องคำนวณซ้ำแบบขั้นที่ 12 นี่คือการ<mark class="src" data-p="39" title="implement an entire image convolutionally">ทำทั้งภาพแบบ convolution</mark>ด้วย<mark class="src" data-p="39" title="one forward pass through the convnet">forward ผ่าน convnet ครั้งเดียว</mark> เลย<mark class="src" data-p="39" title="computational efficient">คำนวณได้มีประสิทธิภาพ</mark> และเป็นแนวคิดที่ YOLO ในตอน 6 นำไปใช้</p>
+
+<details class="check"><summary>feature 5×5×20 → conv 5×5 จำนวน 100 filter แทน FC 100 node parameter เท่ากันไหม</summary>
+<p>FC: 500·100 + 100 = 50,100 · conv: (5·5·20 + 1)·100 = 50,100 เท่ากัน output conv คือ 1×1×100</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>โค้ดจากหนังสือ Hands-on ML ประกอบจากของที่เรียนแล้ว base ของ Xception ที่ pretrain แล้วตาม transfer learning ต่อ GlobalAveragePooling แล้วแตกเป็นสอง output แบบตอน 2 หัวหนึ่งทาย class อีกหัวทายกรอบ 4 ค่า ข้อจำกัดคือได้กรอบเดียวต่อภาพ</p>
 
 <pre><code>base_model = keras.applications.xception.Xception(weights="imagenet",
@@ -793,38 +897,20 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <tr><td><code>loss=["sparse_categorical_crossentropy", "mse"]</code></td><td>cross-entropy ให้ class · MSE ให้พิกัด</td></tr>
 <tr><td><code>loss_weights=[0.8, 0.2]</code></td><td>ให้ classification สำคัญกว่า "depends on what you care most about"</td></tr>
 </table>
-
-<p>ถ้าอยากได้หลายกรอบโดยไม่กลับไปเลื่อนหน้าต่าง network ต้องเป็น <mark class="src" data-p="38" title="fully convolutional">fully convolutional</mark> มี<mark class="src" data-p="38" title="only convolution operations">แค่ convolution</mark> เลย<mark class="src" data-p="38" title="Faster">เร็วกว่า</mark> วิธีทำคือแทน FC สามชั้นท้ายด้วย<mark class="src" data-p="38" title="filter 3x3 #filter=200 p = 0, s = 1 filter 1x1 #filter=200 p = 0, s = 1 filter 1x1 #filter=4 p = 0, s = 1">conv 3×3 200 filter → conv 1×1 200 filter → conv 1×1 4 filter ทุกตัว p = 0 s = 1</mark></p>
-
-<figure class="viz"><img src="../assets/viz/l9-fc-conv.svg" alt="แทน FC ด้วย conv และ output 13x13x4"></figure>
-<p>FC ชั้นแรกเท่ากับ conv ที่ kernel ใหญ่เท่า feature map ชั้นถัดไปเท่ากับ conv 1×1 parameter ตรงกันทุกชั้น ความต่างเกิดตอนภาพใหญ่ขึ้น FC รับได้แค่ 180 ค่าตามที่ออกแบบไว้ แต่ conv เลื่อนต่อไปได้ทั่ว feature map</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl9-p38.png" alt="Lecture 9 หน้า 38: Convolutional Implementation: แทน FC ด้วย convolution" loading="lazy">
-<figcaption>Lecture 9 หน้า 38 — Convolutional Implementation: แทน FC ด้วย convolution</figcaption>
-</figure>
-<p class="trap">แถวบนของรูปพิมพ์ขนาดหลัง pooling ว่า 15×30×10 ค่าถูกคือ 15×15×10 ตามแถวล่าง</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl9-p39.png" alt="Lecture 9 หน้า 39: Convolutional Implementation: sliding windows ใน forward pass เดียว" loading="lazy">
-<figcaption>Lecture 9 หน้า 39 — Convolutional Implementation: sliding windows ใน forward pass เดียว</figcaption>
-</figure>
-<p>ถ้า feature ที่เข้าหัว classifier ใหญ่กว่าที่ออกแบบไว้ เช่น 15×15×10 พอผ่าน<mark class="src" data-p="39" title="filter 3x3 #filter=200 p = 0, s = 1 filter 1x1 #filter=200 p = 0, s = 1 filter 1x1 #filter=4 p = 0, s = 1">สาม conv ชุดเดิม</mark>จะได้ 13×13×4 แต่ละช่องคือคำตอบของ classifier ที่หน้าต่างหนึ่งตำแหน่ง รวม 169 หน้าต่างจาก forward ครั้งเดียว</p>
-
-<p>หน้าต่างที่ซ้อนกันใช้ผลคำนวณร่วมกัน ไม่ต้องคำนวณซ้ำแบบการ์ด 5.1 นี่คือการ<mark class="src" data-p="39" title="implement an entire image convolutionally">ทำทั้งภาพแบบ convolution</mark>ด้วย<mark class="src" data-p="39" title="one forward pass through the convnet">forward ผ่าน convnet ครั้งเดียว</mark> เลย<mark class="src" data-p="39" title="computational efficient">คำนวณได้มีประสิทธิภาพ</mark> และเป็นแนวคิดที่ YOLO ในตอน 6 นำไปใช้</p>
-
-<details class="check"><summary>feature 5×5×20 → conv 5×5 จำนวน 100 filter แทน FC 100 node parameter เท่ากันไหม</summary>
-<p>FC: 500·100 + 100 = 50,100 · conv: (5·5·20 + 1)·100 = 50,100 เท่ากัน output conv คือ 1×1×100</p>
 </details>
+
+<p class="bridge">ได้หลายหน้าต่างใน forward ครั้งเดียวแล้ว YOLO เอาแนวคิดนี้ไปใช้กับทั้งภาพ</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. YOLO และ detector รุ่นใหม่</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ต้องการหลายกรอบ หลายขนาด แบบ real-time</span><b>ทางแก้ในตอนนี้</b><span>แบ่ง grid ทายทุกช่องพร้อมกัน ใช้ anchor หลายรูปทรง และทายที่ 3 scale</span></div>
+<p>ต้องการหลายกรอบ หลายขนาด แบบ real-time ตอนนี้ดู YOLO และ detector รุ่นใหม่</p>
 
 <section class="card">
-<h3 id="s6-yolo"><small>6.1</small>YOLO: grid และ output</h3>
+<h3 id="s6-yolo"><small>ขั้นที่ 15</small>YOLO: grid และ output</h3>
+
+<p class="problem">ต้องการหลายกรอบจากทั้งภาพใน forward ครั้งเดียว</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>grid cell</dfn>ช่องหนึ่งช่องของตารางที่แบ่งภาพ</span><span><dfn>S, B, K</dfn>ขนาด grid · กรอบต่อช่อง · จำนวน class</span></div>
 
@@ -832,7 +918,7 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 
 <p class="lead">ช่องที่จุดกลางของวัตถุตกลงไปเป็นคนรับผิดชอบวัตถุนั้น output ทั้งหมด S × S × B × (5 + K)</p>
 
-<p><mark class="src" data-p="40" title="Yolo">YOLO</mark> เป็น one-stage detector ที่ทั้ง<mark class="src" data-p="40" title="fast">เร็ว</mark>และ<mark class="src" data-p="40" title="accurate">แม่น</mark> แบ่งภาพเป็น grid แล้วรัน<mark class="src" data-p="40" title="algorithm">อัลกอริทึม</mark><mark class="src" data-p="40" title="convolutionally">แบบ convolution</mark>บน<mark class="src" data-p="40" title="each grid">ทุกช่อง</mark>พร้อมกันตามการ์ด 5.3 ตอน test มองภาพครั้งเดียว คือ You Only Look Once</p>
+<p><mark class="src" data-p="40" title="Yolo">YOLO</mark> เป็น one-stage detector ที่ทั้ง<mark class="src" data-p="40" title="fast">เร็ว</mark>และ<mark class="src" data-p="40" title="accurate">แม่น</mark> แบ่งภาพเป็น grid แล้วรัน<mark class="src" data-p="40" title="algorithm">อัลกอริทึม</mark><mark class="src" data-p="40" title="convolutionally">แบบ convolution</mark>บน<mark class="src" data-p="40" title="each grid">ทุกช่อง</mark>พร้อมกันตามขั้นที่ 14 ตอน test มองภาพครั้งเดียว คือ You Only Look Once</p>
 
 <table>
 <tr><th></th><th>ขนาดกรอบ</th></tr>
@@ -874,10 +960,14 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <figcaption>Lecture 9 หน้า 41 — How YOLO Work: S×S×(5+K)×B</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">แต่ละช่องทายได้ แต่ถ้าวัตถุสองชิ้นมีจุดกลางในช่องเดียวกัน จะตรวจได้ชิ้นเดียว</p>
 </section>
 
 <section class="card">
-<h3 id="s6-anchor"><small>6.2</small>Anchor box, confidence score และ NMS</h3>
+<h3 id="s6-anchor"><small>ขั้นที่ 16</small>Anchor box, confidence score และ NMS</h3>
+
+<p class="problem">วัตถุสองชิ้นอยู่ช่องเดียวกัน และต้องคัดกรอบที่มั่นใจจริง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>anchor box</dfn>กรอบรูปทรงที่กำหนดไว้ก่อน</span><span><dfn>confidence score</dfn>p_c คูณ class score</span></div>
 
@@ -927,10 +1017,14 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <figcaption>Lecture 9 หน้า 43 — Objectness Score และ confidence score</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ตรวจได้หลายวัตถุแล้ว แต่วัตถุขนาดต่างกันมาก grid ขนาดเดียวไม่พอ</p>
 </section>
 
 <section class="card">
-<h3 id="s6-scale"><small>6.3</small>หลายขนาด และ YOLOv3</h3>
+<h3 id="s6-scale"><small>ขั้นที่ 17</small>หลายขนาด และ YOLOv3</h3>
+
+<p class="problem">วัตถุใหญ่กับเล็กต้องใช้ grid คนละขนาด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Darknet-53</dfn>backbone ของ YOLOv3</span></div>
 
@@ -994,10 +1088,14 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <figcaption>Lecture 9 หน้า 48 — Summary for YOLO3</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">YOLOv3 ครบแล้ว รุ่นหลังๆ ปรับอะไรต่อ</p>
 </section>
 
 <section class="card">
-<h3 id="s6-modern"><small>6.4</small>YOLO รุ่นหลัง, Backbone–Neck–Head และ DETR</h3>
+<h3 id="s6-modern"><small>ขั้นที่ 18</small>YOLO รุ่นหลัง, Backbone–Neck–Head และ DETR</h3>
+
+<p class="problem">detector รุ่นหลังเปลี่ยนอะไรจาก YOLOv3</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>neck</dfn>ส่วนรวม feature ต่างความละเอียด</span><span><dfn>DETR</dfn>detector แบบ Transformer ทายเซตของวัตถุ</span></div>
 
