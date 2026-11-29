@@ -22,20 +22,13 @@
 
 <p class="kicker">Lecture 7 — Part 3.1 Convolutional Neural Network</p>
 <h1>Convolutional Neural Networks หรือ CNN</h1>
-<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">Lesson 1–6 ใช้ dense layer ทั้งหมด บทนี้เปลี่ยนชนิด layer สำหรับข้อมูลภาพ</p>
 
-<p>dense layer ต่อทุก node กับทุก node ของ layer ก่อนหน้า ข้อสอบบทนี้เน้นการคำนวณสามแบบที่ต้องทำด้วยมือ คือค่าใน feature map จากการเลื่อน filter ทับภาพ ขนาด output จากสูตร \(\lfloor (n+2p-f)/s \rfloor + 1\) และจำนวน parameter ของแต่ละ layer</p>
+<p>บทนี้ติดตามนักสืบที่ต้องหาของในรูป วิธีเดิมคือเทรูปทั้งรูปเป็นแถวยาวแล้วจำทุกจุด ซึ่งพังทันทีที่รูปใหญ่ขึ้น นักสืบเลยเปลี่ยนมาใช้แว่นขยายเล็กๆ เลื่อนส่องไปทั่วรูป แล้วค่อยๆ ปรับแว่นให้ใช้ได้กับรูปจริง ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
 
-<table class="map">
-<tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
-<tr><td>ทำไมไม่ใช้ dense กับภาพ</td><td>parameter โตตามขนาดภาพ และ flatten แล้วตำแหน่งหาย</td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>convolution คำนวณอย่างไร</td><td>เลื่อน filter แล้วคูณทีละช่องบวกกัน</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>output ขนาดเท่าไร</td><td>\(\lfloor (n+2p-f)/s \rfloor + 1\)</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>parameter เท่าไร</td><td>\((f \cdot f \cdot n_C + 1) \cdot n_C'\) · pooling = 0</td><td><a href="#s4">ตอน 4</a>, <a href="#s5">ตอน 5</a></td></tr>
-<tr><td>เขียนใน Keras อย่างไร</td><td>Conv2D, MaxPooling2D, Flatten, Dense และ data augmentation</td><td><a href="#s6">ตอน 6</a></td></tr>
-</table>
+<p>dense layer ต่อทุก node กับทุก node ของ layer ก่อนหน้า ข้อสอบบทนี้เน้นการคำนวณสามแบบที่ต้องทำด้วยมือ คือค่าใน feature map จากการเลื่อน filter ทับภาพ ขนาด output จากสูตร \(\lfloor (n+2p-f)/s \rfloor + 1\) และจำนวน parameter ของแต่ละ layer</p>
 
 <table class="sym">
 <tr><td>\(n\)</td><td>ความกว้างหรือสูงของ input เขียนแยก \(n_W, n_H\) เมื่อไม่เท่ากัน</td></tr>
@@ -48,10 +41,12 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. ภาพ และเหตุผลที่ dense network ไม่เหมาะ</h2>
 
-<div class="arc"><b>ปัญหา</b><span>flatten ภาพเข้า dense แล้ว parameter ระเบิด และตำแหน่งหาย</span><b>ทางแก้ในตอนนี้</b><span>CNN เลียนแบบ visual cortex ให้ neuron ดูทีละบริเวณเล็ก</span></div>
+<p>flatten ภาพเข้า dense แล้ว parameter ระเบิด และตำแหน่งหาย ตอนนี้ดูว่าภาพคืออะไรสำหรับคอมพิวเตอร์ และ CNN มาจากไหน</p>
 
 <section class="card">
-<h3 id="s1-cv"><small>1.1</small>Computer vision และภาพในสายตาคอมพิวเตอร์</h3>
+<h3 id="s1-cv"><small>ขั้นที่ 1</small>Computer vision และภาพในสายตาคอมพิวเตอร์</h3>
+
+<p class="problem">คอมพิวเตอร์มองไม่เห็นรูปแบบคน ต้องแปลงรูปเป็นตัวเลขก่อน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>pixel</dfn>จุดเล็กสุดของภาพ เก็บเป็นตัวเลข</span><span><dfn>channel</dfn>จำนวน matrix ที่ซ้อนกัน ภาพสีมี 3 คือ R, G, B</span></div>
 
@@ -88,10 +83,14 @@
 <p>สไลด์หน้า 3 แสดง<mark class="src" data-p="3" title="Color Image Grey Scale Image">ภาพสีกับภาพ grayscale</mark>เป็นตารางตัวเลขแบบนี้ วงกลมสี่วงมุมขวาล่างคือ R 11, G 102, B 35 ที่ผสมกันเป็น forest green</p>
 
 <p><mark class="src" data-p="3" title="Deep learning has been applied in various fields of computer vision">Deep learning ถูกใช้ในงาน computer vision หลายด้าน</mark> วิธีแรกที่ทำได้ด้วยความรู้เดิมคือ<mark class="src" data-p="3" title="Image Classification using Densely Connected Neural Networks">จำแนกภาพด้วย dense network</mark> flatten ภาพเป็น vector แล้วป้อนเข้า dense layer เช่นจำแนกว่าภาพเป็น<mark class="src" data-p="3" title="Motorcycle">มอเตอร์ไซค์</mark>หรือไม่ ด้วย output เดียวผ่าน sigmoid จำนวน input feature = สูง × กว้าง × channel</p>
+
+<p class="bridge">รูปเป็นตารางตัวเลขแล้ว วิธีแรกที่ทำได้คือ flatten แล้วป้อนเข้า dense</p>
 </section>
 
 <section class="card">
-<h3 id="s1-dense"><small>1.2</small>สองปัญหาของ dense network กับภาพ</h3>
+<h3 id="s1-dense"><small>ขั้นที่ 2</small>สองปัญหาของ dense network กับภาพ</h3>
+
+<p class="problem">flatten รูปเข้า dense แล้วเกิดอะไรขึ้น</p>
 
 <p class="lead">dense กับภาพพังสองข้อ parameter โตตามขนาดภาพ และ flatten แล้วความสัมพันธ์เชิงตำแหน่งหาย</p>
 
@@ -118,10 +117,14 @@
 <p>สามตารางบนสไลด์คือสี่เหลี่ยมเดียวกันที่ย้ายไปสามตำแหน่ง สำหรับ dense network ทั้งสามเป็น input คนละแบบโดยสิ้นเชิง เพราะ pixel ที่เป็น 1 ตกคนละตำแหน่งใน vector</p>
 
 <p class="trap">computer vision คือเข้าใจภาพ ไม่ใช่สร้างหรือบีบอัดภาพ และเหตุผลที่ไม่ใช้ dense กับภาพมีสองข้อตามที่ว่าเท่านั้น</p>
+
+<p class="bridge">ต้องมี layer ที่ดูทีละบริเวณเล็ก และใช้ weight ชุดเดิมได้ทั่วรูป</p>
 </section>
 
 <section class="card">
-<h3 id="s1-cnn"><small>1.3</small>CNN มาจาก visual cortex</h3>
+<h3 id="s1-cnn"><small>ขั้นที่ 3</small>CNN มาจาก visual cortex</h3>
+
+<p class="problem">ต้องการ layer ที่ดูทีละบริเวณเล็ก แบบที่สมองทำ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>receptive field</dfn>บริเวณของ input ที่ neuron หนึ่งตัวมองเห็น</span><span><dfn>feature map</dfn>ภาพที่ได้หลังผ่าน convolution</span></div>
 
@@ -157,15 +160,19 @@
 <figcaption>Lecture7 หน้า 5 — Convolutional Neural Networks: ที่มาจาก visual cortex</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้แนวคิดแล้ว ต่อไปดูว่าการดูทีละบริเวณคำนวณอย่างไร</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. Convolution และ filter</h2>
 
-<div class="arc"><b>ปัญหา</b><span>อยากให้ neuron ดูทีละบริเวณเล็กและหาลักษณะเดียวกันได้ทั่วภาพ</span><b>ทางแก้ในตอนนี้</b><span>เลื่อน filter ทับภาพ คูณทีละช่องแล้วบวก และให้ค่าใน filter เป็น weight ที่เรียนได้</span></div>
+<p>นักสืบได้แว่นขยายแล้ว ตอนนี้ดูว่าแว่นคำนวณอย่างไร และทำไมหาขอบได้</p>
 
 <section class="card">
-<h3 id="s2-op"><small>2.1</small>การคำนวณ convolution</h3>
+<h3 id="s2-op"><small>ขั้นที่ 4</small>การคำนวณ convolution</h3>
+
+<p class="problem">แว่นขยายหนึ่งตำแหน่งให้ตัวเลขอะไร</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>filter หรือ kernel</dfn>ตารางตัวเลขเล็กที่เลื่อนทับภาพ</span><span><dfn>element-wise</dfn>คูณช่องที่ตรงกันทีละคู่</span></div>
 
@@ -199,10 +206,14 @@
 <figcaption>Lecture7 หน้า 7 — Convolution Operation: ภาพ 6×6 ∗ filter 3×3 ได้ 5 ที่มุมซ้ายบน</figcaption>
 </figure>
 <p>บนสไลด์เติมไว้แค่ช่องแรกคือ 5 พร้อมเขียนการคูณ 9 คู่ไว้ครบ ช่องอื่นปล่อยว่างให้คำนวณเอง</p>
+
+<p class="bridge">คำนวณได้แล้ว แต่ตัวเลขที่ได้บอกอะไรเกี่ยวกับรูป</p>
 </section>
 
 <section class="card">
-<h3 id="s2-edge"><small>2.2</small>ทำไม filter นี้ตรวจขอบ</h3>
+<h3 id="s2-edge"><small>ขั้นที่ 5</small>ทำไม filter นี้ตรวจขอบ</h3>
+
+<p class="problem">ทำไม filter 1, 0, −1 ถึงหาขอบได้</p>
 
 <p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> บริเวณสีเรียบให้ค่า 0 และค่าสูงเกิดเฉพาะตรงที่หน้าต่างคร่อมขอบ</p>
 
@@ -235,10 +246,14 @@
 <p>หน้า 9 คือแถวที่สองของตาราง ใช้ filter แนวนอน ภาพมีสองมุมสว่าง ขอบมีทั้งแนวนอนและแนวตั้ง แถว 240, 80, −80, −240 คือค่าที่คิดไว้ในกล่องตัวเลข</p>
 
 <p>filter แบบอื่นตรวจ feature ชนิดอื่นได้ เช่น blur, sharpen หรือขอบแนวทแยง สไลด์อ้างตาราง kernel ใน Wikipedia</p>
+
+<p class="bridge">filter นี้คนตั้งเองเพื่อหาขอบ แต่รูปจริงมีลักษณะอื่นอีกมาก ตั้งเองทุกแบบไม่ไหว</p>
 </section>
 
 <section class="card">
-<h3 id="s2-filter"><small>2.3</small>filter คือ weight ที่เรียนได้</h3>
+<h3 id="s2-filter"><small>ขั้นที่ 6</small>filter คือ weight ที่เรียนได้</h3>
+
+<p class="problem">ตั้งค่า filter เองทุกแบบไม่ไหว</p>
 
 <p class="lead">ค่า 1, 0, −1 คนตั้งไว้อธิบาย ใน CNN จริงค่าใน filter เรียนจากข้อมูล</p>
 
@@ -260,15 +275,19 @@
 <p>input เดียวกัน filter ต่างกันให้ feature map ต่างกัน</p>
 
 <p class="trap">ผู้ออกแบบกำหนดแค่ขนาดและจำนวน filter ค่าใน filter ไม่ได้กำหนดตายตัว เรียนจากข้อมูล</p>
+
+<p class="bridge">ส่องได้แล้ว แต่ทุกครั้งที่ส่อง รูปหดลง และขอบรูปถูกส่องน้อย</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. Padding, stride และขนาด output</h2>
 
-<div class="arc"><b>ปัญหา</b><span>convolution ทำภาพหดทุกครั้ง และ pixel ขอบถูกใช้น้อย</span><b>ทางแก้ในตอนนี้</b><span>padding เติมขอบ stride คุมระยะก้าว แล้วรวมเป็นสูตรขนาด output เดียว</span></div>
+<p>ส่องด้วยแว่นแล้วรูปหดทุกครั้ง และขอบรูปถูกส่องน้อย ตอนนี้แก้ด้วย padding และ stride</p>
 
 <section class="card">
-<h3 id="s3-problem"><small>3.1</small>ปัญหาของ convolution พื้นฐาน</h3>
+<h3 id="s3-problem"><small>ขั้นที่ 7</small>ปัญหาของ convolution พื้นฐาน</h3>
+
+<p class="problem">convolution ทำให้รูปหดลงทุกครั้ง และทิ้งข้อมูลที่ขอบ</p>
 
 <p class="lead">ภาพหดลงทุก layer และ pixel มุมถูกนับน้อยกว่า pixel กลางมาก</p>
 
@@ -283,10 +302,14 @@
 <tr><td><mark class="src" data-p="11" title="Image shrink down">ภาพหดทุกครั้ง</mark></td><td>ภาพ 5×5 กับ filter 3×3 ได้ 3×3 · ภาพ 32×32 ผ่าน filter 3×3 ซ้ำ ด้านลดครั้งละ 2 เหลือ 2×2 หลัง 15 layer</td></tr>
 <tr><td><mark class="src" data-p="11" title="Throw away a lot of information from edge">ทิ้งข้อมูลที่ขอบไปมาก</mark></td><td>pixel มุมถูกหน้าต่างคลุม 1 ครั้ง pixel กลางภาพ 5×5 ถูกคลุม 9 ครั้ง</td></tr>
 </table>
+
+<p class="bridge">ต้องเติมขอบให้รูปก่อนส่อง</p>
 </section>
 
 <section class="card">
-<h3 id="s3-pad"><small>3.2</small>Padding</h3>
+<h3 id="s3-pad"><small>ขั้นที่ 8</small>Padding</h3>
+
+<p class="problem">รูปหดทุก layer และ pixel มุมถูกนับน้อย</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>padding</dfn>เติมขอบรอบภาพ ส่วนใหญ่เป็นศูนย์</span><span><dfn>same · valid</dfn>เติมให้ขนาดเท่าเดิม · ไม่เติม</span></div>
 
@@ -315,10 +338,14 @@
 <figcaption>Lecture7 หน้า 12 — Padding: เติมศูนย์ 1 ชั้นรอบภาพ 6×6</figcaption>
 </figure>
 <p>หลัง pad ภาพ 6×6 กลายเป็น 8×8 ที่ขอบเป็นศูนย์ pixel มุมของภาพเดิมถูกหลายหน้าต่างคลุม ข้อเสียทั้งสองข้อของหน้า 11 ลดลง</p>
+
+<p class="bridge">คุมขนาดได้แล้ว บางครั้งก็อยากให้รูปเล็กลงเร็วขึ้นโดยตั้งใจ</p>
 </section>
 
 <section class="card">
-<h3 id="s3-stride"><small>3.3</small>Stride และสูตรขนาด output</h3>
+<h3 id="s3-stride"><small>ขั้นที่ 9</small>Stride และสูตรขนาด output</h3>
+
+<p class="problem">อยากข้ามทีละหลายช่องให้คำนวณน้อยลง และต้องรู้ขนาด output ทุกกรณี</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>stride</dfn>ระยะก้าวของ filter</span><span><dfn>floor</dfn>ปัดลง</span></div>
 
@@ -362,15 +389,19 @@
 <details class="check"><summary>input 28×28 filter 5×5 padding 2 stride 1 และ input 64×64 filter 7×7 padding 0 stride 2 ได้ขนาดเท่าใด</summary>
 <p>(28 + 4 − 5)/1 + 1 = 28 คือ 28×28 · ⌊(64 − 7)/2⌋ + 1 = ⌊28.5⌋ + 1 = 29 คือ 29×29</p>
 </details>
+
+<p class="bridge">คำนวณขนาดได้ทุกกรณีแล้ว แต่ทั้งหมดนี้ใช้กับรูปขาวดำแผ่นเดียว</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Convolution layer เต็มรูป และทำไมต้อง ConvNets</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ภาพจริงมีหลาย channel และต้องหาหลาย feature พร้อมกัน</span><b>ทางแก้ในตอนนี้</b><span>filter ลึกเท่า input ใช้หลาย filter และนับ parameter ด้วยสูตรเดียว</span></div>
+<p>รูปจริงมีหลาย channel และต้องหาหลายอย่างพร้อมกัน ตอนนี้ประกอบเป็น convolution layer เต็มรูป</p>
 
 <section class="card">
-<h3 id="s4-volume"><small>4.1</small>Convolution บน volume และหลาย filter</h3>
+<h3 id="s4-volume"><small>ขั้นที่ 10</small>Convolution บน volume และหลาย filter</h3>
+
+<p class="problem">รูปสีมี 3 channel และต้องหาหลาย feature พร้อมกัน</p>
 
 <p class="lead">filter หนึ่งตัวให้ feature map หนึ่งแผ่น channel ของ output = จำนวน filter</p>
 
@@ -401,10 +432,14 @@
 <figcaption>Lecture7 หน้า 14 — Convolution on Volume: filter 3×3×3 กับภาพ 6×6×3</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ได้ output หลายแผ่นแล้ว ต่อไปนับว่า layer หนึ่งมี parameter เท่าไร</p>
 </section>
 
 <section class="card">
-<h3 id="s4-layer"><small>4.2</small>หนึ่ง convolution layer และจำนวน parameter</h3>
+<h3 id="s4-layer"><small>ขั้นที่ 11</small>หนึ่ง convolution layer และจำนวน parameter</h3>
+
+<p class="problem">convolution layer หนึ่งชั้นมี parameter เท่าไร</p>
 
 <p class="lead">parameter = weight ของ filter หนึ่งตัวบวก bias แล้วคูณจำนวน filter ไม่ขึ้นกับขนาดภาพ</p>
 
@@ -444,10 +479,14 @@
 <details class="check"><summary>conv layer 16 filter ขนาด 3×3 รับ input 14×14×8 padding same มี parameter เท่าใด</summary>
 <p>(3 × 3 × 8 + 1) × 16 = 73 × 16 = 1,168 ขนาด 14×14 และ padding ไม่มีผล</p>
 </details>
+
+<p class="bridge">นับได้แล้ว และเห็นว่าน้อยมาก ต่อไปดูว่าน้อยเพราะอะไร</p>
 </section>
 
 <section class="card">
-<h3 id="s4-why"><small>4.3</small>ทำไมต้อง ConvNets</h3>
+<h3 id="s4-why"><small>ขั้นที่ 12</small>ทำไมต้อง ConvNets</h3>
+
+<p class="problem">ทำไม convolution ใช้ parameter น้อยกว่า dense มาก</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>local connectivity</dfn>output แต่ละค่าขึ้นกับ input บริเวณเล็ก</span><span><dfn>weight sharing</dfn>ทุกตำแหน่งใช้ filter ชุดเดียว</span></div>
 
@@ -488,15 +527,19 @@
 <figcaption>Lecture7 หน้า 22 — Why ConvNets? spatial features</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">convolution ใช้ parameter น้อย แต่ feature map ยังใหญ่ dense ท้าย network เลยยังกิน parameter มาก</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Pooling และ CNN ทั้งตัว</h2>
 
-<div class="arc"><b>ปัญหา</b><span>feature map ยังใหญ่ dense ท้าย network เลยมี parameter มาก</span><b>ทางแก้ในตอนนี้</b><span>pooling ย่อกว้างกับสูงโดยไม่มี parameter แล้วไล่ตาราง shape และ parameter ทั้ง network</span></div>
+<p>feature map ยังใหญ่ ตอนนี้ย่อด้วย pooling แล้วไล่ตาราง shape กับ parameter ทั้ง network</p>
 
 <section class="card">
-<h3 id="s5-pool"><small>5.1</small>Pooling layer</h3>
+<h3 id="s5-pool"><small>ขั้นที่ 13</small>Pooling layer</h3>
+
+<p class="problem">feature map ใหญ่ dense ชั้นถัดไปมี parameter มาก</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>max pooling</dfn>เก็บค่าสูงสุดในหน้าต่าง</span><span><dfn>average pooling</dfn>เฉลี่ยค่าในหน้าต่าง</span></div>
 
@@ -529,10 +572,14 @@
 <p>สี่บล็อกสี 3×3 คือสี่หน้าต่างของ pooling ค่าสูงสุดของบล็อกซ้ายบนคือ 6 ของอีกสามบล็อกคือ 9 สูตรขนาด output ใต้ภาพคือสูตรเดียวกับ convolution และใช้ floor เมื่อหารไม่ลงตัว</p>
 
 <p class="trap">parameter ของ pooling = 0 เสมอ แม้ข้อสอบจะให้ pool size และ stride มา สองค่านั้นเป็น hyperparameter</p>
+
+<p class="bridge">ย่อได้แล้ว และ max pooling ยังมีข้อดีอีกข้อ</p>
 </section>
 
 <section class="card">
-<h3 id="s5-inv"><small>5.2</small>Max pooling กับ translation invariance</h3>
+<h3 id="s5-inv"><small>ขั้นที่ 14</small>Max pooling กับ translation invariance</h3>
+
+<p class="problem">วัตถุเลื่อนไปนิดเดียว feature ไม่ควรเปลี่ยน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>translation invariance</dfn>เลื่อนภาพนิดหน่อยแล้ว output ไม่เปลี่ยน</span></div>
 
@@ -550,10 +597,14 @@
 <tr><td>C คือ A เลื่อนขวา 2 pixel</td><td>เลื่อนข้ามไปหน้าต่างถัดไป output เลื่อนขวา 1 ช่อง สไลด์ระบุว่ายังมี invariance 75%</td></tr>
 </table>
 <p>ใส่ max pooling ทุกสองสาม layer ได้ invariance ในสเกลใหญ่ขึ้น มีประโยชน์กับงานอย่าง classification ที่คำตอบไม่ขึ้นกับตำแหน่งละเอียด</p>
+
+<p class="bridge">มีชิ้นส่วนครบแล้ว ประกอบเป็น CNN ทั้งตัวแล้วนับ parameter ทุกชั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s5-summary"><small>5.3</small>ประกอบเป็น CNN: ตาราง parameter</h3>
+<h3 id="s5-summary"><small>ขั้นที่ 15</small>ประกอบเป็น CNN: ตาราง parameter</h3>
+
+<p class="problem">ประกอบทุกชิ้นเป็น CNN ทั้งตัว แต่ละชั้นได้ shape และ parameter เท่าไร</p>
 
 <p class="lead">ไล่ทุกชั้นด้วยกฎสามข้อ แล้วเห็นว่า pooling ลด parameter ของ dense ได้ราว 18.7 เท่า</p>
 
@@ -612,15 +663,19 @@
 <details class="check"><summary>ภาพ 28×28×1 → Conv 6 filter f=5 → MaxPool 2 → Conv 16 filter f=5 → MaxPool 2 → Flatten ได้กี่ค่า และ conv ชั้นที่สองมี parameter เท่าใด</summary>
 <p>28 → 24 → 12 → 8 → 4 แล้ว flatten ได้ 4 × 4 × 16 = 256 · conv ชั้นสองมี (5 · 5 · 6 + 1) × 16 = 151 × 16 = 2,416</p>
 </details>
+
+<p class="bridge">คำนวณมือได้ทั้ง network แล้ว ต่อไปคือออกแบบให้ดี</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. ออกแบบ เขียนด้วย Keras และ data augmentation</h2>
 
-<div class="arc"><b>ปัญหา</b><span>รู้ทุกชิ้นแล้ว ต้องประกอบเป็นโมเดลจริง และข้อมูลภาพมักน้อย</span><b>ทางแก้ในตอนนี้</b><span>ตาม design pattern เขียนด้วย Keras แล้วเพิ่มข้อมูลด้วย augmentation</span></div>
+<p>รู้ทุกชิ้นแล้ว ตอนนี้ประกอบเป็นโมเดลจริงด้วย Keras แบบฝึกหัด MNIST อยู่ในกล่องพับ</p>
 
 <section class="card">
-<h3 id="s6-design"><small>6.1</small>Design patterns</h3>
+<h3 id="s6-design"><small>ขั้นที่ 16</small>Design patterns</h3>
+
+<p class="problem">จะเรียงชั้นอย่างไรให้เป็น CNN ที่ดี</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Global Average Pooling</dfn>เฉลี่ยทั้ง feature map ของแต่ละ channel เหลือหนึ่งค่า</span></div>
 
@@ -660,10 +715,14 @@
 <figcaption>Lecture7 หน้า 25 — Modern Design Patterns: ResNet-34</figcaption>
 </figure>
 <p>ResNet-34 <mark class="src" data-p="25" title="(source: Hands-on ML)">จากหนังสือ Hands-on ML</mark> เริ่มด้วย conv 7×7 64 filter stride 2 และ max pool 3×3 stride 2 ครั้งเดียว แล้วเป็น conv 3×3 ต่อกันยาว จุดที่ filter เพิ่มจาก 64 เป็น 128 ใช้ conv stride 2 ย่อขนาดแทน pooling ท้าย network คือ global average pool → fully connected 1000 → softmax รายละเอียด residual unit อยู่ใน <a href="0008-cnn-architectures-and-transfer-learning.html">Lesson 8</a></p>
+
+<p class="bridge">รู้รูปแบบแล้ว ยังต้องเลือกค่าของแต่ละชั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s6-hp"><small>6.2</small>Hyperparameter ของ CNN</h3>
+<h3 id="s6-hp"><small>ขั้นที่ 17</small>Hyperparameter ของ CNN</h3>
+
+<p class="problem">แต่ละชั้นต้องตั้งค่าอะไรบ้าง</p>
 
 <p class="lead">ค่าเริ่มต้นที่ปลอดภัยคือ filter 3×3, stride 1, ReLU และเพิ่ม filter สองเท่าตามความลึก</p>
 
@@ -683,13 +742,24 @@
 <figcaption>Lecture7 หน้า 26 — CNNs HyperParameter</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ออกแบบครบแล้ว เขียนเป็นโค้ดได้เลย</p>
 </section>
 
 <section class="card">
-<h3 id="s6-keras"><small>6.3</small>เขียน CNN ด้วย Keras</h3>
+<h3 id="s6-keras"><small>ขั้นที่ 18</small>เขียน CNN ด้วย Keras</h3>
+
+<p class="problem">จากตารางที่คำนวณมือ เขียนเป็นโมเดลจริงอย่างไร</p>
 
 <p class="lead">โค้ดหน้า 27 คือ network ของตารางหน้า 21 ทุกชั้น summary ตรงกับที่คำนวณมือ</p>
 
+<figure class="thumb">
+<img src="../assets/slides/dl7-p27.png" alt="Lecture7 หน้า 27: Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21" loading="lazy">
+<figcaption>Lecture7 หน้า 27 — Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21</figcaption>
+</figure>
+<p>summary บนสไลด์แสดง (None, 30, 30, 10) 280 → (None, 15, 15, 10) 0 → (None, 6, 6, 20) 5,020 → (None, 3, 3, 20) 0 → (None, 180) → 18,100 → 10,100 → 101 ตรงกับตารางทุกบรรทัด</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>model = models.Sequential()
 model.add(Conv2D(filters=10,kernel_size=3,activation='relu',input_shape=(32,32,3)))
 model.add(MaxPooling2D(pool_size=2,strides=2))
@@ -709,18 +779,10 @@ model.summary()</code></pre>
 <tr><td><code>Dense(100)</code> · <code>Dense(100)</code> · <code>Dense(1, 'sigmoid')</code></td><td>18,100 · 10,100 · 101 (binary classification)</td></tr>
 <tr><td><code>model.summary()</code></td><td>Output Shape และ Param # ทุกชั้น None ตัวแรกคือ batch size · Total params: 33,601</td></tr>
 </table>
+</details>
 
-<figure class="thumb">
-<img src="../assets/slides/dl7-p27.png" alt="Lecture7 หน้า 27: Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21" loading="lazy">
-<figcaption>Lecture7 หน้า 27 — Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21</figcaption>
-</figure>
-<p>summary บนสไลด์แสดง (None, 30, 30, 10) 280 → (None, 15, 15, 10) 0 → (None, 6, 6, 20) 5,020 → (None, 3, 3, 20) 0 → (None, 180) → 18,100 → 10,100 → 101 ตรงกับตารางทุกบรรทัด</p>
-</section>
-
-<section class="card">
-<h3 id="s6-mnist"><small>6.4</small>แบบฝึกหัด MNIST</h3>
-
-<p class="lead">3 CONV + 3 POOL + 1 FC ได้ 104,202 parameter จุดหลอกคือ POOL3 ที่ต้องปัดลง</p>
+<details class="code" id="s6-mnist"><summary>ลองกับข้อมูลจริง: แบบฝึกหัด MNIST</summary>
+<p>3 CONV + 3 POOL + 1 FC ได้ 104,202 parameter จุดหลอกคือ POOL3 ที่ต้องปัดลง</p>
 
 <p>หน้า 28 กำหนดสถาปัตยกรรม 3 CONV + 3 POOL + 1 FC สำหรับ MNIST ภาพ 28×28×1 10 class ทุก CONV ใช้ f = 3, padding same, ReLU และจำนวน filter เพิ่มสองเท่า 32 → 64 → 128 สไลด์พิมพ์ POOL ตัวที่สามว่า POOL2 ซึ่งหมายถึง POOL3</p>
 
@@ -762,11 +824,20 @@ model.summary()</code></pre>
 </figure>
 <p>เทียบกับ dense network 784 → 16 → 16 → 10 ของ Lesson 5 ที่มี 13,002 parameter โมเดลนี้ใหญ่กว่า 8 เท่า และให้ test accuracy ราว 0.99</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ เพิ่ม Conv2D แล้ว MaxPooling2D ทีละชั้น</b><code>model = models.Sequential()
+model.add(Conv2D(filters=10,kernel_size=3,activation='relu',input_shape=(32,32,3)))
+model.add(MaxPooling2D(pool_size=2,strides=2))</code></div>
+
 <p class="trap">POOL3 (7 − 2)/2 = 2.5 ปัดลงเป็น 2 แล้วบวก 1 ได้ 3 ไม่ใช่ 3.5 หรือ 4 · Conv2D(64, kernel_size=3) ที่ไม่ระบุ padding กับ input (None, 20, 20, 32) ได้ (None, 18, 18, 64) เพราะ default คือ valid</p>
+</details>
+
+<p class="bridge">โมเดลพร้อมแล้ว แต่ข้อมูลภาพมักน้อย โมเดลจำรูปเดิมจน overfit</p>
 </section>
 
 <section class="card">
-<h3 id="s6-aug"><small>6.5</small>Data augmentation</h3>
+<h3 id="s6-aug"><small>ขั้นที่ 19</small>Data augmentation</h3>
+
+<p class="problem">ภาพน้อย โมเดลจำรูปเดิมจน overfit</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>data augmentation</dfn>สร้างตัวอย่างใหม่ด้วยการแปลงภาพแบบสุ่ม</span><span><dfn>on the fly</dfn>แปลงตอนรัน ไม่เก็บลงดิสก์</span></div>
 
@@ -789,6 +860,11 @@ model.summary()</code></pre>
 </figure>
 <p>Keras ทำ data augmentation ด้วย preprocessing layer วางเป็นชั้นแรกของโมเดล ภาพสุนัขสี่ภาพบนสไลด์คือภาพเดียวที่ผ่าน pipeline สี่ครั้ง ได้การหมุน เลื่อน ซูมต่างกันทุกครั้ง</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ วาง augmentation เป็นชั้นแรกของโมเดล</b><code>data_augmentation = keras.Sequential([</code></div>
+
+<p class="trap">data augmentation ไม่ได้กำจัด overfitting ได้สมบูรณ์ และไม่ได้เพิ่ม accuracy เสมอ · RandomRotation(0.05) หมุนได้สูงสุด 0.05 × 360° = 18° ในแต่ละทิศ</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>data_augmentation = keras.Sequential([
     keras.layers.RandomRotation(0.1),         # ±10% of 360° (±36°)
     keras.layers.RandomTranslation(0.2, 0.2), # shift up to ±20%
@@ -810,8 +886,7 @@ model = keras.Sequential([
 <tr><td><code>data_augmentation,</code></td><td>วางก่อน Conv2D ชั้นแรก ทำงานเฉพาะตอน training ตอน evaluate/predict ภาพผ่านไปโดยไม่ถูกแปลง</td></tr>
 <tr><td><code>Conv2D(32, 3, padding="same")</code></td><td>output 32×32×32, (3·3·3 + 1)·32 = 896 parameter</td></tr>
 </table>
-
-<p class="trap">data augmentation ไม่ได้กำจัด overfitting ได้สมบูรณ์ และไม่ได้เพิ่ม accuracy เสมอ · RandomRotation(0.05) หมุนได้สูงสุด 0.05 × 360° = 18° ในแต่ละทิศ</p>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 29)</summary><div class="gallery">
 <figure>
