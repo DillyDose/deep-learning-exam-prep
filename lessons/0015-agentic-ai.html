@@ -429,7 +429,7 @@
 <p class="lead">เรียก LLM สองครั้ง ครั้งแรกได้ tool call ครั้งที่สองได้คำตอบ</p>
 
 <figure class="viz"><img src="../assets/viz/l15-toolcall.svg" alt="ลำดับ tool calling"></figure>
-<p>ไล่ลูกศรจากบนลงล่าง คำถามไปถึง LLM ครั้งแรก LLM คืน tool call ไม่ใช่คำตอบ Python รัน tool ได้ผล แล้วส่งคำถามเดิม tool call และผลกลับให้ LLM ครั้งที่สองเพื่อสรุปคำตอบ</p>
+<p>คำถามไปถึง LLM ครั้งแรก LLM คืน tool call ไม่ใช่คำตอบ จากนั้น Python รัน tool ได้ผล แล้วส่งคำถามเดิม tool call และผลกลับไปให้ LLM ครั้งที่สองเพื่อสรุปเป็นคำตอบ</p>
 
 <table>
 <tr><th>ขั้น</th><th>ใครทำ</th></tr>
@@ -469,7 +469,7 @@
 
 <p class="lead">tool ยิ่งมาก ยิ่งเลือกยาก โดยเฉพาะ tool ที่คำอธิบายคล้ายกัน</p>
 
-<p>สไลด์หน้า 23 มี 8 tool คือ get_invoice, get_refund_status, get_order_status, calculate_refund, cancel_order, reset_password, get_service_logs และ create_ticket ลูกค้าถาม "I returned my product last week. Has my money been sent back?"</p>
+<p>ร้านมี 8 tool คือ get_invoice, get_refund_status, get_order_status, calculate_refund, cancel_order, reset_password, get_service_logs และ create_ticket แล้วลูกค้าถามว่า "I returned my product last week. Has my money been sent back?"</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl15-p23.png" alt="Lecture 15 หน้า 23: Tool Selection" loading="lazy">
@@ -566,7 +566,7 @@ print(validate_customer_id("1234")) # False</code></pre>
 <p>software เดิมนักพัฒนากำหนด control flow เองทั้งหมด agentic AI ให้บางการตัดสินใจเกิดแบบ dynamic ตามคำขอและบริบท</p>
 
 <figure class="viz"><img src="../assets/viz/l15-topologies.svg" alt="สี่แบบของ tool topology"></figure>
-<p>อ่านซ้ายไปขวา ความซับซ้อนเพิ่มขึ้น tool เดียว · หลาย tool ที่ไม่พึ่งกันรันพร้อมกัน · tool ที่ต้องรอผลกันเรียงเป็นแถว · กราฟที่แยกทางตาม state และวนได้ แถวล่างบอกเครื่องมือที่ใช้เขียนแต่ละแบบ</p>
+<p>สี่แบบเรียงจากง่ายไปซับซ้อน คือ tool เดียว · หลาย tool ที่ไม่พึ่งกันรันพร้อมกัน · tool ที่ต้องรอผลกันเรียงต่อเป็นแถว · กราฟที่แยกทางตาม state และวนได้ แต่ละแบบมีเครื่องมือที่ใช้เขียนต่างกัน</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 27)</summary><div class="gallery">
 <figure>
@@ -783,7 +783,7 @@ from concurrent.futures import ThreadPoolExecutor</code></div>
 </table>
 
 <figure class="viz"><img src="../assets/viz/l15-latency.svg" alt="sequential 9s เทียบ parallel 4s"></figure>
-<p>แถวบนรันทีละตัว ต้องรอผลรวมทุกตัว แถวล่างรันพร้อมกัน เวลาจบเท่ากับตัวที่ช้าที่สุด</p>
+<p>ถ้ารันทีละตัว ต้องรอจนทุกตัวเสร็จ เวลารวมคือผลบวกของทุกตัว แต่ถ้ารันพร้อมกัน เวลาจบเท่ากับตัวที่ช้าที่สุด</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl15-p38.png" alt="Lecture 15 หน้า 38: Parallel Tool Execution: Benefits and Trade-offs" loading="lazy">
@@ -895,7 +895,7 @@ print(response.content)</code></pre>
 
 <p class="lead">chain รันเรียงลำดับ ขั้นหลังพึ่งผลขั้นก่อน และ error ลามต่อได้</p>
 
-<p>ตัวอย่างสไลด์หน้า 40 "Can I get a refund for my latest order? My customer ID is U1234." ต้องหา order ID ล่าสุดก่อน แล้วดึงรายละเอียด order แล้วค่อยตัดสินสิทธิ์ refund</p>
+<p>เช่นคำขอ "Can I get a refund for my latest order? My customer ID is U1234." ต้องหา order ID ล่าสุดก่อน แล้วดึงรายละเอียด order แล้วค่อยตัดสินสิทธิ์ refund</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl15-p40.png" alt="Lecture 15 หน้า 40: Chains: Customer Support Example" loading="lazy">
@@ -969,7 +969,7 @@ def check_refund_eligibility(data: dict) -> dict:
 <img src="../assets/slides/dl15-p43.png" alt="Lecture 15 หน้า 43: Chains: Step 2 — Compose Operations Using LCEL" loading="lazy">
 <figcaption>Lecture 15 หน้า 43 — Chains: Step 2 — Compose Operations Using LCEL</figcaption>
 </figure>
-<p>ห่อสามฟังก์ชันด้วย RunnableLambda แล้วต่อด้วย pipe ผลของ invoke ด้วย user_id U1234 คือ dict ที่มี days_since_delivery 5 · order_id O5678 · order_status Delivered · refund_eligible True · user_id U1234 สไลด์พิมพ์หัวข้อว่า "Using LCE" ขาดตัว L</p>
+<p>ห่อสามฟังก์ชันด้วย RunnableLambda แล้วต่อด้วย pipe ผลของ invoke ด้วย user_id U1234 คือ dict ที่มี days_since_delivery 5 · order_id O5678 · order_status Delivered · refund_eligible True · user_id U1234 ระวังว่าในสไลด์พิมพ์หัวข้อว่า "Using LCE" ซึ่งขาดตัว L</p>
 
 <pre><code>from langchain_core.runnables import RunnableLambda
 
@@ -1244,7 +1244,7 @@ graph.add_conditional_edges(
 <tr><td><code>add_conditional_edges(src, router, path_map)</code></td><td>path map แปลงชื่อที่ router คืนเป็น node ที่ลงทะเบียน</td></tr>
 </table>
 
-<p>ทุก handler ต่อ edge ไป summarize_response แล้วไป END แผนภาพจาก notebook มี clarify_request เพิ่ม notebook ให้ LLM จัดเป็น billing, technical หรือ other ด้วย structured output และส่งคำขอที่ไม่ชัดไป clarify แทน raise ValueError แบบโค้ดบนสไลด์</p>
+<p>ทุก handler ต่อ edge ไป summarize_response แล้วไป END ส่วนใน notebook มี node clarify_request เพิ่มมา โดยให้ LLM จัดเป็น billing, technical หรือ other ด้วย structured output และส่งคำขอที่ไม่ชัดไป clarify แทนการ raise ValueError แบบโค้ดตัวอย่าง</p>
 
 <pre><code># Connect all handler nodes to the response generation node
 graph.add_edge("handle_invoice", "summarize_response")

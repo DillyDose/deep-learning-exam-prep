@@ -214,7 +214,7 @@
 <p class="say">ᾱ คือสัดส่วน variance ของรูปเดิมที่ยังเหลือหลัง t ขั้น ได้จากการคูณ α ทุกขั้น ส่วนที่เหลือ 1 − ᾱ เป็น noise ทั้งหมด</p>
 </div>
 
-<p>ที่มาคือแทน \(x_{t-1}\) ลงในสมการของ \(x_t\) ได้ noise สองก้อน \(\sqrt{\alpha_t(1-\alpha_{t-1})}\,\varepsilon_{t-2}\) กับ \(\sqrt{1-\alpha_t}\,\varepsilon_{t-1}\) Gaussian อิสระสองก้อนบวกกันได้ Gaussian ก้อนเดียว variance รวม \(\alpha_t(1-\alpha_{t-1})+(1-\alpha_t)=1-\alpha_t\alpha_{t-1}\) ทำซ้ำจนถึง \(x_0\) ได้สูตรข้างบน</p>
+<p>ที่มาคือแทน \(x_{t-1}\) ลงในสมการของ \(x_t\) จะได้ noise สองก้อนคือ \(\sqrt{\alpha_t(1-\alpha_{t-1})}\,\varepsilon_{t-2}\) กับ \(\sqrt{1-\alpha_t}\,\varepsilon_{t-1}\) และเพราะ Gaussian อิสระสองก้อนบวกกันได้ Gaussian ก้อนเดียว variance รวมเลยเป็น \(\alpha_t(1-\alpha_{t-1})+(1-\alpha_t)=1-\alpha_t\alpha_{t-1}\) ทำแบบนี้ซ้ำจนถึง \(x_0\) ก็ได้สูตรกระโดดของขั้นนี้</p>
 
 <div class="numbox">
 <table class="compact">
@@ -285,7 +285,7 @@
 <p class="trap">ตัวคูณในสูตร x<sub>t</sub> คือ √ᾱ และ √(1 − ᾱ) ไม่ใช่ ᾱ ใน notebook ddim ของคาบ <code>signal_rates = cos(angle)</code> และ <code>noise_rates = sin(angle)</code> เป็นค่าที่ถอดรากแล้ว ยกกำลังสองรวมกันได้ 1 เสมอ ใช้ใน <code>noisy = signal_rates * images + noise_rates * noises</code> ได้ตรงๆ อ่านโค้ดให้ดูว่าตัวแปร rate เป็น variance หรือ standard deviation</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
-<p>สไลด์หน้า 11 เขียน linear schedule เป็นโค้ดนี้</p>
+<p>เขียน linear schedule เป็นโค้ดได้แบบนี้</p>
 
 <pre><code>def linear_diffusion_schedule(diffusion_times):
     min_rate = 0.0001
@@ -304,7 +304,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td><code>diffusion_times = [x / T ...]</code></td><td>เวลาถูกปรับเป็นสัดส่วน 0 ถึง 1 แบ่ง 1000 ช่องเท่ากัน</td></tr>
 <tr><td><code>betas = min_rate + t·(max_rate − min_rate)</code></td><td>β เริ่ม 0.0001 แล้วเพิ่มเป็นเส้นตรงจนเกือบ 0.02 ที่ t = 1</td></tr>
 <tr><td><code>alpha_bars = cumprod(alphas)</code></td><td>ผลคูณสะสมของ α คือ ᾱ ของทุกขั้น</td></tr>
-<tr><td><code>signal_rates = alpha_bars</code></td><td>บนสไลด์ไม่ได้ถอดราก ค่าที่คืนเป็น variance คือ ᾱ และ 1 − ᾱ ซึ่งเป็นค่าที่กราฟ Alpha Values แสดง</td></tr>
+<tr><td><code>signal_rates = alpha_bars</code></td><td>โค้ดนี้ไม่ได้ถอดราก ค่าที่คืนเลยเป็น variance คือ ᾱ และ 1 − ᾱ ซึ่งตรงกับค่าในกราฟ Alpha Values</td></tr>
 </table>
 </details>
 
@@ -372,7 +372,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><th>จุดที่ต้องจำ</th><th>คำตอบ</th></tr>
 <tr><td>network ทายอะไร</td><td><b>noise</b> ไม่ได้ทายรูปสะอาดตรงๆ รูปสะอาดคำนวณย้อนจาก noise ในขั้นที่ 10</td></tr>
 <tr><td>input มีกี่อย่าง</td><td>สอง คือรูปที่มี noise กับเวลา t ใน notebook คือ noise variance</td></tr>
-<tr><td>loss</td><td>สไลด์บอก MSE หรือ L2 notebook ของคาบใช้ mean absolute error ทั้งคู่วัดความต่างระหว่าง noise ที่ทายกับ noise จริง</td></tr>
+<tr><td>loss</td><td>ตามทฤษฎีใช้ MSE หรือ L2 แต่ notebook ของคาบใช้ mean absolute error ทั้งสองแบบวัดความต่างระหว่าง noise ที่ทายกับ noise จริงเหมือนกัน</td></tr>
 </table>
 
 <p class="trap">ถ้าไม่บอก t โมเดลไม่รู้ว่าควรลบ noise มากแค่ไหน รูปที่ t น้อยมี noise บางๆ รูปที่ t มากเกือบเป็น noise ล้วน</p>
@@ -502,7 +502,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <img src="../assets/slides/dl14-p19.png" alt="Lecture14 หน้า 19: Sampling from the Denoising Diffusion Model (2): ฟังก์ชัน reverse_diffusion" loading="lazy">
 <figcaption>Lecture14 หน้า 19 — Sampling from the Denoising Diffusion Model (2): ฟังก์ชัน reverse_diffusion</figcaption>
 </figure>
-<p>สไลด์หน้า 19 เขียน reverse_diffusion เป็นโค้ดนี้</p>
+<p>เขียน reverse_diffusion เป็นโค้ดได้แบบนี้</p>
 
 <pre><code>def reverse_diffusion(self, initial_noise, diffusion_steps):
     num_images = initial_noise.shape[0]
@@ -599,7 +599,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <img src="../assets/slides/dl14-p25.png" alt="Lecture14 หน้า 25: Text-to-Image Generation: timeline ของโมเดล" loading="lazy">
 <figcaption>Lecture14 หน้า 25 — Text-to-Image Generation: timeline ของโมเดล</figcaption>
 </figure>
-<p>สไลด์หน้า 25 รวมรูปที่โมเดล text-to-image สร้างจาก prompt ต่างๆ</p>
+<p>เมื่อใช้งานจริง โมเดล text-to-image สร้างรูปจาก prompt ต่างๆ ได้หลากหลายแบบ</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 26)</summary><div class="gallery">
 <figure>
@@ -684,7 +684,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <img src="../assets/slides/dl14-p29.png" alt="Lecture14 หน้า 29: Text-to-Image Step-by-Step" loading="lazy">
 <figcaption>Lecture14 หน้า 29 — Text-to-Image Step-by-Step</figcaption>
 </figure>
-<p>สไลด์หน้า 29 วาดสี่ขั้นนี้เป็นแผนภาพเดียวกับตาราง</p>
+<p>สี่ขั้นนี้คือทั้งหมดของการสร้างรูปจากข้อความ ตั้งแต่สุ่ม latent จนได้รูปจริง</p>
 
 <p class="bridge">รู้ลำดับแล้ว แต่ข้อความต้องกลายเป็น vector ก่อน U-Net จะฟังได้</p>
 </section>
@@ -772,7 +772,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <img src="../assets/slides/dl14-p35.png" alt="Lecture14 หน้า 35: Cross-attention: " loading="lazy">
 <figcaption>Lecture14 หน้า 35 — Cross-attention: "A man with blue eyes"</figcaption>
 </figure>
-<p>สไลด์หน้า 35 ใช้ prompt "A man with blue eyes" มีสองกลไกทำงานต่อกัน</p>
+<p>ลองกับ prompt "A man with blue eyes" จะเห็นสองกลไกทำงานต่อกัน</p>
 <table>
 <tr><th>กลไก</th><th>Q มาจาก</th><th>K, V มาจาก</th><th>ทำอะไร</th></tr>
 <tr><td>Self-attention ใน text encoder</td><td>ข้อความ</td><td>ข้อความ</td><td>จับคู่ blue กับ eyes ให้รู้ว่าสีฟ้าเป็นของตา</td></tr>
