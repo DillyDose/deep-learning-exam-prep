@@ -77,7 +77,7 @@
 <img src="../assets/slides/dl11-p03.png" alt="Lecture 11 หน้า 3: Text Generation: training time" loading="lazy">
 <figcaption>Lecture 11 หน้า 3 — Text Generation: training time</figcaption>
 </figure>
-<p>สไลด์หน้า 3 วาดตอนเทรน input ทุก step ได้คำจริง และ target คือคำถัดไปของคำนั้น</p>
+<p>ตอนเทรน input ทุก step เป็นคำจริง และ target คือคำถัดไปของคำนั้น</p>
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[P(y^{\langle t \rangle} \mid x^{\langle 1 \rangle}, \ldots, x^{\langle t \rangle})\]</div>
@@ -130,7 +130,7 @@ y = vectorized_sequences[:, 1:]</code></div>
 </table>
 
 <figure class="viz"><img src="../assets/viz/l11-greedy.svg" alt="greedy เทียบเส้นทางที่ดีกว่า"></figure>
-<p>ในรูปต้นไม้ greedy เลือก nice เพราะ 0.5 สูงสุดที่ step แรก แล้วได้ The nice woman ผลคูณ 0.20 แต่ The dog has ได้ 0.36 ซึ่ง greedy ไม่เคยเห็น เพราะทิ้ง dog ไปตั้งแต่ step แรก ปัญหานี้กลับมาอีกครั้งในขั้นที่ 5</p>
+<p>greedy เลือก nice เพราะ 0.5 สูงสุดที่ step แรก แล้วได้ The nice woman ผลคูณ 0.20 แต่ The dog has ได้ถึง 0.36 ซึ่ง greedy ไม่เคยเห็น เพราะทิ้ง dog ไปตั้งแต่ step แรก ปัญหานี้จะกลับมาอีกครั้งในขั้นที่ 5</p>
 
 <figure class="viz"><img src="../assets/viz/l11-temperature.svg" alt="การกระจายที่ temperature ต่างกัน"></figure>
 <p>การกระจายเดิม [0.2, 0.5, 0.1, 0.2] อยู่ที่ <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 1 ไล่ไปซ้ายแท่งยิ่งแหลม จน <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 0.01 เหลือแท่งเดียวเท่ากับ greedy ไล่ไปขวาแท่งยิ่งแบน จน <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 100 เกือบเท่ากันหมด</p>
@@ -155,7 +155,7 @@ probas = np.random.multinomial(1, predictions, 1)</code></div>
 <img src="../assets/slides/dl11-p07.png" alt="Lecture 11 หน้า 7: Softmax Temperature: โค้ด sample_next และผลที่พิมพ์" loading="lazy">
 <figcaption>Lecture 11 หน้า 7 — Softmax Temperature: โค้ด sample_next และผลที่พิมพ์</figcaption>
 </figure>
-<p>ผลจากโค้ดในสไลด์ตรงกับที่คำนวณ <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 0.01 ได้ probas [[0 1 0 0]] ทุกครั้ง <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 100 ได้การกระจายเกือบเท่ากัน <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> ต่ำคือ more deterministic <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> สูงคือ more random</p>
+<p>เมื่อรันโค้ด ผลก็ตรงกับที่คำนวณ คือ <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 0.01 ได้ probas [[0 1 0 0]] ทุกครั้ง ส่วน <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> = 100 ได้การกระจายเกือบเท่ากัน <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> ต่ำเลยเรียกว่า more deterministic และ <abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> สูงเรียกว่า more random</p>
 
 <p class="trap"><abbr class="sym" data-tip="temperature ปุ่มปรับความสุ่ม">T</abbr> ต่ำทำให้ deterministic ไม่ใช่ random และ temperature ไม่เปลี่ยนลำดับ ตัวที่น่าจะเป็นสุดยังน่าจะเป็นสุด</p>
 
@@ -192,7 +192,7 @@ probas = np.random.multinomial(1, predictions, 1)</code></div>
 <img src="../assets/slides/dl11-p08.png" alt="Lecture 11 หน้า 8: Generate Movie Reviews: dataset และโมเดล" loading="lazy">
 <figcaption>Lecture 11 หน้า 8 — Generate Movie Reviews: dataset และโมเดล</figcaption>
 </figure>
-<p>ตัวอย่างจริงเทรน language model บนรีวิว IMDB X และ y แต่ละ batch มี shape (256, 99) แถวแรกของ y คือแถวแรกของ X เลื่อน 1 ตำแหน่ง X เริ่ม 314, 9, 4408 ส่วน y เริ่ม 9, 4408, 4 ข้อความยาว 100 token เลยเหลือ 99 ต่อคู่</p>
+<p>เทรน language model บนรีวิว IMDB โดย X และ y แต่ละ batch มี shape (256, 99) แถวแรกของ y คือแถวแรกของ X ที่เลื่อนไป 1 ตำแหน่ง เช่น X เริ่มด้วย 314, 9, 4408 ส่วน y เริ่มด้วย 9, 4408, 4 ข้อความยาว 100 token เลยเหลือ 99 ต่อคู่</p>
 
 <pre><code>for X, y  in lm_dataset.take(1):
   print("X", X)
@@ -215,7 +215,7 @@ model = Model(inputs, outputs)</code></pre>
 </table>
 
 <div class="numbox">
-<p>notebook ที่รันจริงใช้ GRU(128) ไม่ใช่ 1024 ตามสไลด์</p>
+<p>notebook ที่รันจริงใช้ GRU(128) ไม่ใช่ GRU(1024) แบบในโค้ดตัวอย่าง</p>
 <table class="compact">
 <tr><td>Embedding</td><td>5,120,000</td></tr>
 <tr><td>GRU 3 × [128 × 384 + 2 × 128]</td><td>148,224</td></tr>
@@ -276,16 +276,16 @@ model = Model(inputs, outputs)</code></pre>
 
 <p class="pic">teacher forcing เหมือนครูคอยบอกคำที่ถูกทุกคำตอนฝึกอ่าน พอสอบจริงต้องอ่านต่อจากคำที่ตัวเองพูดไปแล้ว ถ้าพูดผิดตั้งแต่คำแรก คำต่อๆ ไปก็ผิดตาม</p>
 
-<p>ตอนเทรน <mark class="src" data-p="11" title="encoder">encoder</mark> แปลงต้นทางเป็น<mark class="src" data-p="11" title="intermediate representation">representation ระหว่างทาง</mark> แล้ว <mark class="src" data-p="11" title="decoder">decoder</mark> ทาย token ที่ i จาก<mark class="src" data-p="11" title="previous tokens (0 to i - 1)">token ก่อนหน้า 0 ถึง i − 1</mark> และ<mark class="src" data-p="11" title="encoded source sequence">ต้นทางที่เข้ารหัสแล้ว</mark> สิ่งที่ต้องจำคือ<mark class="src" data-p="11" title="Note: target sentences shifted back by one step from the input sentence">ประโยค target เลื่อนถอย 1 step จาก input</mark></p>
+<p>ตอนเทรน <mark class="src" data-p="11" title="encoder">encoder</mark> แปลงต้นทางเป็น<mark class="src" data-p="11" title="intermediate representation">representation ระหว่างทาง</mark> แล้ว <mark class="src" data-p="11" title="decoder">decoder</mark> ทาย token ที่ i จาก<mark class="src" data-p="11" title="previous tokens (0 to i - 1)">token ก่อนหน้า 0 ถึง i − 1</mark> ร่วมกับ<mark class="src" data-p="11" title="encoded source sequence">ต้นทางที่เข้ารหัสแล้ว</mark> สิ่งที่ต้องจำคือ<mark class="src" data-p="11" title="Note: target sentences shifted back by one step from the input sentence">ประโยค target เลื่อนถอย 1 step จาก input</mark></p>
 
 <figure class="viz"><img src="../assets/viz/l11-teacher.svg" alt="decoder input กับ target เหลื่อม 1 ตำแหน่ง"></figure>
-<p>แถวบนคือ decoder input เริ่มด้วย [start] แถวล่างคือ target จบด้วย [end] เส้นประบอกว่า target ของ step หนึ่งคือ input ของ step ถัดไป</p>
+<p>decoder input เริ่มด้วย [start] ส่วน target จบด้วย [end] และ target ของ step หนึ่งก็คือ input ของ step ถัดไป</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl11-p12.png" alt="Lecture 11 หน้า 12: Inference Time: decoder ป้อนคำที่ทายเอง" loading="lazy">
 <figcaption>Lecture 11 หน้า 12 — Inference Time: decoder ป้อนคำที่ทายเอง</figcaption>
 </figure>
-<p>หลังเทรนไม่มีประโยคปลายทางให้ป้อน ต้อง<mark class="src" data-p="12" title="feed">ป้อน</mark> decoder ด้วย<mark class="src" data-p="12" title="decoder output at the previous time step">output ของ decoder ที่ step ก่อนหน้า</mark> ในรูป แถว<mark class="src" data-p="12" title="Prediction (just example)">ผลทาย ตัวอย่างเท่านั้น</mark>เป็น ????? ทุกช่อง เพราะยังไม่รู้ว่าโมเดลจะทายอะไร ถ้าทายผิดที่ step แรก คำที่ผิดจะถูกป้อนต่อไปทุก step</p>
+<p>หลังเทรนไม่มีประโยคปลายทางให้ป้อนแล้ว ต้อง<mark class="src" data-p="12" title="feed">ป้อน</mark> decoder ด้วย<mark class="src" data-p="12" title="decoder output at the previous time step">output ของ decoder ที่ step ก่อนหน้า</mark>แทน ซึ่ง<mark class="src" data-p="12" title="Prediction (just example)">ผลทาย ตัวอย่างเท่านั้น</mark>ยังเป็น ????? ทุกช่อง เพราะยังไม่รู้ว่าโมเดลจะทายอะไร ถ้าทายผิดตั้งแต่ step แรก คำที่ผิดจะถูกป้อนต่อไปทุก step</p>
 
 <table>
 <tr><th></th><th>training</th><th>inference</th></tr>
@@ -487,13 +487,13 @@ seq2seq_rnn.summary()</code></pre>
 <p>sampled softmax ใช้คำผิด 500 คำ คำนวณ 501 logit แทน 15,000 ลดราว 30 เท่าต่อ step</p>
 </div>
 
-<p>BLEU score เทียบประโยคที่ทายกับประโยคเป้าหมาย ได้ค่า 0 ถึง 1 นับว่าคำเดี่ยวและกลุ่มคำที่ติดกันของคำแปลตรงกับเป้าหมายกี่ส่วน แล้วลงโทษคำแปลที่สั้นเกินไป เพราะคำแปลสั้นมากทำ precision สูงได้ง่าย สไลด์สะกดว่า Blue score ชื่อจริงคือ BLEU</p>
+<p>BLEU score เทียบประโยคที่ทายกับประโยคเป้าหมาย ได้ค่า 0 ถึง 1 โดยนับว่าคำเดี่ยวและกลุ่มคำที่ติดกันของคำแปลตรงกับเป้าหมายกี่ส่วน แล้วลงโทษคำแปลที่สั้นเกินไป เพราะคำแปลสั้นมากทำ precision สูงได้ง่าย ระวังว่าในสไลด์สะกดเป็น Blue score แต่ชื่อจริงคือ BLEU</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl11-p18.png" alt="Lecture 11 หน้า 18: BLEU: precision ของ n-gram" loading="lazy">
 <figcaption>Lecture 11 หน้า 18 — BLEU: precision ของ n-gram</figcaption>
 </figure>
-<p>ตัวอย่างง่ายบนสไลด์ the ball is blue เทียบ the ball has a blue color ได้ 1-gram precision 3/4 คือ the, ball, blue อีก metric คือ <mark class="src" data-p="18" title="ROUGE =>">ROUGE</mark> นิยมใช้กับ summarization</p>
+<p>ตัวอย่างง่ายๆ คือ the ball is blue เทียบกับ the ball has a blue color ได้ 1-gram precision 3/4 คือคำ the, ball และ blue นอกจาก BLEU ยังมี metric อีกตัวคือ <mark class="src" data-p="18" title="ROUGE =>">ROUGE</mark> ซึ่งนิยมใช้กับ summarization</p>
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[\text{Precision}_n = \frac{\text{n-gram ที่ทายถูก}}{\text{n-gram ที่ทายทั้งหมด}}\]
@@ -502,7 +502,7 @@ seq2seq_rnn.summary()</code></pre>
 </div>
 
 <div class="numbox">
-<p>คู่ประโยคในสไลด์หน้า 18 target The guard arrived late because it was raining กับ predicted The guard arrived late because of the rain ยาว 8 คำเท่ากัน</p>
+<p>ลองคิดกับคู่ประโยค target The guard arrived late because it was raining และ predicted The guard arrived late because of the rain ซึ่งยาว 8 คำเท่ากัน</p>
 <table class="compact">
 <tr><td>p₁</td><td>5/8 = 0.625</td></tr>
 <tr><td>p₂</td><td>4/7 = 0.571</td></tr>
@@ -541,7 +541,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p19.png" alt="Lecture 11 หน้า 19: Problems of Encoder-Decoder: not go back" loading="lazy">
 <figcaption>Lecture 11 หน้า 19 — Problems of Encoder-Decoder: not go back</figcaption>
 </figure>
-<p>ปัญหาข้อแรกของ encoder–decoder คือโมเดล<mark class="src" data-p="19" title="not go back">ย้อนกลับไปแก้ไม่ได้</mark> สร้างคำที่น่าจะเป็นสุดทุก step แล้วพยายามเติมประโยคให้ดีที่สุด ได้<mark class="src" data-p="19" title="suboptimal translation">คำแปลที่ไม่ดีที่สุด</mark> ในสไลด์เลือก am ที่ step 2 ก็ถูกบังคับเป็น I am going to school now ทั้งที่บริบทเป็นอนาคตควรเป็น will ทางแก้หนึ่งคือ <mark class="src" data-p="19" title="beam search">beam search</mark> ปัญหาเดียวกับต้นไม้ greedy ในขั้นที่ 2</p>
+<p>ปัญหาข้อแรกของ encoder–decoder คือโมเดล<mark class="src" data-p="19" title="not go back">ย้อนกลับไปแก้ไม่ได้</mark> มันสร้างคำที่น่าจะเป็นสุดทุก step แล้วพยายามเติมประโยคที่เหลือให้ดีที่สุด เลยได้<mark class="src" data-p="19" title="suboptimal translation">คำแปลที่ไม่ดีที่สุด</mark> เช่นเมื่อเลือก am ที่ step 2 ไปแล้ว ประโยคก็ถูกบังคับเป็น I am going to school now ทั้งที่บริบทเป็นอนาคตและควรใช้ will ทางแก้หนึ่งคือ <mark class="src" data-p="19" title="beam search">beam search</mark> ซึ่งเป็นปัญหาเดียวกับต้นไม้ greedy ในขั้นที่ 2</p>
 
 <p><mark class="src" data-p="20" title="Beam search">Beam search</mark> เก็บ<mark class="src" data-p="20" title="short list of the k most promising sentences">รายชื่อสั้นของ k ประโยคที่น่าจะเป็นที่สุด</mark></p>
 <table>
@@ -555,7 +555,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p20.png" alt="Lecture 11 หน้า 20: Beam Search: beam width 3" loading="lazy">
 <figcaption>Lecture 11 หน้า 20 — Beam Search: beam width 3</figcaption>
 </figure>
-<p>ในรูป step 1 เก็บ I, My, We step 2 ขยายทั้งหมดแล้วเหลือ I am, I will, My parents ประโยคที่ขึ้นต้นด้วย We หลุดเพราะผลคูณต่ำกว่าสามอันดับแรก</p>
+<p>step 1 เก็บ I, My, We ไว้ step 2 ต่อคำให้ทุกประโยคแล้วเหลือแค่ I am, I will, My parents ส่วนประโยคที่ขึ้นต้นด้วย We หลุดไปเพราะผลคูณต่ำกว่าสามอันดับแรก</p>
 
 <div class="numbox">
 <table class="compact">
@@ -570,7 +570,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p21.png" alt="Lecture 11 หน้า 21: Beam Search (2): ผลลัพธ์และข้อจำกัด" loading="lazy">
 <figcaption>Lecture 11 หน้า 21 — Beam Search (2): ผลลัพธ์และข้อจำกัด</figcaption>
 </figure>
-<p>ผลสุดท้ายของตัวอย่างแปลฮินดีในสไลด์หน้า 21 คือ I am going to meet my parents in India 0.56 I am visiting my parents in India 0.49 และ I will visit India to meet my parents 0.39 เลือก 0.56</p>
+<p>เมื่อแปลประโยคภาษาฮินดีจนจบ ได้ I am going to meet my parents in India 0.56, I am visiting my parents in India 0.49 และ I will visit India to meet my parents 0.39 แล้วเลือกตัว 0.56</p>
 
 <p>สรุป beam width สูงแปลดีขึ้น แต่ใช้<mark class="src" data-p="21" title="a lot of memory and computational power">memory และการคำนวณมาก</mark> ทำงานดี<mark class="src" data-p="21" title="for fairly short sentences">กับประโยคค่อนข้างสั้น</mark> แต่ยังแปล<mark class="src" data-p="21" title="long sentences">ประโยคยาว</mark>ไม่ดี</p>
 
@@ -610,13 +610,13 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p23.png" alt="Lecture 11 หน้า 23: Attention Mechanisms: Bahdanau attention" loading="lazy">
 <figcaption>Lecture 11 หน้า 23 — Attention Mechanisms: Bahdanau attention</figcaption>
 </figure>
-<p>ในแผนภาพ alignment model รับ state ของ decoder กับ encoder output แต่ละตัว ได้คะแนน e แล้วผ่าน softmax เป็น α ใช้ถ่วงก่อนทายคำที่ 3 คือ lait</p>
+<p>alignment model รับ state ของ decoder กับ encoder output แต่ละตัว ให้คะแนน e แล้วผ่าน softmax ได้น้ำหนัก α ซึ่งใช้ถ่วงก่อนทายคำที่ 3 คือ lait</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl11-p24.png" alt="Lecture 11 หน้า 24: Attention Weights Computation: alignment model" loading="lazy">
 <figcaption>Lecture 11 หน้า 24 — Attention Weights Computation: alignment model</figcaption>
 </figure>
-<p><mark class="src" data-p="24" title="Weights">น้ำหนัก</mark>มาจาก alignment model ที่<mark class="src" data-p="24" title="trained jointly">เทรนร่วมกัน</mark>กับ encoder–decoder สไลด์หน้า 24 แปล I drink milk เป็น Je bois du lait state ของ decoder <mark class="src" data-p="24" title="[23, 54, 31……] 23, 55, 33, ……]">[23, 55, 33, …] ใกล้ vector ของ milk [23, 54, 31, …]</mark> attention ให้น้ำหนัก milk สูง</p>
+<p><mark class="src" data-p="24" title="Weights">น้ำหนัก</mark>มาจาก alignment model ที่<mark class="src" data-p="24" title="trained jointly">เทรนร่วมกัน</mark>กับ encoder–decoder เช่นตอนแปล I drink milk เป็น Je bois du lait state ของ decoder ที่ <mark class="src" data-p="24" title="[23, 54, 31……] 23, 55, 33, ……]">[23, 55, 33, …] ใกล้ vector ของ milk ที่ [23, 54, 31, …]</mark> attention เลยให้น้ำหนัก milk สูง</p>
 
 <div class="numbox">
 <table class="compact">
@@ -663,7 +663,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p27.png" alt="Lecture 11 หน้า 27: Transformer Architecture: encoder และ decoder" loading="lazy">
 <figcaption>Lecture 11 หน้า 27 — Transformer Architecture: encoder และ decoder</figcaption>
 </figure>
-<p><mark class="src" data-p="27" title="Transformer Encoder">Transformer encoder</mark> แปลงลำดับ token เป็น embedding ที่<mark class="src" data-p="27" title="context-aware">รู้บริบท</mark> <mark class="src" data-p="27" title="Transformer Decoder">Transformer decoder</mark> ใช้ hidden state ของ encoder สร้าง output ทีละ token ตัวอย่างในรูป Time flies like an arrow กับ decoder ที่อ่าน Die Zeit fliegt wie ein แล้วทาย Pfeil ต่างจาก encoder–decoder RNN แค่ RNN ถูกแทนด้วย <mark class="src" data-p="28" title="self attention layers">self-attention layer</mark></p>
+<p><mark class="src" data-p="27" title="Transformer Encoder">Transformer encoder</mark> แปลงลำดับ token เป็น embedding ที่<mark class="src" data-p="27" title="context-aware">รู้บริบท</mark> ส่วน <mark class="src" data-p="27" title="Transformer Decoder">Transformer decoder</mark> ใช้ hidden state ของ encoder สร้าง output ทีละ token เช่น encoder อ่าน Time flies like an arrow แล้ว decoder ที่อ่าน Die Zeit fliegt wie ein มาแล้วทายคำถัดไปว่า Pfeil ทั้งหมดนี้ต่างจาก encoder–decoder RNN แค่ RNN ถูกแทนด้วย <mark class="src" data-p="28" title="self attention layers">self-attention layer</mark></p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl11-p29.png" alt="Lecture 11 หน้า 29: Why Transformer: สามข้อดี" loading="lazy">
@@ -682,14 +682,14 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p30.png" alt="Lecture 11 หน้า 30: Transformer Components" loading="lazy">
 <figcaption>Lecture 11 หน้า 30 — Transformer Components</figcaption>
 </figure>
-<p>สไลด์หน้า 30 แยก Transformer เป็นสามชิ้น ขั้นที่ 8–12 อธิบายทีละชิ้นตามตารางนี้</p>
+<p>Transformer แยกได้เป็นสามชิ้น ซึ่งขั้นที่ 8–12 จะอธิบายทีละชิ้นตามตารางนี้</p>
 <table class="compact">
 <tr><th>ชิ้นส่วน</th><th>มีอะไร</th><th>อ่านที่</th></tr>
 <tr><td>embedding</td><td>token embedding บวก positional encoding</td><td>ขั้นที่ 8</td></tr>
 <tr><td>encoder</td><td>self-attention กับ feed forward</td><td>ขั้นที่ 9–11</td></tr>
 <tr><td>decoder</td><td>causal self-attention, cross attention และ feed forward</td><td>ขั้นที่ 12</td></tr>
 </table>
-<p>รูป 4-layer Transformer ทางขวาของสไลด์ซ้อนอย่างละ 4 ชั้น output ของ encoder ชั้นสุดท้ายเข้า cross attention ของ decoder ทุกชั้น</p>
+<p>ถ้าซ้อนอย่างละ 4 ชั้นจะได้ 4-layer Transformer โดย output ของ encoder ชั้นสุดท้ายถูกส่งเข้า cross attention ของ decoder ทุกชั้น</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 26, 28)</summary><div class="gallery">
 <figure>
@@ -732,7 +732,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p33.png" alt="Lecture 11 หน้า 33: Positional Embeddings (3): ตัวอย่าง d_model = 4" loading="lazy">
 <figcaption>Lecture 11 หน้า 33 — Positional Embeddings (3): ตัวอย่าง d_model = 4</figcaption>
 </figure>
-<p>สไลด์หน้า 33 คำนวณตำแหน่ง 0, 1, 2 ที่ <abbr class="sym" data-tip="จำนวนมิติของ embedding">d<sub>model</sub></abbr> = 4 ทีละมิติ</p>
+<p>ลองคำนวณตำแหน่ง 0, 1, 2 ที่ <abbr class="sym" data-tip="จำนวนมิติของ embedding">d<sub>model</sub></abbr> = 4 ทีละมิติ</p>
 
 <div class="numbox">
 <p><abbr class="sym" data-tip="จำนวนมิติของ embedding">d<sub>model</sub></abbr> = 4 มิติ 0–1 หารด้วย 1 มิติ 2–3 หารด้วย 10000^0.5 = 100</p>
@@ -744,7 +744,7 @@ seq2seq_rnn.summary()</code></pre>
 </table>
 </div>
 
-<p class="trap">ในสไลด์ ตัวอย่างคำนวณเขียนตัวหาร 10000^0.5 ถูก แต่พิมพ์ผลมิติ 2 เป็น 0.0001 และ 0.0002 ค่าที่ถูกคือ 0.0100 และ 0.0200 ถ้าข้อสอบใช้ตัวเลขจากสไลด์ ให้รู้ด้วยว่าสไลด์พิมพ์ [0.8415, 0.5403, 0.0001, 1]</p>
+<p class="trap">ระวังว่าในสไลด์เขียนตัวหาร 10000^0.5 ถูก แต่พิมพ์ผลมิติ 2 เป็น 0.0001 และ 0.0002 ทั้งที่ค่าที่ถูกคือ 0.0100 และ 0.0200 ถ้าข้อสอบใช้ตัวเลขจากสไลด์ ให้รู้ว่าสไลด์พิมพ์ [0.8415, 0.5403, 0.0001, 1]</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl11-p34.png" alt="Lecture 11 หน้า 34: Positional Embeddings (4): บวกกับ token embedding" loading="lazy">
@@ -753,7 +753,7 @@ seq2seq_rnn.summary()</code></pre>
 <div class="numbox">
 <table class="compact">
 <tr><th>บวกกับ token embedding [0.5, 0.3, −0.6, 0.8] ของตำแหน่ง 1</th><th>ได้</th></tr>
-<tr><td>ตามค่าบนสไลด์หน้า 34</td><td>[1.3415, 0.8403, −0.5999, 1.8]</td></tr>
+<tr><td>ใช้ค่าที่สไลด์พิมพ์ผิด</td><td>[1.3415, 0.8403, −0.5999, 1.8]</td></tr>
 <tr><td>ใช้ค่าที่ถูก</td><td>[1.3415, 0.8403, −0.5900, 1.79995]</td></tr>
 </table>
 </div>
@@ -762,7 +762,7 @@ seq2seq_rnn.summary()</code></pre>
 <img src="../assets/slides/dl11-p35.png" alt="Lecture 11 หน้า 35: Positional Embeddings (5): ระยะห่างระหว่างตำแหน่ง" loading="lazy">
 <figcaption>Lecture 11 หน้า 35 — Positional Embeddings (5): ระยะห่างระหว่างตำแหน่ง</figcaption>
 </figure>
-<p>สไลด์หน้า 35 หาระยะ Euclidean ระหว่าง positional encoding ของตำแหน่ง 0, 1, 2 ตำแหน่ง 0–1 และ 1–2 ห่างราว 0.96 เท่ากัน ส่วน 0–2 ห่างราว 1.68 ระยะขึ้นกับระยะห่างสัมพัทธ์ ไม่ใช่ตำแหน่งสัมบูรณ์</p>
+<p>ถ้าหาระยะ Euclidean ระหว่าง positional encoding ของตำแหน่ง 0, 1, 2 จะได้ว่าตำแหน่ง 0–1 และ 1–2 ห่างราว 0.96 เท่ากัน ส่วน 0–2 ห่างราว 1.68 แสดงว่าระยะขึ้นกับระยะห่างสัมพัทธ์ ไม่ใช่ตำแหน่งสัมบูรณ์</p>
 
 <table class="compact">
 <tr><th>ข้อดีของ sinusoidal encoding</th><th>ความหมาย</th></tr>
@@ -949,7 +949,7 @@ outputs = sum(values * pairwise_scores(query, keys))</code></pre>
 <img src="../assets/slides/dl11-p41.png" alt="Lecture 11 หน้า 41: The Query-Key-Value Model" loading="lazy">
 <figcaption>Lecture 11 หน้า 41 — The Query-Key-Value Model</figcaption>
 </figure>
-<p>คลังรูปในสไลด์หน้า 41 ค้นด้วย dogs on the beach รูปที่ป้าย Beach, Tree, Boat match 0.5 รูปที่ป้าย Beach, Dog, Tree match 1.0 และรูปที่ป้าย Dog อย่างเดียว match 0.5 ทุกรูปถูกผสม แต่รูปที่สองมีผลมากที่สุด</p>
+<p>ค้นคลังรูปด้วย dogs on the beach รูปที่ป้าย Beach, Tree, Boat match 0.5 รูปที่ป้าย Beach, Dog, Tree match 1.0 และรูปที่ป้าย Dog อย่างเดียว match 0.5 ทุกรูปถูกผสมเข้ามา แต่รูปที่สองมีผลมากที่สุด</p>
 
 <table>
 <tr><th>ใน machine translation</th><th>query</th><th>keys, values</th></tr>
@@ -995,7 +995,7 @@ outputs = sum(values * pairwise_scores(query, keys))</code></pre>
 <img src="../assets/slides/dl11-p43.png" alt="Lecture 11 หน้า 43: Multi-headed attention" loading="lazy">
 <figcaption>Lecture 11 หน้า 43 — Multi-headed attention</figcaption>
 </figure>
-<p>ในรูป attention หลายชุดวางขนานกัน แต่ละชุดรับ input เดียวกัน แล้วนำผลมาต่อกันก่อนผ่าน linear layer อีกชั้น</p>
+<p>attention หลายชุดทำงานขนานกัน ทุกชุดรับ input เดียวกัน แล้วนำผลมาต่อกันก่อนผ่าน linear layer อีกชั้น</p>
 
 <div class="numbox">
 <table class="compact">
@@ -1046,7 +1046,7 @@ outputs = sum(values * pairwise_scores(query, keys))</code></pre>
 <table>
 <tr><th>ชั้นย่อย</th><th>ทำอะไร</th></tr>
 <tr><td><mark class="src" data-p="45" title="Masked (Causal) self-attention layer">masked หรือ causal self-attention layer</mark></td><td>ทำให้ token ที่สร้างอิงแค่อดีตและตัวปัจจุบัน ถ้าไม่มี decoder จะลอก target ตอนเทรนได้</td></tr>
-<tr><td><mark class="src" data-p="45" title="Cross attention layer">cross attention layer</mark></td><td>หาว่า token ไหนของต้นทางเกี่ยวกับ token ที่กำลังทายที่สุด คือ attention ของขั้นที่ 6 ในรูป Q K V</td></tr>
+<tr><td><mark class="src" data-p="45" title="Cross attention layer">cross attention layer</mark></td><td>หาว่า token ไหนของต้นทางเกี่ยวกับ token ที่กำลังทายที่สุด ก็คือ attention ของขั้นที่ 6 ที่เขียนในรูปแบบ Q K V</td></tr>
 </table>
 
 <figure class="viz"><img src="../assets/viz/l11-mask.svg" alt="causal mask 4x4"></figure>
@@ -1056,7 +1056,7 @@ outputs = sum(values * pairwise_scores(query, keys))</code></pre>
 <img src="../assets/slides/dl11-p45.png" alt="Lecture 11 หน้า 45: The Decoder: end-to-end Transformer" loading="lazy">
 <figcaption>Lecture 11 หน้า 45 — The Decoder: end-to-end Transformer</figcaption>
 </figure>
-<p>ในรูป end-to-end มีป้าย Target offset by one step คือการเหลื่อมแบบขั้นที่ 3 decoder มี MultiHeadAttention สองตัว ตัวล่าง causal บน target ตัวกลางรับ encoded source เป็น key และ value</p>
+<p>ใน Transformer แบบ end-to-end target ถูกเหลื่อมไป 1 step หรือ Target offset by one step แบบเดียวกับขั้นที่ 3 และ decoder มี MultiHeadAttention สองตัว ตัวแรกเป็น causal บน target ส่วนตัวที่สองรับ encoded source เป็น key และ value</p>
 
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ decoder รับทั้งปลายทางและ output ของ encoder</b><code>x = TransformerDecoder(embed_dim, dense_dim, num_heads)(x, encoder_outputs)</code></div>
 
