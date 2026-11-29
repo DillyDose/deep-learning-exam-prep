@@ -22,9 +22,11 @@
 
 <p class="kicker">Lecture 15 — Part 6 Agentic AI</p>
 <h1>Agentic AI: Tool, LangChain และ LangGraph</h1>
-<p class="readmeta">อ่านประมาณ 30 นาที · สไลด์บทนี้ไม่มีข้อความทำสี ใจความสำคัญอยู่ที่ตารางและ Key Takeaway ของแต่ละหน้า · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 30 นาที · สไลด์บทนี้ไม่มีข้อความทำสี ใจความสำคัญอยู่ที่ตารางและ Key Takeaway ของแต่ละหน้า · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทก่อนๆ ให้โมเดลทำนายหรือสร้างข้อความ บทนี้ให้โมเดลลงมือทำ</p>
+
+<p>บทนี้เล่าเรื่องร้านออนไลน์ที่อยากได้ผู้ช่วยตอบลูกค้า ผู้ช่วยตัวแรกตอบได้แต่ทำอะไรไม่ได้ จากนั้นค่อยๆ ได้มือ ได้ความจำ ได้หัวหน้าคอยสั่งงาน จนทำงานหลายขั้นที่แตกทางได้ ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
 
 <p>ลงมือทำในที่นี้คือเลือก tool เรียกข้อมูลจริง แล้วตัดสินใจขั้นต่อไปจากผลที่ได้ ทั้งบทใช้ตัวอย่างเดียว คือ agent บริการลูกค้าของร้านออนไลน์ ข้อมูลตัวอย่างอยู่ในตารางล่าง โค้ดใช้ LangChain กับ LangGraph ข้อสอบน่าจะถามแบบอ่านโค้ดแล้วบอกว่าใครทำอะไร</p>
 
@@ -36,16 +38,6 @@
 <tr><td>refund</td><td>Pending</td></tr>
 </table>
 
-<table class="map">
-<tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
-<tr><td>agent ต่างจาก chatbot และ ML เดิมอย่างไร</td><td>เลือก action และใช้ tool ได้ ไม่ใช่แค่ทำนายหรือตอบข้อความ</td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>agentic system มีส่วนประกอบอะไร</td><td>foundation model, tools, memory, knowledge base, orchestration</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>tool calling ทำงานอย่างไร</td><td>LLM เลือก tool และสร้าง argument · Python รันจริง</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>single tool กับ parallel ต่างกันอย่างไร</td><td>tool เดียว · หลาย tool อิสระรันพร้อมกัน</td><td><a href="#s4">ตอน 4</a></td></tr>
-<tr><td>chain ใน LCEL เขียนอย่างไร</td><td><code>a | b | c</code> output ก่อนหน้าเป็น input ถัดไป</td><td><a href="#s5">ตอน 5</a></td></tr>
-<tr><td>graph ใน LangGraph มีอะไร</td><td>node, edge, conditional edge, state · context engineering · agent pattern · การประเมิน</td><td><a href="#s6">ตอน 6</a></td></tr>
-</table>
-
 <table class="sym">
 <tr><td>foundation model</td><td>โมเดลขนาดใหญ่ที่ pretrain แล้ว เช่น LLM ใช้ซ้ำได้หลายงาน</td></tr>
 <tr><td>tool</td><td>ความสามารถที่เรียกใช้ได้ เช่นฟังก์ชัน Python หรือ API</td></tr>
@@ -55,10 +47,12 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. Agentic AI คืออะไร</h2>
 
-<div class="arc"><b>ปัญหา</b><span>LLM ตอบได้แต่ทำไม่ได้ ไม่เห็นข้อมูลจริงของร้าน</span><b>ทางแก้ในตอนนี้</b><span>ให้โมเดลเลือก action และเรียก tool เอง</span><b>แต่</b><span>งานง่ายไม่ต้องใช้ agent</span></div>
+<p>LLM ตอบได้แต่ทำไม่ได้ เพราะไม่เห็นข้อมูลจริงของร้าน ตอนนี้ดูว่า agent คืออะไร และงานไหนควรใช้</p>
 
 <section class="card">
-<h3 id="s1-def"><small>1.1</small>จากการทำนาย สู่การลงมือทำ</h3>
+<h3 id="s1-def"><small>ขั้นที่ 1</small>จากการทำนาย สู่การลงมือทำ</h3>
+
+<p class="problem">ผู้ช่วยตอบได้แค่ข้อความ เปิดระบบดูข้อมูลจริงไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>agentic AI</dfn>AI ที่วางแผนและลงมือทำเพื่อเป้าหมาย</span><span><dfn>AI agent</dfn>ระบบที่ตีความสภาพแวดล้อม ตัดสินใจ และลงมือ</span></div>
 
@@ -119,10 +113,14 @@
 <figcaption>Lecture 15 หน้า 4 — Traditional ML vs. Foundation Model-Based Agents</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">agent ทำได้มาก แต่ไม่ใช่ว่าทุกงานต้องใช้ agent</p>
 </section>
 
 <section class="card">
-<h3 id="s1-choose"><small>1.2</small>ไม่ใช่ทุกงานต้องใช้ agent</h3>
+<h3 id="s1-choose"><small>ขั้นที่ 2</small>ไม่ใช่ทุกงานต้องใช้ agent</h3>
+
+<p class="problem">งานไหนควรใช้ agent งานไหนเขียนโค้ดธรรมดาก็พอ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>deterministic workflow</dfn>ขั้นตอนที่นักพัฒนากำหนดเส้นทางไว้</span><span><dfn>RAG</dfn>ดึงเอกสารมาช่วยตอบ</span></div>
 
@@ -183,15 +181,19 @@
 <tr><td>voice · video</td><td>คอลเซ็นเตอร์อัตโนมัติ · avatar บนเว็บ</td></tr>
 </table>
 <p>งานจริงมีทั้ง customer support, การเงิน, สุขภาพ, IT help desk, security operations และ supply chain</p>
+
+<p class="bridge">ถ้าจะใช้ agent ต้องรู้ว่ามันประกอบจากอะไรบ้าง</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. ส่วนประกอบของ agentic system</h2>
 
-<div class="arc"><b>ปัญหา</b><span>LLM ตัวเดียวไม่มีข้อมูลร้าน ไม่จำบทสนทนา และรันโค้ดเองไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>ห้าส่วนทำงานร่วมกัน โดย orchestration เป็นคนคุม</span></div>
+<p>LLM ตัวเดียวไม่มีข้อมูลร้าน ไม่จำบทสนทนา และรันโค้ดเองไม่ได้ ตอนนี้เติมห้าส่วนให้ผู้ช่วย</p>
 
 <section class="card">
-<h3 id="s2-parts"><small>2.1</small>ห้าส่วน และ running example</h3>
+<h3 id="s2-parts"><small>ขั้นที่ 3</small>ห้าส่วน และ running example</h3>
+
+<p class="problem">LLM ตัวเดียวทำงานร้านไม่ได้ ขาดข้อมูล ความจำ และมือ</p>
 
 <p class="lead">โมเดลแค่สร้าง tool call orchestration เป็นคนรันฟังก์ชันจริง</p>
 
@@ -232,10 +234,14 @@
 <figcaption>Lecture 15 หน้า 12 — Foundation Models in Agentic Systems</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้ห้าส่วนแล้ว ต่อไปดูทีละส่วน เริ่มจากมือของผู้ช่วยคือ tool</p>
 </section>
 
 <section class="card">
-<h3 id="s2-tools"><small>2.2</small>Tools</h3>
+<h3 id="s2-tools"><small>ขั้นที่ 4</small>Tools</h3>
+
+<p class="problem">LLM ไม่เห็นข้อมูลจริงและคำนวณไม่แม่น</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>local tool</dfn>ทำงานในแอปเอง</span><span><dfn>API-based tool</dfn>คุยกับบริการภายนอกผ่าน API</span></div>
 
@@ -270,10 +276,14 @@
 <figcaption>Lecture 15 หน้า 14 — Understanding Tools in AI Agents</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีมือแล้ว แต่ผู้ช่วยยังลืมว่าลูกค้าพูดอะไรไปเมื่อกี้</p>
 </section>
 
 <section class="card">
-<h3 id="s2-mem"><small>2.3</small>Memory, knowledge base และ state</h3>
+<h3 id="s2-mem"><small>ขั้นที่ 5</small>Memory, knowledge base และ state</h3>
+
+<p class="problem">โมเดลไม่จำบทสนทนาเอง และไม่รู้นโยบายของร้าน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>memory</dfn>ข้อมูลจาก interaction ที่ผ่านมา</span><span><dfn>state</dfn>ข้อมูลของ workflow ที่กำลังทำ</span></div>
 
@@ -316,10 +326,14 @@
 <figcaption>Lecture 15 หน้า 16 — Knowledge Base vs. Memory vs. State</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีทั้งมือและความจำแล้ว ต้องมีคนคุมว่าจะใช้อะไรเมื่อไร</p>
 </section>
 
 <section class="card">
-<h3 id="s2-orch"><small>2.4</small>Orchestration และ single หรือ multi-agent</h3>
+<h3 id="s2-orch"><small>ขั้นที่ 6</small>Orchestration และ single หรือ multi-agent</h3>
+
+<p class="problem">ห้าส่วนต้องทำงานร่วมกัน ใครเป็นคนคุมจังหวะ</p>
 
 <p class="lead">tool กำหนดว่า agent ทำอะไรได้ orchestration กำหนดว่าใช้เมื่อไรและอย่างไร</p>
 
@@ -354,15 +368,19 @@
 <figcaption>Lecture 15 หน้า 17 — Orchestration in Agentic Systems</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ประกอบระบบได้แล้ว ต่อไปคือเขียนจริงด้วยเครื่องมืออะไร</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. Framework, tool calling และการเลือก tool</h2>
 
-<div class="arc"><b>ปัญหา</b><span>โมเดลต้องรู้ว่ามี tool อะไร และต้องสร้าง argument ให้ถูก</span><b>ทางแก้ในตอนนี้</b><span>bind_tools ส่งนิยาม tool ให้โมเดล แล้วตรวจ argument ก่อนรัน</span></div>
+<p>ผู้ช่วยมีมือแล้ว แต่ต้องรู้ว่ามี tool อะไร และส่ง argument ให้ถูก</p>
 
 <section class="card">
-<h3 id="s3-fw"><small>3.1</small>Framework และ LangChain</h3>
+<h3 id="s3-fw"><small>ขั้นที่ 7</small>Framework และ LangChain</h3>
+
+<p class="problem">จะเขียน agent ด้วยอะไร ต้องใช้ framework ไหม</p>
 
 <p class="lead">framework ไม่จำเป็น agent ง่ายๆ เขียนด้วย model API กับ Python ธรรมดาได้</p>
 
@@ -395,10 +413,14 @@
 <figcaption>Lecture 15 หน้า 20 — LangChain Fundamentals</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีเครื่องมือแล้ว แต่โมเดลยังไม่รู้ว่ามี tool อะไรให้ใช้</p>
 </section>
 
 <section class="card">
-<h3 id="s3-call"><small>3.2</small>Tool calling และ bind_tools</h3>
+<h3 id="s3-call"><small>ขั้นที่ 8</small>Tool calling และ bind_tools</h3>
+
+<p class="problem">โมเดลไม่รู้จัก tool ขอใช้ tool ไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>tool call</dfn>คำขอแบบมีโครงสร้างว่าจะเรียก tool ไหนด้วย argument อะไร</span><span><dfn>bind_tools</dfn>ส่งนิยาม tool ให้โมเดลรู้จัก</span></div>
 
@@ -434,10 +456,14 @@
 <figcaption>Lecture 15 หน้า 22 — Does Binding Tools Guarantee Tool Usage?</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">โมเดลขอใช้ tool ได้แล้ว แต่ถ้า tool เยอะ โมเดลอาจเลือกผิด หรือส่ง argument ผิด</p>
 </section>
 
 <section class="card">
-<h3 id="s3-select"><small>3.3</small>เลือก tool และสร้าง argument</h3>
+<h3 id="s3-select"><small>ขั้นที่ 9</small>เลือก tool และสร้าง argument</h3>
+
+<p class="problem">tool ยิ่งมากยิ่งเลือกยาก และ argument อาจผิด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>semantic selection</dfn>ค้น tool ที่เกี่ยวด้วย embedding</span><span><dfn>hierarchical selection</dfn>เลือกกลุ่มก่อน แล้วเลือก tool ในกลุ่ม</span></div>
 
@@ -468,6 +494,8 @@
 <tr><td>เหมาะกับ</td><td>tool น้อยหรือแยกกันชัด</td><td>tool เยอะ ค้นได้</td><td>tool เยอะ แบ่งกลุ่มตามธรรมชาติ</td></tr>
 </table>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ตรวจ argument ก่อนรัน</b><code>def validate_customer_id(user_id: str) -&gt; bool:</code></div>
+
 <p class="trap">ทั้งสามวิธี LLM เป็นคนเลือก tool สุดท้ายเหมือนกัน ต่างแค่การตัดตัวเลือกก่อนส่ง · hierarchical ใช้ LLM สองครั้ง</p>
 
 <figure class="thumb">
@@ -487,6 +515,11 @@
 
 <p>ก่อนรัน tool orchestration ควรตรวจ argument ฟังก์ชันนี้รับเฉพาะ string ที่ขึ้นต้นด้วย U ตามด้วยตัวเลข 4 หลักพอดี</p>
 
+<details class="check"><summary>validate_customer_id("U12345") และ validate_customer_id(1234) ได้อะไร</summary>
+<p>"U12345" มีเลข 5 หลัก fullmatch ไม่ตรง ได้ False · 1234 ไม่ใช่ str ได้ False ตั้งแต่ isinstance</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>import re
 
 def validate_customer_id(user_id: str) -> bool:
@@ -500,9 +533,6 @@ def validate_customer_id(user_id: str) -> bool:
 
 print(validate_customer_id("U1234")) # True
 print(validate_customer_id("1234")) # False</code></pre>
-
-<details class="check"><summary>validate_customer_id("U12345") และ validate_customer_id(1234) ได้อะไร</summary>
-<p>"U12345" มีเลข 5 หลัก fullmatch ไม่ตรง ได้ False · 1234 ไม่ใช่ str ได้ False ตั้งแต่ isinstance</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 24, 25)</summary><div class="gallery">
@@ -515,15 +545,19 @@ print(validate_customer_id("1234")) # False</code></pre>
 <figcaption>Lecture 15 หน้า 25 — Comparing the Three Tool Selection Strategies</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">เลือกและตรวจได้แล้ว ต่อไปคือจัดการรัน tool ตามแบบของคำขอ</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Tool topology: single tool และ parallel</h2>
 
-<div class="arc"><b>ปัญหา</b><span>บางคำขอต้องใช้ tool เดียว บางคำขอต้องใช้หลายตัว</span><b>ทางแก้ในตอนนี้</b><span>tool เดียวรันตรงๆ หลาย tool ที่ไม่พึ่งกันรันพร้อมกัน</span></div>
+<p>บางคำขอใช้ tool เดียว บางคำขอใช้หลายตัว ตอนนี้ดูสองแบบแรกของการจัด tool</p>
 
 <section class="card">
-<h3 id="s4-topo"><small>4.1</small>สี่แบบของ tool topology</h3>
+<h3 id="s4-topo"><small>ขั้นที่ 10</small>สี่แบบของ tool topology</h3>
+
+<p class="problem">คำขอแต่ละแบบต้องรัน tool ต่างกัน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>tool topology</dfn>วิธีจัด เชื่อม และรัน tool ใน agent</span></div>
 
@@ -540,10 +574,14 @@ print(validate_customer_id("1234")) # False</code></pre>
 <figcaption>Lecture 15 หน้า 27 — Tool Topologies</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้สี่แบบแล้ว เริ่มจากแบบง่ายที่สุด คือ tool เดียว</p>
 </section>
 
 <section class="card">
-<h3 id="s4-single"><small>4.2</small>Single tool execution</h3>
+<h3 id="s4-single"><small>ขั้นที่ 11</small>Single tool execution</h3>
+
+<p class="problem">คำขอนี้ใช้ tool เดียว ใครเลือก ใครรัน ใครตอบ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>@tool</dfn>decorator แปลงฟังก์ชัน Python เป็น LangChain tool</span><span><dfn>ToolMessage</dfn>message ที่เก็บผลของ tool</span></div>
 
@@ -566,6 +604,41 @@ print(validate_customer_id("1234")) # False</code></pre>
 </figure>
 <p>สาม tool คืนข้อมูลจำลองที่ใช้ต่อทั้งบท invoice balance 50 USD · refund Pending · order Shipped ส่วน tool_map จับคู่ชื่อกับ tool ไว้ใช้ตอนรัน</p>
 
+<p>notebook แสดง schema ที่ LangChain สร้างจาก signature และ docstring มี type function · name get_invoice · description จาก docstring · parameters มี user_id ชนิด string และ required คือ user_id นี่คือสิ่งที่โมเดลเห็น ไม่ใช่ตัวโค้ด</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl15-p31.png" alt="Lecture 15 หน้า 31: Single Tool Execution: Step 2 — Bind and Select a Tool" loading="lazy">
+<figcaption>Lecture 15 หน้า 31 — Single Tool Execution: Step 2 — Bind and Select a Tool</figcaption>
+</figure>
+<p>ผลที่พิมพ์คือ list ที่มี tool call เดียว args <code>{'user_id': 'U1234'}</code> · id ที่สร้างตอนรัน · name get_invoice · type tool_call LLM เลือก tool และสร้าง argument แต่ไม่ได้รันฟังก์ชันเอง</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl15-p32.png" alt="Lecture 15 หน้า 32: Single Tool Execution: Step 3 — Execute the Tool and Generate a Response" loading="lazy">
+<figcaption>Lecture 15 หน้า 32 — Single Tool Execution: Step 3 — Execute the Tool and Generate a Response</figcaption>
+</figure>
+<p>Python หยิบ tool จาก tool_map ตามชื่อแล้ว invoke ด้วย tool call ทั้งก้อน ได้ ToolMessage ที่มี content เป็น user_id U1234, balance 50, currency USD จากนั้นส่งคำถาม AIMessage และ ToolMessage ให้ llm ตัวที่ไม่ bind tool ได้ "Your outstanding invoice balance is $50 USD."</p>
+
+<div class="numbox">
+<table class="compact">
+<tr><th>ใครทำอะไร</th><th></th></tr>
+<tr><td>เลือก tool และสร้าง parameter</td><td>LLM ครั้งที่ 1</td></tr>
+<tr><td>รัน tool</td><td>Python</td></tr>
+<tr><td>ดึงข้อมูล</td><td>tool</td></tr>
+<tr><td>สร้างคำตอบสุดท้าย</td><td>LLM ครั้งที่ 2</td></tr>
+</table>
+</div>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ นิยาม tool แล้วหยิบ tool call แรกมารัน</b><code>@tool
+def get_invoice(user_id: str) -&gt; dict:
+tool_call = ai_msg.tool_calls[0]</code></div>
+
+<p class="trap">notebook เพิ่ม SystemMessage และตรวจ tool call ก่อนรัน ไม่มีหรือ invalid ให้ error · ต้องมี tool call เดียว · ชื่อต้องอยู่ใน tool_map · ถ้า SystemMessage บอกว่าข้อมูลจำลอง คำตอบจะต่อท้าย "Please note that these records are simulated."</p>
+
+<details class="check"><summary>ถ้าเปลี่ยน query เป็น "Has my refund been processed? My customer ID is U1234." tool call และคำตอบควรเป็นอะไร</summary>
+<p>name get_refund args {"user_id": "U1234"} · ToolMessage status Pending · คำตอบบอกว่า refund ยัง Pending</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from langchain_core.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -586,14 +659,6 @@ def get_order(user_id: str) -> dict:
 
 tools = [get_invoice, get_refund, get_order]
 tool_map = {t.name: t for t in tools}</code></pre>
-
-<p>notebook แสดง schema ที่ LangChain สร้างจาก signature และ docstring มี type function · name get_invoice · description จาก docstring · parameters มี user_id ชนิด string และ required คือ user_id นี่คือสิ่งที่โมเดลเห็น ไม่ใช่ตัวโค้ด</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl15-p31.png" alt="Lecture 15 หน้า 31: Single Tool Execution: Step 2 — Bind and Select a Tool" loading="lazy">
-<figcaption>Lecture 15 หน้า 31 — Single Tool Execution: Step 2 — Bind and Select a Tool</figcaption>
-</figure>
-<p>ผลที่พิมพ์คือ list ที่มี tool call เดียว args <code>{'user_id': 'U1234'}</code> · id ที่สร้างตอนรัน · name get_invoice · type tool_call LLM เลือก tool และสร้าง argument แต่ไม่ได้รันฟังก์ชันเอง</p>
 
 <pre><code>from langchain_openai import ChatOpenAI
 
@@ -626,12 +691,6 @@ print(ai_msg.tool_calls)</code></pre>
 <tr><td><code>ai_msg.tool_calls</code></td><td>AIMessage มี tool call ฟังก์ชันยังไม่ถูกรัน</td></tr>
 </table>
 
-<figure class="thumb">
-<img src="../assets/slides/dl15-p32.png" alt="Lecture 15 หน้า 32: Single Tool Execution: Step 3 — Execute the Tool and Generate a Response" loading="lazy">
-<figcaption>Lecture 15 หน้า 32 — Single Tool Execution: Step 3 — Execute the Tool and Generate a Response</figcaption>
-</figure>
-<p>Python หยิบ tool จาก tool_map ตามชื่อแล้ว invoke ด้วย tool call ทั้งก้อน ได้ ToolMessage ที่มี content เป็น user_id U1234, balance 50, currency USD จากนั้นส่งคำถาม AIMessage และ ToolMessage ให้ llm ตัวที่ไม่ bind tool ได้ "Your outstanding invoice balance is $50 USD."</p>
-
 <pre><code>tool_map = {t.name: t for t in tools}
 
 # Retrieve the selected tool call
@@ -662,21 +721,6 @@ print(response.content)</code></pre>
 <tr><td><code>messages = [HumanMessage, ai_msg, tool_msg]</code></td><td>LLM ครั้งที่สองไม่จำครั้งแรก ต้องส่งประวัติเอง</td></tr>
 <tr><td><code>llm.invoke(messages)</code></td><td>ใช้ llm ปกติที่ไม่ bind tool สรุปคำตอบ</td></tr>
 </table>
-
-<div class="numbox">
-<table class="compact">
-<tr><th>ใครทำอะไร</th><th></th></tr>
-<tr><td>เลือก tool และสร้าง parameter</td><td>LLM ครั้งที่ 1</td></tr>
-<tr><td>รัน tool</td><td>Python</td></tr>
-<tr><td>ดึงข้อมูล</td><td>tool</td></tr>
-<tr><td>สร้างคำตอบสุดท้าย</td><td>LLM ครั้งที่ 2</td></tr>
-</table>
-</div>
-
-<p class="trap">notebook เพิ่ม SystemMessage และตรวจ tool call ก่อนรัน ไม่มีหรือ invalid ให้ error · ต้องมี tool call เดียว · ชื่อต้องอยู่ใน tool_map · ถ้า SystemMessage บอกว่าข้อมูลจำลอง คำตอบจะต่อท้าย "Please note that these records are simulated."</p>
-
-<details class="check"><summary>ถ้าเปลี่ยน query เป็น "Has my refund been processed? My customer ID is U1234." tool call และคำตอบควรเป็นอะไร</summary>
-<p>name get_refund args {"user_id": "U1234"} · ToolMessage status Pending · คำตอบบอกว่า refund ยัง Pending</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 28, 29)</summary><div class="gallery">
@@ -689,10 +733,14 @@ print(response.content)</code></pre>
 <figcaption>Lecture 15 หน้า 29 — Single Tool Execution: Customer Support Example</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">tool เดียวทำได้แล้ว แต่บางคำขอถามหลายเรื่องพร้อมกัน รันทีละตัวช้า</p>
 </section>
 
 <section class="card">
-<h3 id="s4-par"><small>4.3</small>Parallel tool execution</h3>
+<h3 id="s4-par"><small>ขั้นที่ 12</small>Parallel tool execution</h3>
+
+<p class="problem">คำขอถามหลายเรื่อง รัน tool ทีละตัวช้า</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>parallel_tool_calls</dfn>ให้โมเดลคืนหลาย tool call ในคำตอบเดียว</span><span><dfn>ThreadPoolExecutor</dfn>รันหลายงานพร้อมกันด้วย thread</span></div>
 
@@ -710,21 +758,8 @@ print(response.content)</code></pre>
 </figure>
 <p>เปลี่ยนแค่ <code>parallel_tool_calls=True</code> โมเดลคืน tool call สามตัวใน response เดียว คือ get_invoice, get_refund, get_order ทุกตัวมี args user_id U1234</p>
 
-<pre><code>tools = [get_invoice, get_refund, get_order]
-
-llm_with_tools = llm.bind_tools(
-    tools,
-    parallel_tool_calls=True
-)
-
-query = (
-    "Check my invoice balance, refund status, "
-    "and order status. My customer ID is U1234."
-)
-
-ai_msg = llm_with_tools.invoke(query)
-
-print(ai_msg.tool_calls)</code></pre>
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ให้โมเดลคืนหลาย tool call แล้วรันด้วย thread</b><code>    parallel_tool_calls=True
+from concurrent.futures import ThreadPoolExecutor</code></div>
 
 <p class="trap">parallel_tool_calls=True ให้โมเดลสร้างหลาย tool call ในคำตอบเดียว แต่ไม่ได้รัน tool พร้อมกันเอง การรันพร้อมกันต้องเขียนเอง</p>
 
@@ -733,42 +768,6 @@ print(ai_msg.tool_calls)</code></pre>
 <figcaption>Lecture 15 หน้า 36 — Parallel Tool Execution: Step 2 — Execute Tools Concurrently</figcaption>
 </figure>
 <p>ThreadPoolExecutor กระจาย tool call ให้ thread รันพร้อมกัน ผลที่พิมพ์คือ get_invoice balance 50 USD · get_refund Pending · get_order Shipped thread เหมาะกับ tool ที่รอ I/O เช่น query ฐานข้อมูลหรือเรียก API</p>
-
-<pre><code>from concurrent.futures import ThreadPoolExecutor
-
-tool_map = {t.name: t for t in tools}
-
-
-def execute_tool(tool_call):
-    selected_tool = tool_map[tool_call["name"]]
-    return selected_tool.invoke(tool_call)
-
-
-with ThreadPoolExecutor(max_workers=3) as executor:
-
-    tool_messages = list(
-        executor.map(execute_tool, ai_msg.tool_calls)
-    )
-
-for msg in tool_messages:
-    print(msg.name, msg.content)
-
-messages = [
-    HumanMessage(content=query),
-    ai_msg,
-    *tool_messages
-]
-
-response = llm.invoke(messages)
-
-print(response.content)</code></pre>
-
-<table class="codeexp compact">
-<tr><td><code>ThreadPoolExecutor</code></td><td>จัดการการรันพร้อมกัน</td></tr>
-<tr><td><code>max_workers=3</code></td><td>จำนวน thread สูงสุด</td></tr>
-<tr><td><code>executor.map(execute_tool, ai_msg.tool_calls)</code></td><td>กระจาย tool call ให้ worker</td></tr>
-<tr><td><code>*tool_messages</code></td><td>แตก list ToolMessage ทั้งสามเข้าไปใน messages</td></tr>
-</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl15-p37.png" alt="Lecture 15 หน้า 37: Parallel Tool Execution: Step 3 — Integrate Results" loading="lazy">
@@ -812,6 +811,60 @@ print(response.content)</code></pre>
 <p>sequential 9s · parallel 5s · ลด 4/9 ≈ 44.4%</p>
 </details>
 
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>tools = [get_invoice, get_refund, get_order]
+
+llm_with_tools = llm.bind_tools(
+    tools,
+    parallel_tool_calls=True
+)
+
+query = (
+    "Check my invoice balance, refund status, "
+    "and order status. My customer ID is U1234."
+)
+
+ai_msg = llm_with_tools.invoke(query)
+
+print(ai_msg.tool_calls)</code></pre>
+
+<pre><code>from concurrent.futures import ThreadPoolExecutor
+
+tool_map = {t.name: t for t in tools}
+
+
+def execute_tool(tool_call):
+    selected_tool = tool_map[tool_call["name"]]
+    return selected_tool.invoke(tool_call)
+
+
+with ThreadPoolExecutor(max_workers=3) as executor:
+
+    tool_messages = list(
+        executor.map(execute_tool, ai_msg.tool_calls)
+    )
+
+for msg in tool_messages:
+    print(msg.name, msg.content)
+
+messages = [
+    HumanMessage(content=query),
+    ai_msg,
+    *tool_messages
+]
+
+response = llm.invoke(messages)
+
+print(response.content)</code></pre>
+
+<table class="codeexp compact">
+<tr><td><code>ThreadPoolExecutor</code></td><td>จัดการการรันพร้อมกัน</td></tr>
+<tr><td><code>max_workers=3</code></td><td>จำนวน thread สูงสุด</td></tr>
+<tr><td><code>executor.map(execute_tool, ai_msg.tool_calls)</code></td><td>กระจาย tool call ให้ worker</td></tr>
+<tr><td><code>*tool_messages</code></td><td>แตก list ToolMessage ทั้งสามเข้าไปใน messages</td></tr>
+</table>
+</details>
+
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 33, 34)</summary><div class="gallery">
 <figure>
 <img src="../assets/slides/dl15-p33.png" alt="Lecture 15 หน้า 33: Parallel Tool Execution" loading="lazy">
@@ -822,15 +875,19 @@ print(response.content)</code></pre>
 <figcaption>Lecture 15 หน้า 34 — Parallel Tool Execution: Customer Support Example</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">tool ที่ไม่พึ่งกันรันพร้อมกันได้แล้ว แต่บางขั้นต้องรอผลขั้นก่อน</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Chains และ LCEL</h2>
 
-<div class="arc"><b>ปัญหา</b><span>บางขั้นต้องรอผลขั้นก่อน รันพร้อมกันไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>ต่อขั้นเป็น chain ด้วย pipe ของ LCEL</span></div>
+<p>บางขั้นต้องรอผลขั้นก่อน รันพร้อมกันไม่ได้ ตอนนี้ต่อขั้นเป็น chain</p>
 
 <section class="card">
-<h3 id="s5-idea"><small>5.1</small>เมื่อ operation ต้องรอกัน</h3>
+<h3 id="s5-idea"><small>ขั้นที่ 13</small>เมื่อ operation ต้องรอกัน</h3>
+
+<p class="problem">บางขั้นต้องใช้ผลของขั้นก่อน รันพร้อมกันไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>chain</dfn>ลำดับ operation ที่ output ขั้นหนึ่งเป็น input ขั้นถัดไป</span><span><dfn>LCEL</dfn>LangChain Expression Language</span><span><dfn>Runnable</dfn>component ที่ประกอบและรันแบบเดียวกันได้</span></div>
 
@@ -865,12 +922,9 @@ print(response.content)</code></pre>
 <figcaption>Lecture 15 หน้า 41 — Chains: LangChain Expression Language (LCEL)</figcaption>
 </figure>
 </div></details>
-</section>
 
-<section class="card">
-<h3 id="s5-code"><small>5.2</small>โค้ด refund eligibility</h3>
-
-<p class="lead">ทุกขั้นรับ dict แล้วคืน dict ที่เพิ่ม field ใหม่ LLM มาท้ายสุดแค่อธิบายผล</p>
+<details class="code" id="s5-code"><summary>ลองกับข้อมูลจริง: โค้ด refund eligibility ทีละขั้น</summary>
+<p>ทุกขั้นรับ dict แล้วคืน dict ที่เพิ่ม field ใหม่ LLM มาท้ายสุดแค่อธิบายผล</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl15-p42.png" alt="Lecture 15 หน้า 42: Chains: Step 1 — Define Dependent Operations" loading="lazy">
@@ -1000,6 +1054,8 @@ customer_support_chain = (
 
 <p>best practice กำหนด input และ output ระหว่าง component ให้ชัด · ตรวจผลกลางทางก่อนไปต่อ · จัดการ error · จำกัดจำนวนขั้นของ chain ที่สร้างแบบ dynamic · อย่าทำ chain ยาวเกินจำเป็น ถ้าต้องแตกกิ่ง หลายเส้นทาง หรือวนแก้ ให้ใช้ graph</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ห่อฟังก์ชันเป็น Runnable ก่อนต่อด้วย pipe</b><code>order_step = RunnableLambda(get_latest_order)</code></div>
+
 <p class="trap">ถ้าไม่ใส่ **data ขั้นถัดไปจะหา field เดิมไม่เจอ เช่น check_refund_eligibility ไม่มี order_status · LCEL ไม่มี state กลางให้อัตโนมัติ</p>
 
 <details class="check"><summary>ถ้า days_since_delivery = 14 และ order_status = "Delivered" ได้ refund_eligible อะไร และถ้า order_status = "Shipped"</summary>
@@ -1012,15 +1068,20 @@ customer_support_chain = (
 <figcaption>Lecture 15 หน้า 46 — Chains: Benefits and Limitations</figcaption>
 </figure>
 </div></details>
+</details>
+
+<p class="bridge">chain ต่อขั้นเป็นเส้นตรงได้ แต่แตกทางหรือวนกลับไม่ได้</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. Graph, context engineering, agent pattern และการประเมิน</h2>
 
-<div class="arc"><b>ปัญหา</b><span>chain เส้นเดียวแตกกิ่งและวนไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>LangGraph ใช้ node, edge และ state ร่วม แล้วคัดเฉพาะ context ที่จำเป็นส่งให้ LLM</span></div>
+<p>chain เส้นเดียวแตกกิ่งและวนไม่ได้ ตอนนี้ใช้กราฟ แล้วดูว่าจะส่งข้อมูลอะไรให้ LLM จะออกแบบและวัดผลอย่างไร</p>
 
 <section class="card">
-<h3 id="s6-graph"><small>6.1</small>LangGraph</h3>
+<h3 id="s6-graph"><small>ขั้นที่ 14</small>LangGraph</h3>
+
+<p class="problem">คำขอต่างประเภทต้องไปคนละเส้นทาง chain เส้นเดียวทำไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>node</dfn>tool หรือ operation หนึ่งขั้น</span><span><dfn>conditional edge</dfn>เลือก node ถัดไปจาก state</span><span><dfn>StateGraph</dfn>กราฟของ LangGraph ที่มี state ร่วม</span></div>
 
@@ -1061,15 +1122,6 @@ customer_support_chain = (
 
 <p>state คือโครงสร้างข้อมูลร่วม ทุก node อ่าน state ปัจจุบันแล้วคืนการอัปเดตให้ node ถัดไปใช้ node ไม่ต้องเรียก node ถัดไปเอง</p>
 
-<pre><code>from typing import TypedDict
-
-class AgentState(TypedDict, total=False):
-    user_message: str
-    user_id: str
-    issue_type: str
-    step_result: str
-    response: str</code></pre>
-
 <figure class="thumb">
 <img src="../assets/slides/dl15-p50.png" alt="Lecture 15 หน้า 50: Step 1: Define Nodes — LLM-based node และ function-based node" loading="lazy">
 <figcaption>Lecture 15 หน้า 50 — Step 1: Define Nodes — LLM-based node และ function-based node</figcaption>
@@ -1080,6 +1132,49 @@ class AgentState(TypedDict, total=False):
 <tr><td>function-based</td><td>handle_invoice ทำ operation</td><td>field step_result</td></tr>
 </table>
 <p>node คืนเฉพาะ field ที่อัปเดต LangGraph รวมเข้า state เอง</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl15-p51.png" alt="Lecture 15 หน้า 51: Step 2: Build the Graph — register nodes และ conditional edges" loading="lazy">
+<figcaption>Lecture 15 หน้า 51 — Step 2: Build the Graph — register nodes และ conditional edges</figcaption>
+</figure>
+<p>สร้าง StateGraph จาก AgentState ลงทะเบียนทุก node ด้วย add_node ต่อ START เข้า categorize_issue แล้วใช้ route_issue เป็น router ที่อ่าน state คืนชื่อ node ถัดไป ต่อด้วย add_conditional_edges</p>
+<table>
+<tr><th>issue_type</th><th>ข้อความมีคำว่า</th><th>ไป node</th></tr>
+<tr><td rowspan="2">billing</td><td>refund</td><td>handle_refund</td></tr>
+<tr><td>อื่นๆ</td><td>handle_invoice</td></tr>
+<tr><td rowspan="2">technical</td><td>login</td><td>handle_login</td></tr>
+<tr><td>อื่นๆ</td><td>handle_performance</td></tr>
+</table>
+
+<figure class="thumb">
+<img src="../assets/slides/dl15-p52.png" alt="Lecture 15 หน้า 52: Step 2 (continue): รวมทุกเส้นทางที่ summarize_response" loading="lazy">
+<figcaption>Lecture 15 หน้า 52 — Step 2 (continue): รวมทุกเส้นทางที่ summarize_response</figcaption>
+</figure>
+
+<figure class="thumb">
+<img src="../assets/slides/dl15-p53.png" alt="Lecture 15 หน้า 53: Step 3: Execute the Graph" loading="lazy">
+<figcaption>Lecture 15 หน้า 53 — Step 3: Execute the Graph</figcaption>
+</figure>
+<p>compile แล้ว invoke ด้วย state เริ่มต้น state ไหลไป categorize_issue ได้ billing → handle_invoice → summarize_response → END ผลคือ "Thank you for reaching out. Your invoice information for U1234 shows a balance of $50."</p>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ สร้างกราฟแล้วเพิ่ม node</b><code>graph = StateGraph(AgentState)
+graph.add_node("categorize_issue", categorize_issue)</code></div>
+
+<p class="trap">issue_type ไม่มีตอน START มีหลัง categorize_issue · คำขอหนึ่งเดินผ่าน handler เดียว ไม่ใช่ parallel · node ที่ไม่ได้ add_node ใช้ใน edge ไม่ได้</p>
+
+<details class="check"><summary>user_message = "I would like a refund." เดินผ่าน node ไหนบ้าง</summary>
+<p>START → categorize_issue ได้ billing → route_issue เจอคำว่า refund → handle_refund → summarize_response → END</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>from typing import TypedDict
+
+class AgentState(TypedDict, total=False):
+    user_message: str
+    user_id: str
+    issue_type: str
+    step_result: str
+    response: str</code></pre>
 
 <pre><code>def categorize_issue(state: AgentState) -> dict:
     prompt = (
@@ -1097,19 +1192,6 @@ def handle_invoice(state: AgentState) -> dict:
     return {
         "step_result": f"Invoice details for {state['user_id']}"
     }</code></pre>
-
-<figure class="thumb">
-<img src="../assets/slides/dl15-p51.png" alt="Lecture 15 หน้า 51: Step 2: Build the Graph — register nodes และ conditional edges" loading="lazy">
-<figcaption>Lecture 15 หน้า 51 — Step 2: Build the Graph — register nodes และ conditional edges</figcaption>
-</figure>
-<p>สร้าง StateGraph จาก AgentState ลงทะเบียนทุก node ด้วย add_node ต่อ START เข้า categorize_issue แล้วใช้ route_issue เป็น router ที่อ่าน state คืนชื่อ node ถัดไป ต่อด้วย add_conditional_edges</p>
-<table>
-<tr><th>issue_type</th><th>ข้อความมีคำว่า</th><th>ไป node</th></tr>
-<tr><td rowspan="2">billing</td><td>refund</td><td>handle_refund</td></tr>
-<tr><td>อื่นๆ</td><td>handle_invoice</td></tr>
-<tr><td rowspan="2">technical</td><td>login</td><td>handle_login</td></tr>
-<tr><td>อื่นๆ</td><td>handle_performance</td></tr>
-</table>
 
 <pre><code>from langgraph.graph import StateGraph, START, END
 
@@ -1162,10 +1244,6 @@ graph.add_conditional_edges(
 <tr><td><code>add_conditional_edges(src, router, path_map)</code></td><td>path map แปลงชื่อที่ router คืนเป็น node ที่ลงทะเบียน</td></tr>
 </table>
 
-<figure class="thumb">
-<img src="../assets/slides/dl15-p52.png" alt="Lecture 15 หน้า 52: Step 2 (continue): รวมทุกเส้นทางที่ summarize_response" loading="lazy">
-<figcaption>Lecture 15 หน้า 52 — Step 2 (continue): รวมทุกเส้นทางที่ summarize_response</figcaption>
-</figure>
 <p>ทุก handler ต่อ edge ไป summarize_response แล้วไป END แผนภาพจาก notebook มี clarify_request เพิ่ม notebook ให้ LLM จัดเป็น billing, technical หรือ other ด้วย structured output และส่งคำขอที่ไม่ชัดไป clarify แทน raise ValueError แบบโค้ดบนสไลด์</p>
 
 <pre><code># Connect all handler nodes to the response generation node
@@ -1176,12 +1254,6 @@ graph.add_edge("handle_performance", "summarize_response")
 
 # Identify the ending point
 graph.add_edge("summarize_response", END)</code></pre>
-
-<figure class="thumb">
-<img src="../assets/slides/dl15-p53.png" alt="Lecture 15 หน้า 53: Step 3: Execute the Graph" loading="lazy">
-<figcaption>Lecture 15 หน้า 53 — Step 3: Execute the Graph</figcaption>
-</figure>
-<p>compile แล้ว invoke ด้วย state เริ่มต้น state ไหลไป categorize_issue ได้ billing → handle_invoice → summarize_response → END ผลคือ "Thank you for reaching out. Your invoice information for U1234 shows a balance of $50."</p>
 
 <pre><code>initial_state = {
     "user_message": "I need help with my invoice.",
@@ -1198,11 +1270,6 @@ print("Final state:", result)</code></pre>
 <tr><td><code>app.invoke(initial_state, ...)</code></td><td>รันแล้วคืน state สุดท้ายทั้งก้อน</td></tr>
 <tr><td><code>recursion_limit: 10</code></td><td>จำกัดจำนวนขั้น กันวนไม่จบ</td></tr>
 </table>
-
-<p class="trap">issue_type ไม่มีตอน START มีหลัง categorize_issue · คำขอหนึ่งเดินผ่าน handler เดียว ไม่ใช่ parallel · node ที่ไม่ได้ add_node ใช้ใน edge ไม่ได้</p>
-
-<details class="check"><summary>user_message = "I would like a refund." เดินผ่าน node ไหนบ้าง</summary>
-<p>START → categorize_issue ได้ billing → route_issue เจอคำว่า refund → handle_refund → summarize_response → END</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 47, 48, 49)</summary><div class="gallery">
@@ -1219,10 +1286,14 @@ print("Final state:", result)</code></pre>
 <figcaption>Lecture 15 หน้า 49 — Defining the Graph State</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีครบสี่แบบแล้ว ต้องรู้ว่าจะเลือกแบบไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s6-cmp"><small>6.2</small>เทียบสี่ topology</h3>
+<h3 id="s6-cmp"><small>ขั้นที่ 15</small>เทียบสี่ topology</h3>
+
+<p class="problem">มีสี่แบบ เลือกแบบไหนดี</p>
 
 <p class="lead">topology ที่ซับซ้อนกว่าไม่ได้ดีกว่าเสมอ เลือกแบบง่ายที่สุดที่ตอบโจทย์</p>
 
@@ -1246,10 +1317,14 @@ print("Final state:", result)</code></pre>
 <figcaption>Lecture 15 หน้า 54 — Comparison of Tool Topologies</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">เลือกแบบได้แล้ว แต่ state เก็บข้อมูลเยอะมาก ส่งทั้งหมดให้ LLM ทุกขั้นไม่ดี</p>
 </section>
 
 <section class="card">
-<h3 id="s6-ctx"><small>6.3</small>Context engineering</h3>
+<h3 id="s6-ctx"><small>ขั้นที่ 16</small>Context engineering</h3>
+
+<p class="problem">state มีข้อมูลเยอะ ส่งทั้งหมดให้ LLM เปลือง token และอาจตอบผิด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>context engineering</dfn>เลือก จัด และประกอบข้อมูลที่ส่งให้ LLM แต่ละขั้น</span></div>
 
@@ -1285,10 +1360,14 @@ print("Final state:", result)</code></pre>
 <figcaption>Lecture 15 หน้า 55 — Context Engineering in Agent Workflows</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ส่งข้อมูลได้พอดีแล้ว เหลือเลือกวิธีคิดของ agent และวัดว่าทำงานดีไหม</p>
 </section>
 
 <section class="card">
-<h3 id="s6-patterns"><small>6.4</small>Agent pattern, การออกแบบ และการประเมิน</h3>
+<h3 id="s6-patterns"><small>ขั้นที่ 17</small>Agent pattern, การออกแบบ และการประเมิน</h3>
+
+<p class="problem">agent ควรคิดและวางแผนแบบไหน และรู้ได้อย่างไรว่าทำงานดี</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>ReAct</dfn>คิดแล้วลงมือทีละขั้น ดูผลแล้วคิดต่อ</span><span><dfn>Reflection</dfn>ประเมินผลตัวเองแล้วแก้</span></div>
 
