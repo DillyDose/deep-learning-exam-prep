@@ -22,23 +22,13 @@
 
 <p class="kicker">Lecture 12 — Part 4.3 Transfer Learning and Transformers for NLP</p>
 <h1>Transfer Learning และ Transformers สำหรับ NLP ด้วย Hugging Face</h1>
-<p class="readmeta">อ่านประมาณ 15 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · ตัวอักษรขีดเส้นประแตะแล้วเห็นความหมาย · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 15 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · ตัวอักษรขีดเส้นประแตะแล้วเห็นความหมาย · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทนี้ไม่สร้าง Transformer เอง แต่ยืมโมเดลที่เทรนเสร็จจาก Hugging Face มาใช้และปรับให้เข้ากับงานเรา</p>
 
+<p>บทนี้เล่าเรื่องร้านที่อยากได้ผู้ช่วยอ่านข้อความ จ้างคนมาฝึกตั้งแต่ศูนย์แพงเกินไป ร้านเลยยืมผู้ช่วยที่ฝึกเสร็จแล้วมาใช้ ส่องดูว่าผู้ช่วยคิดอย่างไร แล้วค่อยปรับให้เข้ากับงานของร้าน ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
+
 <p>แนวคิดเดียวกับ transfer learning ของ CNN ใน Lesson 8 แค่ body เปลี่ยนจาก CNN เป็น Transformer โค้ดบทนี้เป็น PyTorch เพราะ Transformers v5 ใช้ PyTorch เป็นหลัก</p>
-
-<div class="arc"><b>ตอน 1–2</b><span>Hugging Face มีอะไร และใช้โมเดลสำเร็จรูปด้วย pipeline()</span><b>ตอน 3–4</b><span>หกวิธียืมโมเดล ตั้งแต่ไม่เทรนเลยจนเทรนทั้งหมด รวม LoRA และ RAG</span><b>ตอน 5–6</b><span>workshop จำแนกอารมณ์ของ tweet ด้วย DistilBERT</span></div>
-
-<table class="map">
-<tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
-<tr><td>Hugging Face มีอะไร</td><td>Hub กับสาม library คือ Datasets, Tokenizers, Transformers</td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>pipeline() ทำอะไร</td><td>tokenize → model → postprocess ในคำสั่งเดียว</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>ใช้ pretrained model ได้กี่แบบ</td><td>หกแบบ ตั้งแต่ไม่เทรนเลยถึง fine-tune ทั้งหมด</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>LoRA ประหยัดได้อย่างไร</td><td>ล็อก W₀ แล้วเรียน BA ที่ rank ต่ำ เทรน 742,662 จาก 67 ล้าน</td><td><a href="#s4">ตอน 4</a></td></tr>
-<tr><td>tokenizer ทำอะไรกับข้อความ</td><td>ตัดเป็น subword เติม [CLS] [SEP] padding และ attention mask</td><td><a href="#s5">ตอน 5</a></td></tr>
-<tr><td>feature extraction กับ fine-tuning ต่างกันอย่างไร</td><td>แบบแรกล็อก body แล้วใช้ [CLS] แบบหลังเทรนทั้งโมเดล</td><td><a href="#s6">ตอน 6</a></td></tr>
-</table>
 
 <details class="more"><summary>ศัพท์ที่ใช้ทั้งบท</summary>
 <table class="sym">
@@ -52,10 +42,12 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. LLM และ Hugging Face</h2>
 
-<div class="arc"><b>ปัญหา</b><span>เทรน Transformer ใหญ่เองต้องใช้ข้อมูลและเครื่องมหาศาล</span><b>ทางแก้ในตอนนี้</b><span>ยืมโมเดลที่เทรนแล้วจาก Hub แล้วใช้สาม library ทำงานต่อ</span></div>
+<p>เทรน Transformer ใหญ่เองต้องใช้ข้อมูลและเครื่องมหาศาล ร้านเลยเริ่มจากยืมของที่มีคนเทรนไว้แล้ว</p>
 
 <section class="card">
-<h3 id="s1-hf"><small>1.1</small>Hub กับสาม library หลัก</h3>
+<h3 id="s1-hf"><small>ขั้นที่ 1</small>Hub กับสาม library หลัก</h3>
+
+<p class="problem">เทรน Transformer ใหญ่เองต้องใช้ข้อมูลและเครื่องมหาศาล</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>LLM</dfn>large language model โมเดลภาษาที่เทรนบนข้อความมหาศาล</span><span><dfn>Hub</dfn>ที่แบ่งปันโมเดล dataset และแอป</span><span><dfn>pretrained</dfn>เทรนเสร็จแล้ว พร้อมใช้</span></div>
 
@@ -106,15 +98,19 @@
 <figcaption>Lecture 12 หน้า 6 — Three Core Libraries</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ได้โมเดลมาแล้ว แต่การใช้โมเดลหนึ่งตัวต้องเตรียมข้อความ ส่งเข้าโมเดล แล้วแปลงผลกลับ หลายขั้นเกินไป</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. pipeline() และงานพื้นฐาน</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ใช้โมเดลหนึ่งตัวต้องเตรียมข้อความ ส่งเข้าโมเดล แล้วแปลงผล</span><b>ทางแก้ในตอนนี้</b><span>pipeline() ทำสามขั้นในคำสั่งเดียว เปลี่ยนงานแค่เปลี่ยนชื่องาน</span></div>
+<p>ได้โมเดลมาแล้ว ตอนนี้ลองใช้ทันทีโดยไม่เทรนอะไรเลย แล้วส่องดูว่าข้างในมองคำไหน</p>
 
 <section class="card">
-<h3 id="s2-pipe"><small>2.1</small>pipeline(): สามขั้นในคำสั่งเดียว</h3>
+<h3 id="s2-pipe"><small>ขั้นที่ 2</small>pipeline(): สามขั้นในคำสั่งเดียว</h3>
+
+<p class="problem">ใช้โมเดลหนึ่งตัวต้องทำหลายขั้น ตั้งแต่ตัดข้อความจนแปลงผล</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>preprocessing</dfn>ตัดข้อความแล้วแปลงเป็นตัวเลข</span><span><dfn>postprocessing</dfn>แปลง logit เป็นผลที่อ่านได้</span></div>
 
@@ -128,6 +124,19 @@
 </figure>
 <p>รีวิวในสไลด์ชมว่า classics of cinema history และเพลงไพเราะ แต่ติเรื่องเสียงและคำบรรยาย โมเดลตอบ NEGATIVE ด้วย score แค่ 0.70 คือ POSITIVE ราว 0.30 ความไม่แน่ใจสะท้อนรีวิวที่ปนสองทาง</p>
 
+<figure class="viz"><img src="../assets/viz/l12-pipeline.svg" alt="tokenizer model softmax"></figure>
+<p>รูปนี้แยกสามขั้นให้เห็น ข้อความกลายเป็น 7 ID รวม [CLS] กับ [SEP] โมเดลให้ logit สองค่า softmax แปลงเป็นความน่าจะเป็น ผลต่าง logit 9.05 ทำให้ POSITIVE ได้ 99.99%</p>
+
+<figure class="thumb">
+<img src="../assets/slides/dl12-p14.png" alt="Lecture 12 หน้า 14: Using Tokenizer and Model: Raw text → Input IDs → Logits → Predictions" loading="lazy">
+<figcaption>Lecture 12 หน้า 14 — Using Tokenizer and Model: Raw text → Input IDs → Logits → Predictions</figcaption>
+</figure>
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ สร้าง pipeline แล้วส่งข้อความเข้าไปเลย</b><code>from transformers import pipeline
+classifier_pipeline = pipeline("text-classification")</code></div>
+
+<p class="trap">สไลด์หน้า 14 พิมพ์ POSITIVE 99.89% NEGATIVE "0.,11%" ไม่ตรงกับ logit [−4.3630, 4.6859] ที่แสดง ค่าจาก softmax คือ 99.99% ถ้าข้อสอบให้ logit มา ให้คำนวณเอง</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from transformers import pipeline
 # instantiate a pipeline and providing the name of the task we are interested in
 classifier_pipeline = pipeline("text-classification")
@@ -141,15 +150,7 @@ hard for me to tell whether this was to reflect an older manner of speaking, or 
 <tr><td><code>pipeline("text-classification")</code></td><td>ระบุแค่ชื่องาน ไม่ระบุโมเดล ได้โมเดล sentiment ตั้งต้นสองคลาส</td></tr>
 <tr><td><code>[{'label': 'NEGATIVE', 'score': 0.7022…}]</code></td><td>คืน list ของ dict label ที่สูงสุดกับความน่าจะเป็น</td></tr>
 </table>
-
-<figure class="viz"><img src="../assets/viz/l12-pipeline.svg" alt="tokenizer model softmax"></figure>
-<p>รูปนี้แยกสามขั้นให้เห็น ข้อความกลายเป็น 7 ID รวม [CLS] กับ [SEP] โมเดลให้ logit สองค่า softmax แปลงเป็นความน่าจะเป็น ผลต่าง logit 9.05 ทำให้ POSITIVE ได้ 99.99%</p>
-
-<figure class="thumb">
-<img src="../assets/slides/dl12-p14.png" alt="Lecture 12 หน้า 14: Using Tokenizer and Model: Raw text → Input IDs → Logits → Predictions" loading="lazy">
-<figcaption>Lecture 12 หน้า 14 — Using Tokenizer and Model: Raw text → Input IDs → Logits → Predictions</figcaption>
-</figure>
-<p class="trap">สไลด์หน้า 14 พิมพ์ POSITIVE 99.89% NEGATIVE "0.,11%" ไม่ตรงกับ logit [−4.3630, 4.6859] ที่แสดง ค่าจาก softmax คือ 99.99% ถ้าข้อสอบให้ logit มา ให้คำนวณเอง</p>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 7)</summary><div class="gallery">
 <figure>
@@ -157,10 +158,14 @@ hard for me to tell whether this was to reflect an older manner of speaking, or 
 <figcaption>Lecture 12 หน้า 7 — Using Transformer: pipeline()</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">จำแนกข้อความได้แล้ว แต่ร้านมีงานอื่นด้วย เช่นหาชื่อเฉพาะ ตอบคำถาม สรุปความ</p>
 </section>
 
 <section class="card">
-<h3 id="s2-tasks"><small>2.2</small>งานอื่นด้วย pipeline เดียวกัน</h3>
+<h3 id="s2-tasks"><small>ขั้นที่ 3</small>งานอื่นด้วย pipeline เดียวกัน</h3>
+
+<p class="problem">อยากทำงานอื่นนอกจากจำแนกข้อความ ต้องหาโมเดลใหม่เองทุกงานไหม</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>NER</dfn>named entity recognition หาชื่อเฉพาะในข้อความ</span><span><dfn>extractive QA</dfn>ตอบด้วยการคัดช่วงข้อความจาก context</span></div>
 
@@ -171,11 +176,6 @@ hard for me to tell whether this was to reflect an older manner of speaking, or 
 <figcaption>Lecture 12 หน้า 9 — Name Entity Recognition: ORG และ MISC</figcaption>
 </figure>
 <p>NER ในสไลด์ได้ Apple เป็น ORG score 0.996 ตำแหน่ง 49 ถึง 54 Russian เป็น MISC 0.998 และ Old Church เป็น MISC 0.864 ต่ำสุดเพราะชื่อเต็มคือ Old Church Slavonic aggregation_strategy="simple" รวม token ย่อยที่ติดกันเป็นแถวเดียว</p>
-
-<pre><code>classifier_pipeline = pipeline("ner", aggregation_strategy="simple")
-result = classifier_pipeline("I would like to know whether the actors from the Apple company \
-were using archaic Russian or even Old Church")
-print(pd.DataFrame(result))</code></pre>
 
 <table>
 <tr><th>งาน</th><th>ผลบนสไลด์</th><th>ชนิด Transformer</th></tr>
@@ -209,11 +209,24 @@ print(pd.DataFrame(result))</code></pre>
 </figure>
 <p>ชื่องานในโค้ดเขียน translation_en_to_th กลับทิศกับโมเดล th-en แต่เมื่อระบุ model= ทิศมาจากโมเดลที่เลือก ผลเลยเป็นอังกฤษ เชอร์คัสซอฟกลายเป็น Shercus Sof</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ เปลี่ยนแค่ชื่องาน</b><code>classifier_pipeline = pipeline("ner", aggregation_strategy="simple")</code></div>
+
 <p class="trap">QA แบบนี้คือ extractive คัดลอกช่วงจาก context ไม่ได้แต่งคำตอบใหม่ และชื่องานใน pipeline ไม่ได้กำหนดทิศการแปลถ้าระบุ model แล้ว</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>classifier_pipeline = pipeline("ner", aggregation_strategy="simple")
+result = classifier_pipeline("I would like to know whether the actors from the Apple company \
+were using archaic Russian or even Old Church")
+print(pd.DataFrame(result))</code></pre>
+</details>
+
+<p class="bridge">ใช้ได้หลายงานแล้ว แต่ยังไม่รู้ว่าข้างในโมเดลมองคำไหนตอนตัดสินใจ</p>
 </section>
 
 <section class="card">
-<h3 id="s2-viz"><small>2.3</small>ดู attention weight ของโมเดลจริง</h3>
+<h3 id="s2-viz"><small>ขั้นที่ 4</small>ดู attention weight ของโมเดลจริง</h3>
+
+<p class="problem">โมเดลเป็นกล่องดำ ไม่รู้ว่ามองคำไหน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>BertViz</dfn>เครื่องมือวาด attention weight ของ Transformer</span></div>
 
@@ -225,6 +238,13 @@ print(pd.DataFrame(result))</code></pre>
 </figure>
 <p>BertViz ใช้ประโยคเดียวกับตัวอย่าง self-attention ใน Lesson 11 ใน layer 0 head 8 คำว่า train ให้ weight สูงกับ station BERT base มี 12 × 12 = 144 head แต่ละ head โฟกัสต่างกัน</p>
 
+<figure class="thumb">
+<img src="../assets/slides/dl12-p16.png" alt="Lecture 12 หน้า 16: Cross-attention ของ T5: heatmap 5 × 5" loading="lazy">
+<figcaption>Lecture 12 หน้า 16 — Cross-attention ของ T5: heatmap 5 × 5</figcaption>
+</figure>
+<p>อีกตัวอย่างดู cross-attention ของ T5 ที่แปล The house is wonderful เป็น La maison est magnifique heatmap layer 0 head 0 แถวคือ token ฝรั่งเศส คอลัมน์คือ token อังกฤษ ช่องสว่างเป็นเส้นทแยง La↔The, maison↔house, est↔is, magnifique↔wonderful เพราะสองประโยคเรียงคำตรงกัน query มาจาก target ส่วน key กับ value มาจาก source</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from transformers import AutoTokenizer
 from bertviz.transformers_neuron_view import BertModel
 from bertviz.neuron_view import show
@@ -238,12 +258,6 @@ model = BertModel.from_pretrained(model_ckpt)
 # Text input and neuron visualization
 text = "The train left station on time."
 show(model, "bert", tokenizer, text, display_mode="light", layer=0, head=8)</code></pre>
-
-<figure class="thumb">
-<img src="../assets/slides/dl12-p16.png" alt="Lecture 12 หน้า 16: Cross-attention ของ T5: heatmap 5 × 5" loading="lazy">
-<figcaption>Lecture 12 หน้า 16 — Cross-attention ของ T5: heatmap 5 × 5</figcaption>
-</figure>
-<p>อีกตัวอย่างดู cross-attention ของ T5 ที่แปล The house is wonderful เป็น La maison est magnifique heatmap layer 0 head 0 แถวคือ token ฝรั่งเศส คอลัมน์คือ token อังกฤษ ช่องสว่างเป็นเส้นทแยง La↔The, maison↔house, est↔is, magnifique↔wonderful เพราะสองประโยคเรียงคำตรงกัน query มาจาก target ส่วน key กับ value มาจาก source</p>
 
 <pre><code># Load T5 using eager attention so attention weights can be returned
 model_ckpt = "t5-small"
@@ -279,15 +293,20 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <tr><td><code>labels=target_ids</code></td><td>T5 เลื่อน target เป็น decoder input เองแบบ teacher forcing</td></tr>
 <tr><td><code>outputs.cross_attentions[layer][0, head]</code></td><td>matrix (target length, source length) ของ layer และ head ที่เลือก</td></tr>
 </table>
+</details>
+
+<p class="bridge">ใช้และส่องได้แล้ว แต่โมเดลสำเร็จรูปเทรนมากับงานทั่วไป อาจไม่ตรงกับงานของร้าน</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. Transfer learning ใน NLP และหกวิธีใช้ pretrained model</h2>
 
-<div class="arc"><b>ปัญหา</b><span>โมเดลสำเร็จรูปอาจไม่ตรงกับงานเรา</span><b>ทางแก้ในตอนนี้</b><span>เลือกหนึ่งในหกวิธี ตามว่ามีข้อมูลและเครื่องแค่ไหน</span></div>
+<p>โมเดลสำเร็จรูปอาจไม่ตรงกับงานของร้าน ตอนนี้ดูว่ามีกี่ทางให้ปรับ</p>
 
 <section class="card">
-<h3 id="s3-ways"><small>3.1</small>หกวิธีใช้ pretrained model</h3>
+<h3 id="s3-ways"><small>ขั้นที่ 5</small>หกวิธีใช้ pretrained model</h3>
+
+<p class="problem">โมเดลสำเร็จรูปไม่ตรงกับงานของร้าน จะปรับอย่างไร</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>fine-tuning</dfn>เทรนต่อจาก weight เดิมด้วยข้อมูลเฉพาะงาน</span><span><dfn>PEFT</dfn>parameter-efficient fine-tuning เทรนแค่ส่วนเล็ก</span><span><dfn>RAG</dfn>retrieval-augmented generation ค้นเอกสารมาเติม input</span></div>
 
@@ -302,7 +321,7 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <tr><td>Feature extraction + classifier</td><td>classifier ภายนอก</td><td>ทรัพยากรน้อย</td><td>acc 0.635</td></tr>
 <tr><td>Full fine-tuning</td><td>ทุก parameter</td><td>ปรับเข้าข้อมูลเฉพาะงาน</td><td>acc 0.9235</td></tr>
 <tr><td>PEFT เช่น <mark class="src" data-p="19" title="LoRA">LoRA</mark></td><td>ส่วนเล็กหรือ adapter</td><td>ประหยัด memory และพื้นที่</td><td>acc 0.9005</td></tr>
-<tr><td>RAG</td><td>ปกติไม่เทรน เปลี่ยน input</td><td>ตอบด้วยความรู้ภายนอกหรือที่อัปเดต</td><td>การ์ด 4.2</td></tr>
+<tr><td>RAG</td><td>ปกติไม่เทรน เปลี่ยน input</td><td>ตอบด้วยความรู้ภายนอกหรือที่อัปเดต</td><td>ขั้นที่ 7</td></tr>
 </table>
 
 <figure class="thumb">
@@ -317,15 +336,19 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <figcaption>Lecture 12 หน้า 17 — Transfer Learning in NLP</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">วิธีที่ได้ผลดีสุดคือเทรนทุก parameter แต่เปลืองเครื่องและพื้นที่มาก</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. LoRA และ RAG</h2>
 
-<div class="arc"><b>ปัญหา</b><span>full fine-tuning เปลืองเครื่องและพื้นที่ ส่วนความรู้ในโมเดลก็เก่าลงทุกวัน</span><b>ทางแก้ในตอนนี้</b><span>LoRA เทรนแค่ matrix เล็ก RAG ค้นเอกสารล่าสุดมาเติม input</span></div>
+<p>ปรับทั้งโมเดลแพงเกินไป และความรู้ในโมเดลก็เก่าลงทุกวัน ตอนนี้มีสองทางลัด</p>
 
 <section class="card">
-<h3 id="s4-lora"><small>4.1</small>LoRA: แปะโพสต์อิทแทนพิมพ์หนังสือใหม่</h3>
+<h3 id="s4-lora"><small>ขั้นที่ 6</small>LoRA: แปะโพสต์อิทแทนพิมพ์หนังสือใหม่</h3>
+
+<p class="problem">full fine-tuning ต้องเก็บโมเดลใหม่ทั้งก้อนทุกงาน เปลืองเครื่องและพื้นที่</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>W₀</dfn>weight เดิมที่ล็อกไว้</span><span><dfn>A กับ B</dfn>matrix เล็กสองตัวที่เทรน</span><span><dfn>rank r</dfn>ด้านแคบของ A และ B</span></div>
 
@@ -364,22 +387,6 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 </figure>
 <p>config ของ workshop เติม LoRA แค่ Query กับ Value ส่วน Key, output projection และ FFN ล็อกไว้ head ใหม่เทรนเต็ม เพราะเริ่มจาก weight สุ่ม ไม่มีความรู้เดิมให้รักษา</p>
 
-<pre><code>lora_config = LoraConfig(
-    task_type=TaskType.SEQ_CLS,
-    r=8, # rank 8 for Query and Value
-    lora_alpha=16, # scale updates by 16/8 = 2
-    lora_dropout=0.1,
-    target_modules=["q_lin", "v_lin"],
-    modules_to_save=["pre_classifier", "classifier"],
-)</code></pre>
-
-<table class="codeexp compact">
-<tr><td><code>task_type=TaskType.SEQ_CLS</code></td><td>sequence classification</td></tr>
-<tr><td><code>r=8, lora_alpha=16</code> · <code>lora_dropout=0.1</code></td><td>rank 8 scale 2 · dropout บนเส้นทาง LoRA</td></tr>
-<tr><td><code>target_modules=["q_lin", "v_lin"]</code></td><td>เติม LoRA ที่ Query และ Value projection</td></tr>
-<tr><td><code>modules_to_save=["pre_classifier", "classifier"]</code></td><td>head เทรนเต็ม ไม่ใช่ LoRA</td></tr>
-</table>
-
 <div class="numbox">
 <table class="compact">
 <tr><td>adapter 6 layer × 2 matrix × 12,288</td><td>147,456</td></tr>
@@ -396,10 +403,33 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <tr><td>เวลาเทรน</td><td>ฐาน</td><td>น้อยกว่าราว 26%</td></tr>
 </table>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ตั้ง rank และ scale ของ LoRA</b><code>lora_config = LoraConfig(
+    task_type=TaskType.SEQ_CLS,
+    r=8, # rank 8 for Query and Value
+    lora_alpha=16, # scale updates by 16/8 = 2</code></div>
+
 <p class="trap">LoRA ไม่ได้ทำให้เวลาลดตามสัดส่วน parameter เพราะ forward และ backward ยังผ่านทั้งโมเดล ที่ประหยัดจริงคือ memory ของ optimizer และพื้นที่เก็บต่องาน เริ่มเทรนที่ B = 0 ทำให้ BA = 0 และตอน inference รวมเป็น matrix เดียว ไม่ช้าลง</p>
 
 <details class="check"><summary>LoRA r = 4 บน matrix 1024 × 1024 เทรนกี่ parameter และกี่เปอร์เซ็นต์</summary>
 <p>4 × 1,024 + 1,024 × 4 = 8,192 · 2r/d = 8/1,024 = 0.78% ของ 1,048,576</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>lora_config = LoraConfig(
+    task_type=TaskType.SEQ_CLS,
+    r=8, # rank 8 for Query and Value
+    lora_alpha=16, # scale updates by 16/8 = 2
+    lora_dropout=0.1,
+    target_modules=["q_lin", "v_lin"],
+    modules_to_save=["pre_classifier", "classifier"],
+)</code></pre>
+
+<table class="codeexp compact">
+<tr><td><code>task_type=TaskType.SEQ_CLS</code></td><td>sequence classification</td></tr>
+<tr><td><code>r=8, lora_alpha=16</code> · <code>lora_dropout=0.1</code></td><td>rank 8 scale 2 · dropout บนเส้นทาง LoRA</td></tr>
+<tr><td><code>target_modules=["q_lin", "v_lin"]</code></td><td>เติม LoRA ที่ Query และ Value projection</td></tr>
+<tr><td><code>modules_to_save=["pre_classifier", "classifier"]</code></td><td>head เทรนเต็ม ไม่ใช่ LoRA</td></tr>
+</table>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 19)</summary><div class="gallery">
@@ -408,10 +438,14 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <figcaption>Lecture 12 หน้า 19 — PEFT: Why LoRA?</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ปรับโมเดลได้ถูกลงแล้ว แต่ความรู้ในโมเดลหยุดอยู่ที่วันเทรน ข้อมูลใหม่ของร้านไม่มีในนั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s4-rag"><small>4.2</small>RAG: สอบเปิดหนังสือ</h3>
+<h3 id="s4-rag"><small>ขั้นที่ 7</small>RAG: สอบเปิดหนังสือ</h3>
+
+<p class="problem">ความรู้ในโมเดลเก่า และไม่มีเอกสารภายในของร้าน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>knowledge base</dfn>คลังเอกสารที่ให้ระบบค้น</span><span><dfn>cosine similarity</dfn>วัดว่าสอง vector ชี้ทางเดียวกันแค่ไหน</span><span><dfn>top-k</dfn>เอกสาร k อันที่คะแนนสูงสุด</span></div>
 
@@ -434,18 +468,6 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 
 <p>สไลด์โชว์แค่ prompt ผลที่รันจริงอยู่ใน notebook ของอาจารย์ notebooke_transformer_69_inclass.ipynb คำถามคือ workshop ใช้ max token length เท่าไรและเลือกโมเดลด้วย metric อะไร คำตอบที่ถูกคือ 64 token กับ validation macro F1</p>
 
-<pre><code>1. Workshop setup (similarity=0.420)
-   This workshop uses DistilBERT ... maximum length of 64 tokens.
-2. Feature extraction (similarity=0.244)
-3. Workshop evaluation (similarity=0.227)
-   The best checkpoint is selected using validation macro F1. ...
-
-ANSWER WITHOUT RETRIEVAL
-a metric that is a metric that is a metric that is ...
-
-RAG WITH top_k=3
-Answer: 2.</code></pre>
-
 <p>retrieval ทำงานถูก เอกสารที่มีคำตอบทั้งสองส่วนติด top-3 แต่ FLAN-T5-small ตอบแค่ "2." ส่วนตอนไม่มี retrieval ก็พูดวนไม่จบ</p>
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
@@ -462,15 +484,33 @@ Answer: 2.</code></pre>
 <tr><td>top-2</td><td>d₁ กับ d₃</td></tr>
 </table>
 </div>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>1. Workshop setup (similarity=0.420)
+   This workshop uses DistilBERT ... maximum length of 64 tokens.
+2. Feature extraction (similarity=0.244)
+3. Workshop evaluation (similarity=0.227)
+   The best checkpoint is selected using validation macro F1. ...
+
+ANSWER WITHOUT RETRIEVAL
+a metric that is a metric that is a metric that is ...
+
+RAG WITH top_k=3
+Answer: 2.</code></pre>
+</details>
+
+<p class="bridge">รู้ทุกวิธีแล้ว ต่อไปคือลองกับงานจริงของร้าน เริ่มจากเตรียมข้อมูล</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Workshop: dataset และ tokenizer</h2>
 
-<div class="arc"><b>ปัญหา</b><span>อยากลองทุกวิธีกับงานจริง</span><b>ทางแก้ในตอนนี้</b><span>เตรียม tweet อารมณ์หกคลาส แล้วแปลงเป็น input ของ DistilBERT</span></div>
+<p>ตอนนี้ลองกับงานจริงของร้าน คือแยกอารมณ์ของ tweet เริ่มจากเตรียมข้อมูล</p>
 
 <section class="card">
-<h3 id="s5-data"><small>5.1</small>Emotion dataset: tweet หกอารมณ์ที่ไม่สมดุล</h3>
+<h3 id="s5-data"><small>ขั้นที่ 8</small>Emotion dataset: tweet หกอารมณ์ที่ไม่สมดุล</h3>
+
+<p class="problem">อยากลองทุกวิธีกับงานจริง ต้องรู้จักข้อมูลก่อน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>DistilBERT</dfn>BERT รุ่นย่อ 6 layer เร็วกว่าแต่แม่นใกล้เคียง</span><span><dfn>imbalanced</dfn>บางคลาสมีตัวอย่างมากกว่าคลาสอื่นมาก</span></div>
 
@@ -482,26 +522,11 @@ Answer: 2.</code></pre>
 </figure>
 <p><mark class="src" data-p="23" title="Text classification dataset">dataset สำหรับ text classification</mark> ของ workshop มาจากงานวิจัยอารมณ์ใน tweet ภาษาอังกฤษ สไลด์ระบุหกอารมณ์ <mark class="src" data-p="23" title="anger disgust fear">โกรธ รังเกียจ กลัว</mark> <mark class="src" data-p="23" title="joy">สุข</mark> <mark class="src" data-p="23" title="sadness">เศร้า</mark> และ<mark class="src" data-p="23" title="surprise">ประหลาดใจ</mark> โมเดลคือ <mark class="src" data-p="23" title="DistilBERT">DistilBERT</mark> มี 6 layer แทน 12 และ parameter ราว 66 ล้านแทน 110 ล้าน เปลี่ยนเป็น BERT ได้ด้วยการเปลี่ยนชื่อ checkpoint</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ โหลด dataset จาก Hub</b><code>emotions = load_dataset("emotion")</code></div>
+
 <p class="trap">label จริงของ dataset emotion คือ sadness, joy, love, anger, fear, surprise ที่ index 0–5 สไลด์เขียน disgust แทน love ถ้าข้อสอบถามตามข้อความสไลด์ให้ตอบ disgust ถ้าถามตาม dataset หรือโค้ดให้ใช้ love</p>
 
 <p>workshop รันบน Kaggle เลือก Accelerator เป็น GPU full fine-tuning 5 epoch ราว 193 วินาที บน CPU นานกว่าหลายสิบเท่า</p>
-
-<pre><code># load the emotion dataset with the load_dataset() function:
-from datasets import load_dataset
-
-emotions = load_dataset("emotion")
-emotions  # look inside our emotions object
-
-import pandas as pd
-
-emotions.set_format(type="pandas")
-df = emotions["train"][:]
-df.head()</code></pre>
-
-<table class="codeexp compact">
-<tr><td><code>load_dataset("emotion")</code></td><td>DatasetDict สาม split คอลัมน์ text, label · train 16,000 val 2,000 test 2,000</td></tr>
-<tr><td><code>emotions.set_format(type="pandas")</code></td><td>ให้ Dataset คืน pandas DataFrame เปลี่ยนกลับได้</td></tr>
-</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl12-p26.png" alt="Lecture 12 หน้า 26: Explore the Dataset" loading="lazy">
@@ -534,12 +559,31 @@ df.head()</code></pre>
 </figure>
 <p>tweet ส่วนใหญ่ยาวราว 15 คำ ยาวสุดราว 50 คำ ทุกอารมณ์กล่องซ้อนกัน ความยาวไม่ใช่ตัวแยกอารมณ์ และห่างจากเพดาน 512 token ของ DistilBERT มาก</p>
 
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code># load the emotion dataset with the load_dataset() function:
+from datasets import load_dataset
+
+emotions = load_dataset("emotion")
+emotions  # look inside our emotions object
+
+import pandas as pd
+
+emotions.set_format(type="pandas")
+df = emotions["train"][:]
+df.head()</code></pre>
+
+<table class="codeexp compact">
+<tr><td><code>load_dataset("emotion")</code></td><td>DatasetDict สาม split คอลัมน์ text, label · train 16,000 val 2,000 test 2,000</td></tr>
+<tr><td><code>emotions.set_format(type="pandas")</code></td><td>ให้ Dataset คืน pandas DataFrame เปลี่ยนกลับได้</td></tr>
+</table>
+
 <pre><code>df["Words Per Tweet"] = df["text"].str.split().apply(len)
 df.boxplot("Words Per Tweet", by="label_name", grid=False, showfliers=False,
            color="black")
 plt.suptitle("")
 plt.xlabel("")
 plt.show()</code></pre>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 24, 25)</summary><div class="gallery">
 <figure>
@@ -551,34 +595,18 @@ plt.show()</code></pre>
 <figcaption>Lecture 12 หน้า 25 — Load a Dataset: DatasetDict</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้จักข้อมูลแล้ว แต่โมเดลรับตัวหนังสือตรงๆ ไม่ได้ ต้องแปลงเป็น ID ก่อน</p>
 </section>
 
 <section class="card">
-<h3 id="s5-tok"><small>5.2</small>Tokenizer: ตัดเป็น subword แล้วเติม special token</h3>
+<h3 id="s5-tok"><small>ขั้นที่ 9</small>Tokenizer: ตัดเป็น subword แล้วเติม special token</h3>
+
+<p class="problem">โมเดลรับได้แค่ตัวเลข และต้องตัดคำแบบเดียวกับตอนเทรน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>subword</dfn>ชิ้นย่อยของคำ</span><span><dfn>[CLS] [SEP] [PAD]</dfn>token พิเศษต้นประโยค ท้ายประโยค และช่องเติม</span><span><dfn>attention_mask</dfn>1 คือ token จริง 0 คือ padding</span></div>
 
 <p class="lead">tokenizer ต้องมาจาก checkpoint เดียวกับโมเดล เพราะ ID เดียวกันอาจเป็นคนละคำในอีก tokenizer</p>
-
-<p>AutoTokenizer.from_pretrained() รับชื่อ checkpoint แล้วเลือก class ให้อัตโนมัติ เปลี่ยน checkpoint เป็น bert-base-uncased หรือ roberta-base แล้วโค้ดที่เหลือไม่ต้องแก้</p>
-
-<pre><code># from the name of the checkpoint.
-from transformers import AutoTokenizer
-
-model_ckpt = "distilbert-base-uncased"
-tokenizer = AutoTokenizer.from_pretrained(model_ckpt)
-
-# load the specific class manually
-from transformers import DistilBertTokenizer
-
-distilbert_tokenizer = DistilBertTokenizer.from_pretrained(model_ckpt)
-
-text = "Tokenizing text is a core task of NLP."
-encoded_text = tokenizer(text)
-print(encoded_text)
-tokens = tokenizer.convert_ids_to_tokens(encoded_text.input_ids)
-print(tokens)
-print(tokenizer.convert_tokens_to_string(tokens))</code></pre>
 
 <figure class="viz"><img src="../assets/viz/l12-tokens.svg" alt="subword token และ padding"></figure>
 <p>แถวบนคือ token ที่ได้ ช่องส้มคือ subword ช่องเหลืองคือ special token แถวล่างคือข้อความแรกของ dataset หลัง padding ช่องเทาคือ [PAD] ที่ attention_mask เป็น 0</p>
@@ -610,6 +638,36 @@ print(tokenizer.convert_tokens_to_string(tokens))</code></pre>
 </figure>
 <p>แถวแรก i didnt feel humiliated ได้ input_ids [101, 1045, 2134, 2102, 2514, 26608, 102, 0, 0, …] didnt ถูกตัดเป็น didn + ##t ได้ 7 token จริงตามด้วย 0 attention_mask เป็น 1 เจ็ดตัวแล้วเป็น 0</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ใช้ tokenizer ของ checkpoint เดียวกัน แล้ว map ทั้ง dataset</b><code>tokenizer = AutoTokenizer.from_pretrained(model_ckpt)
+emotions_encoded = emotions.map(tokenize, batched=True, batch_size=None)</code></div>
+
+<p class="trap">[PAD] คือ 0 ไม่ใช่ [CLS] ประโยค Tokenizing text is a core task of NLP. มี 8 หน่วยแต่ได้ 13 token และ attention_mask 0 คือ padding ที่ให้ข้าม</p>
+
+<details class="check"><summary>"this is a test" ได้ input_ids กี่ตัว ถ้าทุกคำอยู่ใน vocabulary</summary>
+<p>4 คำ + [CLS] + [SEP] = 6 ตรงกับ torch.Size([1, 6]) ในตอน 6.1</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<p>AutoTokenizer.from_pretrained() รับชื่อ checkpoint แล้วเลือก class ให้อัตโนมัติ เปลี่ยน checkpoint เป็น bert-base-uncased หรือ roberta-base แล้วโค้ดที่เหลือไม่ต้องแก้</p>
+
+<pre><code># from the name of the checkpoint.
+from transformers import AutoTokenizer
+
+model_ckpt = "distilbert-base-uncased"
+tokenizer = AutoTokenizer.from_pretrained(model_ckpt)
+
+# load the specific class manually
+from transformers import DistilBertTokenizer
+
+distilbert_tokenizer = DistilBertTokenizer.from_pretrained(model_ckpt)
+
+text = "Tokenizing text is a core task of NLP."
+encoded_text = tokenizer(text)
+print(encoded_text)
+tokens = tokenizer.convert_ids_to_tokens(encoded_text.input_ids)
+print(tokens)
+print(tokenizer.convert_tokens_to_string(tokens))</code></pre>
+
 <pre><code># padding=True will pad the examples with zeros to the size of the longest one in a batch,
 # truncation=True will truncate the examples to the model's maximum context size.
 def tokenize(batch):
@@ -625,11 +683,6 @@ print(emotions_encoded["train"][0])</code></pre>
 <tr><td><code>emotions.map(tokenize, batched=True, batch_size=None)</code></td><td>batch_size=None คือทั้ง split เป็น batch เดียว ทุกแถวยาวเท่าแถวยาวสุดของ split</td></tr>
 <tr><td><code>column_names</code></td><td>เพิ่ม input_ids และ attention_mask ต่อจาก text, label</td></tr>
 </table>
-
-<p class="trap">[PAD] คือ 0 ไม่ใช่ [CLS] ประโยค Tokenizing text is a core task of NLP. มี 8 หน่วยแต่ได้ 13 token และ attention_mask 0 คือ padding ที่ให้ข้าม</p>
-
-<details class="check"><summary>"this is a test" ได้ input_ids กี่ตัว ถ้าทุกคำอยู่ใน vocabulary</summary>
-<p>4 คำ + [CLS] + [SEP] = 6 ตรงกับ torch.Size([1, 6]) ในตอน 6.1</p>
 </details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 29)</summary><div class="gallery">
@@ -638,15 +691,19 @@ print(emotions_encoded["train"][0])</code></pre>
 <figcaption>Lecture 12 หน้า 29 — Preparation: AutoTokenizer</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">input พร้อมแล้ว แต่ DistilBERT ถูกเทรนมาให้ทายคำที่ถูกปิด ไม่ได้ทายอารมณ์</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. Feature extraction, fine-tuning และสามชนิดของ Transformer</h2>
 
-<div class="arc"><b>ปัญหา</b><span>DistilBERT ถูกเทรนมาให้ทายคำที่ถูกปิด ไม่ได้ทายอารมณ์</span><b>ทางแก้ในตอนนี้</b><span>เอา hidden state ไปเทรน classifier แยก หรือเปลี่ยน head แล้วเทรนทั้งโมเดล</span></div>
+<p>ข้อมูลพร้อมแล้ว ตอนนี้ลองปรับโมเดลจริงสองวิธี แล้วสรุปว่า Transformer แต่ละชนิดเหมาะกับงานไหน</p>
 
 <section class="card">
-<h3 id="s6-fe"><small>6.1</small>Feature extraction: ล็อก body แล้วใช้ [CLS]</h3>
+<h3 id="s6-fe"><small>ขั้นที่ 10</small>Feature extraction: ล็อก body แล้วใช้ [CLS]</h3>
+
+<p class="problem">โมเดลไม่ได้ทายอารมณ์ แต่ข้างในมี vector ที่เข้าใจประโยคอยู่แล้ว</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>feature extraction</dfn>ใช้ hidden state เป็น feature ให้ classifier ภายนอก</span><span><dfn>AutoModel</dfn>โหลดแค่ body ไม่มี head</span></div>
 
@@ -661,6 +718,27 @@ print(emotions_encoded["train"][0])</code></pre>
 
 <p>feature extraction เทรนเร็ว คำนวณ hidden state ครั้งเดียว ไม่ต้องใช้ GPU ระหว่างเทรน classifier AutoModel โหลดแค่ body output คือ hidden states</p>
 
+<figure class="thumb">
+<img src="../assets/slides/dl12-p35.png" alt="Lecture 12 หน้า 35: Extracting the last hidden states: shape [1, 6, 768]" loading="lazy">
+<figcaption>Lecture 12 หน้า 35 — Extracting the last hidden states: shape [1, 6, 768]</figcaption>
+</figure>
+<p>this is a test ได้ input [1, 6] และ last_hidden_state [1, 6, 768] คือ batch 1 ข้อความ 6 token token ละ 768 มิติ encoder รักษาขนาดเข้าเท่าไรออกเท่านั้น</p>
+
+<div class="numbox">
+<p>[CLS] ผ่าน self-attention ที่เห็นทุก token ได้สรุปทั้งประโยคใน 768 ค่า train set กลายเป็น matrix 16,000 × 768</p>
+<table class="compact">
+<tr><th>ผลใน notebook logistic regression</th><th>ค่า</th></tr>
+<tr><td>val accuracy</td><td>0.635</td></tr>
+<tr><td>macro F1</td><td>0.531 ดีกว่า baseline</td></tr>
+<tr><td>F1 ของคลาสเล็ก love และ surprise</td><td>0.371 และ 0.361</td></tr>
+</table>
+</div>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ตัดข้อความแล้วส่งเข้าโมเดล</b><code>inputs = tokenizer(text, return_tensors="pt")</code></div>
+
+<p class="trap">[:, 0] คือ token แรกของทุกตัวอย่าง ไม่ใช่ตัวอย่างแรก และ AutoModel ไม่มี head ใช้ classify เองไม่ได้</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from transformers import TFAutoModel, AutoTokenizer, AutoModel
 import torch
 import tensorflow as tf
@@ -674,12 +752,6 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model = AutoModel.from_pretrained(model_ckpt).to(device)
 # load DistilBERT in TensorFlow by using the TFAutoModel class
 #tf_model = TFAutoModel.from_pretrained(model_ckpt)</code></pre>
-
-<figure class="thumb">
-<img src="../assets/slides/dl12-p35.png" alt="Lecture 12 หน้า 35: Extracting the last hidden states: shape [1, 6, 768]" loading="lazy">
-<figcaption>Lecture 12 หน้า 35 — Extracting the last hidden states: shape [1, 6, 768]</figcaption>
-</figure>
-<p>this is a test ได้ input [1, 6] และ last_hidden_state [1, 6, 768] คือ batch 1 ข้อความ 6 token token ละ 768 มิติ encoder รักษาขนาดเข้าเท่าไรออกเท่านั้น</p>
 
 <pre><code>text = "this is a test"
 inputs = tokenizer(text, return_tensors="pt")
@@ -722,18 +794,7 @@ emotions_hidden = emotions_encoded.map(extract_hidden_states, batched=True, batc
 <tr><td><code>if k in tokenizer.model_input_names</code></td><td>ส่งแค่ input_ids และ attention_mask</td></tr>
 <tr><td><code>.cpu().numpy()</code></td><td>กลับ CPU เป็น NumPy ให้ scikit-learn ใช้</td></tr>
 </table>
-
-<div class="numbox">
-<p>[CLS] ผ่าน self-attention ที่เห็นทุก token ได้สรุปทั้งประโยคใน 768 ค่า train set กลายเป็น matrix 16,000 × 768</p>
-<table class="compact">
-<tr><th>ผลใน notebook logistic regression</th><th>ค่า</th></tr>
-<tr><td>val accuracy</td><td>0.635</td></tr>
-<tr><td>macro F1</td><td>0.531 ดีกว่า baseline</td></tr>
-<tr><td>F1 ของคลาสเล็ก love และ surprise</td><td>0.371 และ 0.361</td></tr>
-</table>
-</div>
-
-<p class="trap">[:, 0] คือ token แรกของทุกตัวอย่าง ไม่ใช่ตัวอย่างแรก และ AutoModel ไม่มี head ใช้ classify เองไม่ได้</p>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 32, 33, 34, 36)</summary><div class="gallery">
 <figure>
@@ -753,10 +814,14 @@ emotions_hidden = emotions_encoded.map(extract_hidden_states, batched=True, batc
 <figcaption>Lecture 12 หน้า 36 — Extracting the last hidden states (2): เลือก [CLS]</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">feature extraction เร็ว แต่แม่นน้อยกว่า เพราะ body ไม่ได้ปรับให้เข้ากับงานอารมณ์เลย</p>
 </section>
 
 <section class="card">
-<h3 id="s6-ft"><small>6.2</small>Fine-tuning: เปลี่ยน head แล้วเทรนทั้งโมเดล</h3>
+<h3 id="s6-ft"><small>ขั้นที่ 11</small>Fine-tuning: เปลี่ยน head แล้วเทรนทั้งโมเดล</h3>
+
+<p class="problem">ล็อก body ไว้ทำให้แม่นไม่สุด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>classification head</dfn>dropout กับ linear layer ที่ให้ logit ต่อคลาส</span><span><dfn>differentiable</dfn>หาอนุพันธ์ได้ gradient ไหลผ่านได้</span></div>
 
@@ -772,13 +837,6 @@ emotions_hidden = emotions_encoded.map(extract_hidden_states, batched=True, batc
 </figure>
 <p>ต่างจาก AutoModel ตรงที่มี head มาด้วย ระบุแค่ num_labels=6 notebook เตือนว่า classifier.weight และ pre_classifier.bias เป็น MISSING ใน checkpoint คือ head เริ่มจาก weight สุ่ม</p>
 
-<pre><code>from transformers import AutoModelForSequenceClassification
-
-num_labels = 6
-model = (AutoModelForSequenceClassification
-         .from_pretrained(model_ckpt, num_labels=num_labels)
-         .to(device))</code></pre>
-
 <div class="numbox">
 <table class="compact">
 <tr><td>pre_classifier 768 → 768</td><td>590,592</td></tr>
@@ -790,7 +848,19 @@ model = (AutoModelForSequenceClassification
 </table>
 </div>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ เปลี่ยน head เป็น 6 คลาส</b><code>from transformers import AutoModelForSequenceClassification
+num_labels = 6</code></div>
+
 <p class="trap">fine-tuning ใช้ learning rate ต่ำมากเพื่อไม่ทำลายความรู้เดิม แบบเดียวกับ CNN ใน Lesson 8 และ num_labels กำหนดขนาด output ของ head ไม่ใช่จำนวน layer</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
+<pre><code>from transformers import AutoModelForSequenceClassification
+
+num_labels = 6
+model = (AutoModelForSequenceClassification
+         .from_pretrained(model_ckpt, num_labels=num_labels)
+         .to(device))</code></pre>
+</details>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 37, 38)</summary><div class="gallery">
 <figure>
@@ -802,10 +872,14 @@ model = (AutoModelForSequenceClassification
 <figcaption>Lecture 12 หน้า 38 — Fine-tuning a transformer</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ปรับโมเดลได้แล้ว เหลือคำถามสุดท้ายว่า Transformer แต่ละชนิดเหมาะกับงานไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s6-arch"><small>6.3</small>สามชนิดของ Transformer ในบทนี้</h3>
+<h3 id="s6-arch"><small>ขั้นที่ 12</small>สามชนิดของ Transformer ในบทนี้</h3>
+
+<p class="problem">มี encoder, decoder และ encoder–decoder จะเลือกชนิดไหนกับงานไหน</p>
 
 <p class="lead">encoder เห็นทั้งประโยคเลยเข้าใจดี decoder เห็นแค่อดีตเลยสร้างทีละ token encoder–decoder เชื่อมสองลำดับด้วย cross-attention</p>
 
