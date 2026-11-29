@@ -141,7 +141,7 @@
 <img src="../assets/slides/dl13-p06.png" alt="Lecture13 หน้า 6: Autoencoders: chess memory experiment และ autoencoder อย่างง่าย" loading="lazy">
 <figcaption>Lecture13 หน้า 6 — Autoencoders: chess memory experiment และ autoencoder อย่างง่าย</figcaption>
 </figure>
-<p>autoencoder ที่เล็กที่สุดในสไลด์มี input 3 ตัว x₁, x₂, x₃ hidden layer 2 unit เป็นคอขวด และ output 3 ตัวที่พยายามให้เท่ากับ input หลักเดียวกับรูปขนาดใหญ่</p>
+<p>autoencoder ที่เล็กที่สุดมี input 3 ตัวคือ x₁, x₂, x₃ มี hidden layer 2 unit เป็นคอขวด และมี output 3 ตัวที่พยายามให้เท่ากับ input ซึ่งเป็นหลักเดียวกับ autoencoder ขนาดใหญ่</p>
 
 <p class="trap">output ของ autoencoder ใกล้เคียง input ไม่ใช่เท่ากันทุกพิกเซล ถ้าคอขวดใหญ่เท่า input โมเดลจะลอกพิกเซลตรงๆ ได้ loss ต่ำ แต่ไม่ได้เรียน feature อะไรเลย</p>
 
@@ -179,7 +179,7 @@
 <img src="../assets/slides/dl13-p07.png" alt="Lecture13 หน้า 7: Example of Fashion MNIST: encoding และ decoding ใน latent space 2 มิติ" loading="lazy">
 <figcaption>Lecture13 หน้า 7 — Example of Fashion MNIST: encoding และ decoding ใน latent space 2 มิติ</figcaption>
 </figure>
-<p>จุดดำแต่ละจุดคือรูป test หนึ่งรูปหลังผ่าน encoder สไลด์ยกตัวอย่างกางเกงหนึ่งรูปที่ encode ได้ [6.3, −0.9] decode กลับได้กางเกงที่ขอบเบลอกว่าต้นฉบับเล็กน้อย เพราะข้อมูล 784 ค่าถูกบีบผ่าน 2 ค่า</p>
+<p>รูป test แต่ละรูปกลายเป็นจุดหนึ่งจุดหลังผ่าน encoder เช่นกางเกงรูปหนึ่ง encode ได้ [6.3, −0.9] และเมื่อ decode กลับจะได้กางเกงที่ขอบเบลอกว่าต้นฉบับเล็กน้อย เพราะข้อมูล 784 ค่าถูกบีบผ่านแค่ 2 ค่า</p>
 
 <p>ตัวเลขสองตัวนี้ไม่ได้มีความหมายที่ตั้งชื่อได้ เช่นความยาวหรือสี โมเดลเลือกเองว่าจะใช้แกนแต่ละแกนเก็บอะไร</p>
 
@@ -206,7 +206,7 @@
 <img src="../assets/slides/dl13-p35.png" alt="Lecture13 หน้า 35: Convolutional Transpose Layers: filter 3×3 กับรูป 3×3 strides = 2 ได้ 6×6" loading="lazy">
 <figcaption>Lecture13 หน้า 35 — Convolutional Transpose Layers: filter 3×3 กับรูป 3×3 strides = 2 ได้ 6×6</figcaption>
 </figure>
-<p>ในสไลด์ filter 3×3×1 เลื่อนผ่านรูป 3×3×1 ที่ stride 2 ได้ output 6×6×1 ซ้อนหลายชั้นก็ขยายทีละสองเท่าจนกลับไปเท่ารูปต้นฉบับ</p>
+<p>filter 3×3×1 ที่เลื่อนผ่านรูป 3×3×1 ด้วย stride 2 จะได้ output 6×6×1 ถ้าซ้อนหลายชั้นก็ขยายทีละสองเท่าจนกลับไปเท่ารูปต้นฉบับ</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl13-p09.png" alt="Lecture13 หน้า 9: Decoder: โค้ดและ decoder.summary()" loading="lazy">
@@ -320,7 +320,7 @@
 </table>
 </div>
 
-<p class="trap">สไลด์เขียนว่า encoder ให้ mean μ และ variance σ² แต่สูตร z ใช้ σ ซึ่งเป็น standard deviation ถ้าโจทย์ให้ variance 0.04 ต้องถอดรากเป็น 0.2 ก่อนคูณ ε</p>
+<p class="trap">ระวังว่า encoder ให้ mean μ และ variance σ² แต่สูตร z ใช้ σ ซึ่งเป็น standard deviation ถ้าโจทย์ให้ variance 0.04 ต้องถอดรากเป็น 0.2 ก่อนคูณ ε</p>
 
 <p class="bridge">ต้องสุ่มจุดจากก้อน แต่ backprop ผ่านการสุ่มไม่ได้ และ σ ต้องเป็นบวกเสมอ</p>
 </section>
@@ -373,7 +373,7 @@
 <p class="trap">โค้ดใช้ exp(0.5 * z_log_var) ไม่ใช่ exp(z_log_var) ถ้าลืม 0.5 จะได้ σ² แทน σ และ Sampling layer ไม่มี weight ที่เรียนได้ parameter ใน summary เป็น 0</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
-<p>สไลด์หน้า 13 เขียน Sampling layer เป็นโค้ดนี้</p>
+<p>Sampling layer เขียนเป็นโค้ดได้แบบนี้</p>
 
 <pre><code>class Sampling(layers.Layer):
     def call(self, inputs):
@@ -485,7 +485,7 @@ kl_loss = ops.mean(ops.sum(kl_loss, axis=1))
 total_loss = reconstruction_loss + kl_loss</code></pre>
 
 <table class="codeexp compact">
-<tr><td><code>sum(..., axis=(1, 2))</code></td><td>รวม cross-entropy ของทุกพิกเซลในรูป (แกนสูงและกว้าง) ได้ค่าเดียวต่อรูป แล้ว mean ข้าม batch</td></tr>
+<tr><td><code>sum(..., axis=(1, 2))</code></td><td>รวม cross-entropy ของทุกพิกเซลในภาพทั้งแกนสูงและแกนกว้างให้ได้ค่าเดียวต่อภาพ แล้วเฉลี่ยข้าม batch</td></tr>
 <tr><td><code>-0.5 * (1 + z_log_var - square(z_mean) - exp(z_log_var))</code></td><td>สูตร L ตรงตัว: z_log_var คือ log σ² และ exp(z_log_var) คือ σ²</td></tr>
 <tr><td><code>sum(kl_loss, axis=1)</code></td><td>รวมทุกมิติของ latent (Σ ในสูตร) แล้ว mean ข้าม batch</td></tr>
 <tr><td><code>tape.gradient(total_loss, self.trainable_weights)</code></td><td>หา gradient ของ loss รวมเทียบ weight ทั้ง encoder และ decoder แล้วให้ optimizer อัปเดต</td></tr>
@@ -608,7 +608,7 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <tr><td><mark class="src" data-p="21" title="generator">Generator</mark></td><td><mark class="src" data-p="21" title="(little tricky)">ยุ่งยากกว่าเล็กน้อย</mark></td><td>ไม่มี label ของตัวเอง ต้องให้ D บอกว่าปลอมได้ดีหรือยัง</td></tr>
 </table>
 
-<p>สอง network <mark class="src" data-p="21" title="iteratively">สลับกัน</mark><mark class="src" data-p="21" title="refine their skills">ขัดเกลาฝีมือ</mark> generator เก่งขึ้น discriminator ก็ปรับตาม จนจบการ train แผนภาพการฝึก<mark class="src" data-p="21" title="Modified">ดัดแปลง</mark>มาจากหนังสือ Deep Learning for Vision Systems</p>
+<p>สอง network <mark class="src" data-p="21" title="iteratively">สลับกัน</mark><mark class="src" data-p="21" title="refine their skills">ขัดเกลาฝีมือ</mark> เมื่อ generator เก่งขึ้น discriminator ก็ปรับตาม วนไปจนจบการ train ลำดับการฝึกนี้<mark class="src" data-p="21" title="Modified">ดัดแปลง</mark>มาจากหนังสือ Deep Learning for Vision Systems</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl13-p21.png" alt="Lecture13 หน้า 21: Deep Convolutional GANs: แผนภาพ discriminator training และ generator training" loading="lazy">
@@ -672,7 +672,7 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <img src="../assets/slides/dl13-p25.png" alt="Lecture13 หน้า 25: Generator Architecture: random noise → reshape 7×7×128 → upsampling → 28×28×1" loading="lazy">
 <figcaption>Lecture13 หน้า 25 — Generator Architecture: random noise → reshape 7×7×128 → upsampling → 28×28×1</figcaption>
 </figure>
-<p>แผนภาพนี้เป็น generator สำหรับ<mark class="src" data-p="25" title="MNSIT image">รูป MNIST</mark> สไลด์พิมพ์ว่า MNSIT ไม่ใช่สำหรับรูปดารา shape เปลี่ยนจาก 7×7×128 → 14×14×128 → 28×28×64 → 28×28×1</p>
+<p>generator ตัวนี้ทำไว้สำหรับ<mark class="src" data-p="25" title="MNSIT image">รูป MNIST</mark> ไม่ใช่รูปดารา ระวังว่าในสไลด์สะกดเป็น MNSIT shape เปลี่ยนจาก 7×7×128 → 14×14×128 → 28×28×64 → 28×28×1</p>
 
 <p>วิธีฝึก generator คือสร้าง network รวมที่มีทั้ง G และ D ส่งรูปปลอมผ่าน D เพื่อเอาคะแนนแต่ละรูป แล้ว<mark class="src" data-p="26" title="Freeze the weights of the discriminator">freeze weight ของ discriminator</mark> loss ของ generator คือ binary cross-entropy ระหว่าง<mark class="src" data-p="26" title="these probabilities and a vector of ones">ความน่าจะเป็นเหล่านี้กับเวกเตอร์ที่เป็น 1 ทั้งหมด</mark> เพราะต้องการให้ D คิดว่าเป็นของจริง</p>
 
@@ -681,7 +681,7 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <figcaption>Lecture13 หน้า 26 — Training the Generator: generator → batch ปลอม → discriminator ที่ weight ถูก freeze → loss กับ label 1</figcaption>
 </figure>
 <div class="numbox">
-<p>ตาราง predictions ในรูป D ให้คะแนนรูปปลอม 0.4, 0.5, 0.6, 0.2 label ทั้งหมดเป็น 1 รูปที่ได้ 0.2 ถูกลงโทษมากที่สุด −log 0.2 ≈ 1.61 gradient ดัน G ให้แก้รูปแบบนี้มากที่สุด ถ้า D ให้ 0.9 ทุกรูป loss ของ G จะต่ำ คือ G หลอก D ได้แล้ว</p>
+<p>สมมติ D ให้คะแนนรูปปลอม 0.4, 0.5, 0.6, 0.2 และ label ทั้งหมดเป็น 1 รูปที่ได้ 0.2 จะถูกลงโทษมากที่สุดที่ −log 0.2 ≈ 1.61 gradient เลยดัน G ให้แก้รูปแบบนี้มากที่สุด แต่ถ้า D ให้ 0.9 ทุกรูป loss ของ G จะต่ำ คือ G หลอก D ได้แล้ว</p>
 </div>
 
 <figure class="thumb">
@@ -727,13 +727,13 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <img src="../assets/slides/dl13-p28.png" alt="Lecture13 หน้า 28: End-to-End Adversarial Network: 6 ขั้นต่อ epoch จากหนังสือ Deep Learning Illustrated" loading="lazy">
 <figcaption>Lecture13 หน้า 28 — End-to-End Adversarial Network: 6 ขั้นต่อ epoch จากหนังสือ Deep Learning Illustrated</figcaption>
 </figure>
-<p>ขั้น 1–4 คือจังหวะ ① ขั้น 5–6 คือจังหวะ ② ในรูปสองจังหวะของขั้นที่ 15</p>
+<p>ขั้น 1–4 คือจังหวะ ① และขั้น 5–6 คือจังหวะ ② ของการฝึกสองจังหวะในขั้นที่ 15</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl13-p29.png" alt="Lecture13 หน้า 29: คลาส GAN: compile ที่รับสอง optimizer และ train_step" loading="lazy">
 <figcaption>Lecture13 หน้า 29 — คลาส GAN: compile ที่รับสอง optimizer และ train_step</figcaption>
 </figure>
-<p>สไลด์หน้า 29 เขียนวงจรนี้เป็น train_step ของคลาส GAN</p>
+<p>เขียนวงจรนี้เป็นโค้ดได้เป็น train_step ของคลาส GAN</p>
 
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ผสมรูปปลอมกับรูปจริงก่อนฝึก D</b><code>combined_images = ops.concatenate([generated_images, real_images], axis=0)</code></div>
 
@@ -756,7 +756,7 @@ grads = tape.gradient(g_loss, self.generator.trainable_weights)</code></pre>
 
 <table class="codeexp compact">
 <tr><td><code>compile(d_optimizer, g_optimizer, loss_fn)</code></td><td>GAN มีสอง optimizer แยกกัน หนึ่งตัวต่อหนึ่ง network และใช้ loss_fn ตัวเดียวกัน (binary cross-entropy)</td></tr>
-<tr><td><code>labels = concat([ones, zeros])</code></td><td>รูปที่สร้าง (มาก่อนใน concat) ได้ 1 รูปจริงได้ 0 กลับด้านจากสไลด์หน้า 23</td></tr>
+<tr><td><code>labels = concat([ones, zeros])</code></td><td>รูปที่สร้างอยู่ก่อนใน concat ได้ label 1 ส่วนรูปจริงได้ 0 ซึ่งกลับด้านจากที่อธิบายในขั้นของ discriminator</td></tr>
 <tr><td><code>labels += 0.05 * uniform</code></td><td>บวก noise เล็กน้อยกับ label เป็นทริกที่ทำให้ D ไม่มั่นใจเกินไป การฝึกจึงนิ่งขึ้น</td></tr>
 <tr><td><code>tape.gradient(d_loss, discriminator.trainable_weights)</code></td><td>ขั้นฝึก D หา gradient เฉพาะ weight ของ D</td></tr>
 <tr><td><code>misleading_labels = zeros</code></td><td>ในโค้ดนี้ 0 แปลว่า "จริง" label ศูนย์ทั้งหมดจึงคือคำโกหกว่ารูปปลอมเป็นรูปจริง</td></tr>
