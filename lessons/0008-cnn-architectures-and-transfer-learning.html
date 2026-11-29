@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lesson 8: CNN Architectures, Transfer Learning และ Vision Transformers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <script defer src="../assets/katex/katex.min.js"></script>
@@ -11,7 +13,7 @@
 <script defer src="../assets/math.js"></script>
 <script defer src="../assets/reader.js"></script>
 </head>
-<body class="reader">
+<body class="reader v2">
 
 <nav class="lesson-nav">
   <span><a href="0007-convolutional-neural-networks.html">← Lesson 7</a> · Lesson 8</span>
@@ -20,16 +22,18 @@
 
 <p class="kicker">Lecture 8 — Part 3.2 CNN Architectures &amp; Transfer Learning</p>
 <h1>CNN Architectures, Transfer Learning และ Vision Transformers</h1>
-<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ ชี้เมาส์หรือแตะค้างเพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
 
-<p>Lesson 7 ให้ชิ้นส่วนของ CNN คือ convolution, pooling และการนับ parameter บทนี้เอาชิ้นส่วนเดิมมาตอบสามคำถาม: สถาปัตยกรรมดังแต่ละตัวแก้ปัญหาอะไร, เอาโมเดลที่เทรนแล้วมาใช้กับงานเราอย่างไร และถ้าเลิกใช้ convolution จะได้อะไร ทุกการคำนวณในบทใช้สองสูตรเดิม: ขนาด output \(\lfloor (n+2p-f)/s \rfloor + 1\) และ parameter \((f \cdot f \cdot n_C + 1) \cdot n_C'\)</p>
+<p class="lead">บทนี้เอาชิ้นส่วน CNN จาก Lesson 7 มาตอบสามคำถาม</p>
+
+<p>สามคำถามคือ สถาปัตยกรรมดังแต่ละตัวแก้ปัญหาอะไร · เอาโมเดลที่เทรนแล้วมาใช้กับงานเราอย่างไร · ถ้าเลิกใช้ convolution จะได้อะไร ทุกการคำนวณในบทใช้สองสูตรเดิม คือขนาด output \(\lfloor (n+2p-f)/s \rfloor + 1\) และ parameter \((f \cdot f \cdot n_C + 1) \cdot n_C'\)</p>
 
 <table class="map">
 <tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
 <tr><td>LeNet, AlexNet ต่างกันอย่างไร</td><td>AlexNet คือ LeNet ที่ลึกและกว้างขึ้น ใช้ ReLU, dropout, augmentation</td><td><a href="#s1">ตอน 1</a></td></tr>
 <tr><td>VGG กับ Inception แก้อะไร</td><td>VGG ใช้ 3×3 แบบเดียวทั้ง network · Inception ใช้หลายขนาดพร้อมกัน และ 1×1 ลด depth</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>ResNet ทำให้ลึก 152 ชั้นได้อย่างไร</td><td>skip connection: \(h(x) = f(x) + x\) gradient มีทางลัด</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>CNN รุ่นใหม่เน้นอะไร</td><td>ประสิทธิภาพ: separable conv, dense connection, compound scaling</td><td><a href="#s4">ตอน 4</a></td></tr>
+<tr><td>ResNet ทำให้ลึก 152 ชั้นได้อย่างไร</td><td>skip connection \(h(x) = f(x) + x\) gradient มีทางลัด</td><td><a href="#s3">ตอน 3</a></td></tr>
+<tr><td>CNN รุ่นใหม่เน้นอะไร</td><td>ประสิทธิภาพ separable conv, dense connection, compound scaling</td><td><a href="#s4">ตอน 4</a></td></tr>
 <tr><td>transfer learning ทำอย่างไร</td><td>สามแนวทาง สี่ scenario และโค้ด VGG16 แยกสุนัขกับแมว</td><td><a href="#s5">ตอน 5</a></td></tr>
 <tr><td>ViT กับ Swin ต่างจาก CNN อย่างไร</td><td>ตัดภาพเป็น patch แล้วใช้ self-attention · Swin จำกัดใน window</td><td><a href="#s6">ตอน 6</a></td></tr>
 </table>
@@ -45,26 +49,30 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. ILSVRC, LeNet-5 และ AlexNet</h2>
 
-<h3 id="s1-map">1.1 แผนที่วิวัฒนาการ และการแข่ง ILSVRC</h3>
+<div class="arc"><b>ปัญหา</b><span>convolution ใช้ได้กับภาพง่ายอย่าง MNIST แต่ภาพจริงยากกว่ามาก</span><b>ทางแก้ในตอนนี้</b><span>AlexNet ขยาย LeNet ทุกทาง แล้วใช้ ReLU, dropout, augmentation และ GPU</span></div>
 
-<p class="pic">ทุกปีมีการแข่งจำแนกภาพ 1,000 ชนิด ผู้ชนะแต่ละปีแก้จุดอ่อนของผู้ชนะปีก่อนหนึ่งเรื่อง อ่านประวัติ CNN ก็คืออ่านว่าแต่ละปีแก้เรื่องอะไร</p>
+<section class="card">
+<h3 id="s1-map"><small>1.1</small>แผนที่วิวัฒนาการ และการแข่ง ILSVRC</h3>
+
+<p class="pic">ทุกปีมีการแข่งจำแนกภาพ 1,000 ชนิด ผู้ชนะแต่ละปีแก้จุดอ่อนของผู้ชนะปีก่อนหนึ่งเรื่อง อ่านประวัติ CNN คืออ่านว่าแต่ละปีแก้เรื่องอะไร</p>
+
+<p class="lead">ทุกรุ่นลึกขึ้น และ error ลดลง จำคู่ตัวเลขชั้นกับ error ให้ได้</p>
 
 <table>
-<tr><th>สถาปัตยกรรม</th><th>สิ่งที่แก้หรือพิสูจน์</th><th>ตอน</th></tr>
+<tr><th>สถาปัตยกรรม</th><th>สิ่งที่แก้หรือพิสูจน์</th><th>การ์ด</th></tr>
 <tr><td>LeNet</td><td>convolution ใช้ได้จริง</td><td>1.2</td></tr>
 <tr><td>AlexNet</td><td>CNN ลึก + ReLU + GPU + augmentation</td><td>1.3</td></tr>
 <tr><td>VGG</td><td>บล็อก 3×3 ซ้ำกันทั้ง network</td><td>2.1</td></tr>
 <tr><td>Inception</td><td>หลายขนาด filter พร้อมกัน + 1×1 bottleneck</td><td>2.2</td></tr>
-<tr><td>ResNet</td><td>skip connection ทำให้ network ลึกมากเทรนได้</td><td>3</td></tr>
-<tr><td>MobileNet · EfficientNet · ConvNeXt</td><td>ประสิทธิภาพ · scale อย่างมีหลัก · CNN ที่ได้แรงบันดาลใจจาก Transformer</td><td>4</td></tr>
+<tr><td>ResNet</td><td>skip connection ทำให้ network ลึกมากเทรนได้</td><td>ตอน 3</td></tr>
+<tr><td>MobileNet · EfficientNet · ConvNeXt</td><td>ประสิทธิภาพ · scale อย่างมีหลัก · CNN ที่ได้แรงบันดาลใจจาก Transformer</td><td>ตอน 4</td></tr>
 </table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p02.png" alt="Lecture 8 หน้า 2: Evolution of CNN Architectures: What Problem Did Each Architecture Solve?" loading="lazy">
 <figcaption>Lecture 8 หน้า 2 — Evolution of CNN Architectures: What Problem Did Each Architecture Solve?</figcaption>
 </figure>
-
-<p>ตารางข้างบนมาจากสไลด์หน้า 2 ซึ่งเรียงทีละรุ่นว่าแต่ละรุ่นแก้ปัญหาอะไร ลูกศรลงคือรุ่นถัดไปต่อยอดจากรุ่นก่อน</p>
+<p>ตารางข้างบนมาจากสไลด์หน้า 2 ซึ่งเรียงทีละรุ่นว่าแก้ปัญหาอะไร ลูกศรลงคือรุ่นถัดไปต่อยอดจากรุ่นก่อน</p>
 
 <p>ImageNet คือ benchmark มาตรฐานของการจำแนกภาพ แข่งช่วงปี 2010–2017 ปี 2012 มีภาพ 1.2 ล้านภาพขนาด 224×224×3 แบ่ง 1,000 class บาง class ต่างกันน้อยมาก เช่นสุนัข 120 สายพันธุ์ ภายในหกปี top-5 error ลดจากเกิน 26% เหลือต่ำกว่า 2.3%</p>
 
@@ -72,64 +80,105 @@
 <img src="../assets/slides/dl8-p03.png" alt="Lecture 8 หน้า 3: Classical CNN Architectures: ผู้ชนะ ILSVRC แต่ละปี" loading="lazy">
 <figcaption>Lecture 8 หน้า 3 — Classical CNN Architectures: ผู้ชนะ ILSVRC แต่ละปี</figcaption>
 </figure>
-
-<p>รายชื่อบนสไลด์ไล่ตามปี: LeNet-5 ปี 1998 ก่อนมีการแข่ง, AlexNet ชนะ 2012, ZF Net ชนะ 2013, VGGNet ได้ที่สองปี 2014, GoogLeNet ชนะ 2014, ResNet ชนะ 2015, Deargen ชนะ 2016 และ SENet ชนะ 2017</p>
+<table class="compact">
+<tr><th>ปี</th><th>รุ่น</th></tr>
+<tr><td>1998</td><td>LeNet-5 ก่อนมีการแข่ง</td></tr>
+<tr><td>2012</td><td>AlexNet ชนะ</td></tr>
+<tr><td>2013</td><td>ZF Net ชนะ</td></tr>
+<tr><td>2014</td><td>GoogLeNet ชนะ · VGGNet ได้ที่สอง</td></tr>
+<tr><td>2015</td><td>ResNet ชนะ</td></tr>
+<tr><td>2016 · 2017</td><td>Deargen · SENet</td></tr>
+</table>
 
 <figure class="viz"><img src="../assets/viz/l8-timeline.svg" alt="จำนวน layer กับ top-5 error ของผู้ชนะ ILSVRC"></figure>
-<p>แท่งซ้ายยาวขึ้นทุกรุ่น แท่งขวาสั้นลงทุกรุ่น ข้อสอบชอบจับคู่ตัวเลขสองชุดนี้: AlexNet 8 กับ 15.3%, VGG 16 กับ 7.3%, GoogLeNet 22 กับ 6.67%, ResNet-152 152 กับ 4.49%</p>
+<p>แท่งซ้ายยาวขึ้นทุกรุ่น แท่งขวาสั้นลงทุกรุ่น ข้อสอบชอบจับคู่ตัวเลขสองชุดนี้</p>
+<table class="compact">
+<tr><th>รุ่น</th><th>weight layer</th><th>top-5 error</th></tr>
+<tr><td>AlexNet</td><td>8</td><td>15.3%</td></tr>
+<tr><td>VGG</td><td>16</td><td>7.3%</td></tr>
+<tr><td>GoogLeNet</td><td>22</td><td>6.67%</td></tr>
+<tr><td>ResNet-152</td><td>152</td><td>4.49%</td></tr>
+</table>
 
 <p class="trap">VGGNet เป็นแค่ runner up ปี 2014 ผู้ชนะปีนั้นคือ GoogLeNet</p>
+</section>
 
-<h3 id="s1-lenet">1.2 LeNet-5 (1998): convolution ใช้ได้จริง</h3>
+<section class="card">
+<h3 id="s1-lenet"><small>1.2</small>LeNet-5 ปี 1998: convolution ใช้ได้จริง</h3>
 
 <p class="pic">ก่อน LeNet วิธีปกติคือป้อน pixel ทุกตัวแยกกันเข้า network ใหญ่ LeNet ใช้ filter ตัวเล็กเลื่อนหา pattern ทั่วภาพแทน</p>
 
-<p>LeNet-5 คือ <mark class="src" data-p="4" title="CNN architecture">สถาปัตยกรรม CNN</mark> ที่ <mark class="src" data-p="4" title="widely known">รู้จักกันแพร่หลาย</mark>ที่สุด ใช้กับ MNIST มี 5 weight layer คือ 3 CONV + 2 FC ใช้ average pooling และ tanh ข้อค้นพบหลัก: <mark class="src" data-p="4" title="convolutions extract spatial features">convolution สกัด feature เชิงพื้นที่</mark> ที่กระจายทั่วภาพได้ ได้ accuracy เกิน 99% แต่ MNIST <mark class="src" data-p="4" title="very simple">ง่ายมาก</mark> เพราะเป็น grayscale และมีแค่ 10 class</p>
+<p class="lead">LeNet พิสูจน์ว่า convolution สกัด feature ได้ แต่ทดสอบแค่บน MNIST ที่ง่ายมาก</p>
+
+<p>LeNet-5 คือ<mark class="src" data-p="4" title="CNN architecture">สถาปัตยกรรม CNN</mark>ที่<mark class="src" data-p="4" title="widely known">รู้จักกันแพร่หลาย</mark>ที่สุด ใช้กับ MNIST มี 5 weight layer คือ 3 CONV + 2 FC ใช้ average pooling และ tanh ข้อค้นพบหลักคือ<mark class="src" data-p="4" title="convolutions extract spatial features">convolution สกัด feature เชิงพื้นที่</mark>ที่กระจายทั่วภาพได้ ได้ accuracy เกิน 99% แต่ MNIST <mark class="src" data-p="4" title="very simple">ง่ายมาก</mark> เพราะเป็น grayscale และมีแค่ 10 class</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p04.png" alt="Lecture 8 หน้า 4: LeNet-5: 3 CONV + 2 FC และตาราง layer" loading="lazy">
 <figcaption>Lecture 8 หน้า 4 — LeNet-5: 3 CONV + 2 FC และตาราง layer</figcaption>
 </figure>
+<p>ตารางบนสไลด์ใช้ input 32×32 padding valid ทุกชั้น ขนาดเป็น 32 → 28 → 14 → 10 → 5 → 1 ถ้าเริ่ม 28×28 กับ padding same ในชั้นแรกก็ได้ 28 เหมือนกัน</p>
 
-<p>ตารางบนสไลด์ใช้ input 32×32 padding valid ทุกชั้น ขนาดจึงเป็น 32 → 28 → 14 → 10 → 5 → 1 ถ้าเริ่ม 28×28 กับ padding same ในชั้นแรกก็ได้ 28 เหมือนกัน ตัวเลขด้านล่างนับ parameter ทุกชั้น</p>
-
-<p class="num">CONV1 6 filter 5×5: (5·5·1 + 1)·6 = 156 · CONV2 16 filter 5×5 บน 6 channel: (5·5·6 + 1)·16 = 2,416 · CONV3 120 filter 5×5 บน 16 channel ได้ 1×1×120: (5·5·16 + 1)·120 = 48,120 · FC 84: 120·84 + 84 = 10,164 · output 10: 84·10 + 10 = 850 · รวม 61,706 ราว 62,000</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>ชั้น</th><th>parameter</th></tr>
+<tr><td>CONV1 6 filter 5×5</td><td>(5·5·1 + 1)·6 = 156</td></tr>
+<tr><td>CONV2 16 filter 5×5 บน 6 channel</td><td>(5·5·6 + 1)·16 = 2,416</td></tr>
+<tr><td>CONV3 120 filter 5×5 บน 16 channel ได้ 1×1×120</td><td>(5·5·16 + 1)·120 = 48,120</td></tr>
+<tr><td>FC 84</td><td>120·84 + 84 = 10,164</td></tr>
+<tr><td>output 10</td><td>84·10 + 10 = 850</td></tr>
+<tr><td>รวม</td><td>61,706 ราว 62,000</td></tr>
+</table>
+</div>
 
 <p class="trap">accuracy 99% บน MNIST ไม่ได้บอกว่าโมเดลใช้กับภาพจริงได้ และ LeNet ใช้ tanh กับ average pooling ไม่ใช่ ReLU กับ max pooling</p>
+</section>
 
-<h3 id="s1-alex">1.3 AlexNet (2012): ลึกขึ้น ใหญ่ขึ้น</h3>
+<section class="card">
+<h3 id="s1-alex"><small>1.3</small>AlexNet ปี 2012: ลึกขึ้น ใหญ่ขึ้น</h3>
 
-<p class="pic">AlexNet คือ LeNet ที่ขยายทุกทาง: ชั้นมากขึ้น filter มากขึ้น ข้อมูลมากขึ้น แล้วใช้ GPU เทรน</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>ReLU</dfn>activation max(0, z) ลด vanishing gradient</span><span><dfn>dropout</dfn>สุ่มปิด neuron ตอนเทรน ลด overfitting</span></div>
 
-<p>AlexNet คือ LeNet-5 ที่ <mark class="src" data-p="5" title="deeper">ลึกกว่า</mark> คือมี hidden layer มากขึ้น และ <mark class="src" data-p="5" title="larger">ใหญ่กว่า</mark> คือมี filter ต่อ layer มากขึ้น ชนะ ILSVRC 2012 ด้วย top-5 error 15.3% ขณะที่อันดับสองได้ 26.2% เป็น <mark class="src" data-p="5" title="real “deep” network for CV community">network "ลึก" ตัวจริงตัวแรกสำหรับวงการ computer vision</mark> มี 60 ล้าน parameter และ 650,000 neuron</p>
+<p class="pic">AlexNet คือ LeNet ที่ขยายทุกทาง ชั้นมากขึ้น filter มากขึ้น ข้อมูลมากขึ้น แล้วใช้ GPU เทรน</p>
+
+<p class="lead">AlexNet ทิ้งที่สองห่างเกิน 10 จุด และ dense ชั้นแรกกิน parameter มากกว่าครึ่งโมเดล</p>
+
+<p>AlexNet คือ LeNet-5 ที่<mark class="src" data-p="5" title="deeper">ลึกกว่า</mark> คือมี hidden layer มากขึ้น และ<mark class="src" data-p="5" title="larger">ใหญ่กว่า</mark> คือมี filter ต่อ layer มากขึ้น ชนะ ILSVRC 2012 ด้วย top-5 error 15.3% ขณะที่อันดับสองได้ 26.2% เป็น<mark class="src" data-p="5" title="real “deep” network for CV community">network ลึกตัวจริงตัวแรกสำหรับวงการ computer vision</mark> มี 60 ล้าน parameter และ 650,000 neuron</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p05.png" alt="Lecture 8 หน้า 5: AlexNet: สถาปัตยกรรมและตาราง layer" loading="lazy">
 <figcaption>Lecture 8 หน้า 5 — AlexNet: สถาปัตยกรรมและตาราง layer</figcaption>
 </figure>
+<p>คอลัมน์ Size ของตารางลดเป็น 227 → 55 → 27 → 13 → 6 คำนวณด้วยสูตรขนาด output ทีละขั้น</p>
 
-<p>คอลัมน์ Size ของตารางลดเป็น 227 → 55 → 27 → 13 → 6 คำนวณด้วยสูตรขนาด output ทีละขั้น และ dense ชั้นแรกกิน parameter มากกว่าครึ่งของทั้งโมเดล</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>ชั้น</th><th>คำนวณ</th></tr>
+<tr><td>C1 96 filter 11×11 stride 4 valid</td><td>⌊(227 − 11)/4⌋ + 1 = 55 · parameter (11·11·3 + 1)·96 = 34,944</td></tr>
+<tr><td>max pool 3×3 stride 2</td><td>⌊(55 − 3)/2⌋ + 1 = 27</td></tr>
+<tr><td>C3 same แล้ว pool</td><td>27 → 13</td></tr>
+<tr><td>C5–C7 same แล้ว pool</td><td>13 → 6</td></tr>
+<tr><td>flatten</td><td>6·6·256 = 9,216</td></tr>
+<tr><td>F8 dense 4,096</td><td>9,216·4,096 + 4,096 = 37,752,832 มากกว่าครึ่งของ 62 ล้าน</td></tr>
+</table>
+</div>
 
-<p class="num">C1 96 filter 11×11 stride 4 valid: ⌊(227 − 11)/4⌋ + 1 = 55 · parameter (11·11·3 + 1)·96 = 34,944 · max pool 3×3 stride 2: ⌊(55 − 3)/2⌋ + 1 = 27 · C3 same คง 27 แล้ว pool ได้ 13 · C5–C7 same คง 13 แล้ว pool ได้ 6 · flatten 6·6·256 = 9,216 · F8 dense 4,096: 9,216·4,096 + 4,096 = 37,752,832 มากกว่าครึ่งของ 62 ล้าน</p>
-
-<p>AlexNet <mark class="src" data-p="6" title="deeper">ลึกกว่า</mark> LeNet คือมี 8 weight layer: 5 CONV + 3 FC เทคนิคใหม่ที่ทำให้ลึกได้:</p>
+<p>AlexNet <mark class="src" data-p="6" title="deeper">ลึกกว่า</mark> LeNet คือมี 8 weight layer 5 CONV + 3 FC เทคนิคใหม่ที่ทำให้ลึกได้</p>
 
 <table>
 <tr><th>เทคนิค</th><th>แก้อะไร</th></tr>
 <tr><td><mark class="src" data-p="6" title="ReLU">ReLU</mark></td><td>บรรเทา vanishing gradient เมื่อเทียบกับ sigmoid หรือ tanh ดู Lesson 5</td></tr>
-<tr><td><mark class="src" data-p="6" title="drop-out">dropout</mark>, <mark class="src" data-p="6" title="data augmentation">data augmentation</mark>, <mark class="src" data-p="6" title="l2 regularizations">L2 regularization</mark></td><td>สามเทคนิคเพื่อ <mark class="src" data-p="6" title="overcome overfitting">เอาชนะ overfitting</mark></td></tr>
+<tr><td><mark class="src" data-p="6" title="drop-out">dropout</mark>, <mark class="src" data-p="6" title="data augmentation">data augmentation</mark>, <mark class="src" data-p="6" title="l2 regularizations">L2 regularization</mark></td><td>สามเทคนิคเพื่อ<mark class="src" data-p="6" title="overcome overfitting">เอาชนะ overfitting</mark></td></tr>
 <tr><td>local response normalization · GPU GTX 580 สองตัว</td><td>เร่ง convergence · ลดเวลาเทรน</td></tr>
 <tr><td>ซ้อน conv ติดกัน C5, C6, C7</td><td>ตัวแรกที่ไม่วาง pooling หลังทุก conv</td></tr>
 </table>
 
-<p>ข้อเสีย: AlexNet มี <mark class="src" data-p="6" title="many hyperparameters to tune">hyperparameter ให้จูนเยอะมาก</mark> kernel 11, 5, 3 stride 4, 1 และ padding ต่างกันทุกชั้น เป็นโจทย์ที่ VGG แก้ โค้ดบนสไลด์คือ <mark class="src" data-p="6" title="AlexNet implementation in Keras (not totally similar to original)">AlexNet ใน Keras ซึ่งไม่เหมือนต้นฉบับทั้งหมด</mark></p>
+<p>ข้อเสียคือ AlexNet มี<mark class="src" data-p="6" title="many hyperparameters to tune">hyperparameter ให้จูนเยอะมาก</mark> kernel 11, 5, 3 stride 4, 1 และ padding ต่างกันทุกชั้น เป็นโจทย์ที่ VGG แก้ โค้ดบนสไลด์คือ<mark class="src" data-p="6" title="AlexNet implementation in Keras (not totally similar to original)">AlexNet ใน Keras ซึ่งไม่เหมือนต้นฉบับทั้งหมด</mark></p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p06.png" alt="Lecture 8 หน้า 6: AlexNet Key Takeaways และโค้ด Keras" loading="lazy">
 <figcaption>Lecture 8 หน้า 6 — AlexNet Key Takeaways และโค้ด Keras</figcaption>
 </figure>
-
-<p>โค้ดใช้ input 224 แทน 227 ชั้นแรกจึงได้ ⌊(224 − 11)/4⌋ + 1 = 54 ไม่ใช่ 55 นี่คือเหตุที่สไลด์กำกับว่าไม่เหมือนต้นฉบับ</p>
+<p>โค้ดใช้ input 224 แทน 227 ชั้นแรกได้ ⌊(224 − 11)/4⌋ + 1 = 54 ไม่ใช่ 55 นี่คือเหตุที่สไลด์กำกับว่าไม่เหมือนต้นฉบับ</p>
 
 <pre><code>model = Sequential()
 # C1 Convolutional Layer
@@ -178,15 +227,23 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <details class="check"><summary>input 227×227×3 ถ้าเปลี่ยน C1 เป็น 96 filter 11×11 stride 4 แต่ padding same จะได้กว้างเท่าใด และ parameter เปลี่ยนไหม</summary>
 <p>same กับ stride 4 ให้ ⌈227/4⌉ = 57 · parameter ยังเป็น (11·11·3 + 1)·96 = 34,944 เพราะ padding ไม่อยู่ในสูตร parameter</p>
 </details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. VGGNet และ Inception</h2>
 
-<h3 id="s2-vgg">2.1 VGGNet (2014): บล็อก 3×3 ซ้ำกันทั้ง network</h3>
+<div class="arc"><b>ปัญหา</b><span>AlexNet ตั้งค่าแต่ละชั้นไม่เหมือนกัน จูนยาก และ filter ใหญ่แพง</span><b>ทางแก้ในตอนนี้</b><span>VGG ใช้ 3×3 แบบเดียวซ้อนกัน · Inception ใช้หลายขนาดพร้อมกันและบีบ depth ด้วย 1×1</span></div>
 
-<p class="pic">AlexNet เหมือนบ้านที่ทุกห้องใช้อิฐคนละขนาด VGG ตัดสินใจใช้อิฐขนาดเดียวทั้งหลัง แล้วเพิ่มจำนวนชั้นแทน</p>
+<section class="card">
+<h3 id="s2-vgg"><small>2.1</small>VGGNet ปี 2014: บล็อก 3×3 ซ้ำกันทั้ง network</h3>
 
-<p>VGG จาก Visual Geometry Group ของ Oxford ได้ top-5 error 7.3% เป็น runner up ปี 2014 จุดเด่นคือ <mark class="src" data-p="7" title="uniform architecture">สถาปัตยกรรมสม่ำเสมอ</mark> และ <mark class="src" data-p="7" title="reduced filter size">ลดขนาด filter</mark> เทียบกับ AlexNet เพื่อเรียนเร็วขึ้นและทน overfitting มากขึ้น VGG ใช้ <mark class="src" data-p="8" title="one uniform configuration">ค่าตั้งเดียวทั้ง network</mark>:</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>receptive field</dfn>บริเวณของ input ที่ค่าหนึ่งค่ามองเห็น</span></div>
+
+<p class="pic">AlexNet เหมือนบ้านที่ทุกห้องใช้อิฐคนละขนาด VGG ใช้อิฐขนาดเดียวทั้งหลัง แล้วเพิ่มจำนวนชั้นแทน</p>
+
+<p class="lead">3×3 สองชั้นเห็นเท่า 5×5 หนึ่งชั้น แต่ parameter น้อยกว่าและมี nonlinear มากกว่า</p>
+
+<p>VGG จาก Visual Geometry Group ของ Oxford ได้ top-5 error 7.3% เป็น runner up ปี 2014 จุดเด่นคือ<mark class="src" data-p="7" title="uniform architecture">สถาปัตยกรรมสม่ำเสมอ</mark>และ<mark class="src" data-p="7" title="reduced filter size">ลดขนาด filter</mark>เทียบกับ AlexNet เพื่อเรียนเร็วขึ้นและทน overfitting มากขึ้น VGG ใช้<mark class="src" data-p="8" title="one uniform configuration">ค่าตั้งเดียวทั้ง network</mark></p>
 
 <table>
 <tr><th>layer</th><th>ค่าตั้ง</th></tr>
@@ -194,20 +251,29 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <tr><td>pooling ทุกชั้น</td><td>pool 2×2, stride 2</td></tr>
 </table>
 
-<p>ผลคือ <mark class="src" data-p="8" title="easy to understand and implement">เข้าใจและเขียนง่าย</mark> VGG แทน filter ใหญ่ของ AlexNet คือ 11 และ 5 ด้วย <mark class="src" data-p="8" title="multiple 3 × 3 filters">filter 3×3 หลายชั้นต่อกัน</mark> receptive field เท่าเดิม แต่มี nonlinear layer มากขึ้น จึง <mark class="src" data-p="8" title="learn more complex features at a lower cost">เรียน feature ซับซ้อนขึ้นด้วยต้นทุนต่ำกว่า</mark></p>
+<p>ผลคือ<mark class="src" data-p="8" title="easy to understand and implement">เข้าใจและเขียนง่าย</mark> VGG แทน filter ใหญ่ 11 และ 5 ของ AlexNet ด้วย<mark class="src" data-p="8" title="multiple 3 × 3 filters">filter 3×3 หลายชั้นต่อกัน</mark> receptive field เท่าเดิม แต่มี nonlinear layer มากขึ้น เลย<mark class="src" data-p="8" title="learn more complex features at a lower cost">เรียน feature ซับซ้อนขึ้นด้วยต้นทุนต่ำกว่า</mark></p>
 
 <figure class="viz"><img src="../assets/viz/l8-receptive.svg" alt="3x3 สองชั้นมองเห็น 5x5 และ parameter น้อยกว่า"></figure>
-<p>ค่าหนึ่งในชั้นที่สองมองชั้นแรก 3×3 แต่ละค่าในชั้นแรกมอง input 3×3 ที่เหลื่อมกันทีละ 1 ช่อง รวมเห็น 5×5 พอดี เทียบ parameter ที่ 64 channel: 5×5 ชั้นเดียว 102,464 กับ 3×3 สองชั้น 73,856</p>
+<p>ค่าหนึ่งในชั้นที่สองมองชั้นแรก 3×3 แต่ละค่าในชั้นแรกมอง input 3×3 ที่เหลื่อมกันทีละ 1 ช่อง รวมเห็น 5×5 พอดี</p>
 
+<div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[\text{receptive field ของ 3×3 ซ้อน } k \text{ ชั้น} = 3 + 2(k-1)\]</div>
-<p class="say">ทุกชั้นที่เพิ่มขยายมุมมองออก 2 ช่อง: สองชั้นเห็น 5 สามชั้นเห็น 7</p>
+<p class="say">ทุกชั้นที่เพิ่มขยายมุมมองออก 2 ช่อง สองชั้นเห็น 5 สามชั้นเห็น 7</p>
+</div>
+
+<div class="numbox">
+<table class="compact">
+<tr><th>ที่ 64 → 64 channel</th><th>parameter</th></tr>
+<tr><td>5×5 ชั้นเดียว</td><td>102,464</td></tr>
+<tr><td>3×3 สองชั้น</td><td>73,856</td></tr>
+</table>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p07.png" alt="Lecture 8 หน้า 7: VGG16: ขนาดลดครึ่ง channel เพิ่มสองเท่า" loading="lazy">
 <figcaption>Lecture 8 หน้า 7 — VGG16: ขนาดลดครึ่ง channel เพิ่มสองเท่า</figcaption>
 </figure>
-
-<p>VGG16 มีจังหวะเดียวตลอด: pool หนึ่งครั้ง ด้านลดครึ่ง channel เพิ่มเท่าตัวจนถึง 512 คือ 224×224×64 → 112×112×128 → 56×56×256 → 28×28×512 → 14×14×512 → 7×7×512 แล้วต่อ FC 4096, 4096, 1000</p>
+<p>VGG16 มีจังหวะเดียวตลอด pool หนึ่งครั้ง ด้านลดครึ่ง channel เพิ่มเท่าตัวจนถึง 512 คือ 224×224×64 → 112×112×128 → 56×56×256 → 28×28×512 → 14×14×512 → 7×7×512 แล้วต่อ FC 4096, 4096, 1000</p>
 
 <p class="trap">kernel เล็กซ้อนกันมี parameter น้อยกว่า kernel ใหญ่ตัวเดียว ไม่ใช่มากกว่า · VGG ใช้ parameter มากที่สุดในสี่ตัวที่เทียบคือ 138M เพราะ FC ใหญ่ ไม่ใช่เพราะ 3×3</p>
 
@@ -221,42 +287,69 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 8 — VGGNet Key Takeaways</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s2-inc">2.2 Inception และ GoogLeNet (2014): หลายขนาดพร้อมกัน</h3>
+<section class="card">
+<h3 id="s2-inc"><small>2.2</small>Inception และ GoogLeNet ปี 2014: หลายขนาดพร้อมกัน</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>inception module</dfn>บล็อกที่รัน filter หลายขนาดขนานกันแล้วต่อผล</span><span><dfn>bottleneck</dfn>conv 1×1 ที่ลด depth ก่อน kernel ใหญ่</span></div>
 
 <p class="pic">ไม่รู้ว่าควรใช้แว่นขยายขนาดไหน ก็ใช้ทุกขนาดพร้อมกันแล้วเอาผลมาวางเรียงกัน แต่ก่อนใช้แว่นใหญ่ บีบจำนวนแผ่นภาพลงก่อนเพื่อประหยัดแรง</p>
 
-<p>Inception มาจากบทความ <mark class="src" data-p="9" title="“Going Deeper with Convolutions”">"Going Deeper with Convolutions"</mark> ของ Google ปี 2014 รุ่นหนึ่งคือ <mark class="src" data-p="9" title="GoogLeNet">GoogLeNet</mark> ชนะ ILSVRC 2014 ด้วย top-5 error 6.67% เอกลักษณ์คือสร้าง <mark class="src" data-p="9" title="deeper neural network">network ที่ลึกขึ้น</mark> ซึ่ง <mark class="src" data-p="9" title="extract features at varying scales">สกัด feature ที่หลายขนาด</mark> และปรับ <mark class="src" data-p="9" title="utilization of the computing resources">การใช้ทรัพยากรคำนวณ</mark>ให้ดีขึ้น</p>
+<p class="lead">1×1 ลด depth ก่อน 5×5 ลดการคูณได้ราว 10 เท่า โดย output ขนาดเท่าเดิม</p>
 
-<p>inception module ส่ง input เข้า 4 ทางขนาน: conv 1×1 · conv 1×1 → 3×3 · conv 1×1 → 5×5 · max pool 3×3 → conv 1×1 ทุกทางใช้ stride 1 และ padding same กว้างสูงเท่ากันหมด แล้ว concatenate ตาม depth conv 1×1 เรียก bottleneck layer ใช้ลด depth ก่อน kernel ใหญ่</p>
+<p>Inception มาจากบทความ<mark class="src" data-p="9" title="“Going Deeper with Convolutions”">"Going Deeper with Convolutions"</mark>ของ Google ปี 2014 รุ่นหนึ่งคือ <mark class="src" data-p="9" title="GoogLeNet">GoogLeNet</mark> ชนะ ILSVRC 2014 ด้วย top-5 error 6.67% เอกลักษณ์คือสร้าง<mark class="src" data-p="9" title="deeper neural network">network ที่ลึกขึ้น</mark>ซึ่ง<mark class="src" data-p="9" title="extract features at varying scales">สกัด feature ที่หลายขนาด</mark> และปรับ<mark class="src" data-p="9" title="utilization of the computing resources">การใช้ทรัพยากรคำนวณ</mark>ให้ดีขึ้น</p>
+
+<table>
+<tr><th>inception module ส่ง input เข้า 4 ทางขนาน</th></tr>
+<tr><td>conv 1×1</td></tr>
+<tr><td>conv 1×1 → 3×3</td></tr>
+<tr><td>conv 1×1 → 5×5</td></tr>
+<tr><td>max pool 3×3 → conv 1×1</td></tr>
+</table>
+<p>ทุกทางใช้ stride 1 และ padding same กว้างสูงเท่ากันหมด แล้ว concatenate ตาม depth</p>
 
 <figure class="viz"><img src="../assets/viz/l8-bottleneck.svg" alt="naive 5x5 เทียบ bottleneck 1x1 แล้ว 5x5"></figure>
-<p>output เท่ากันคือ 28×28×32 แต่ทางล่างบีบ depth 192 เหลือ 16 ก่อน conv 5×5 จำนวนการคูณจึงลดจาก 120 ล้านเหลือ 12 ล้าน</p>
+<p>output เท่ากันคือ 28×28×32 แต่ทางล่างบีบ depth 192 เหลือ 16 ก่อน conv 5×5 จำนวนการคูณลดจาก 120 ล้านเหลือ 12 ล้าน</p>
 
+<div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[\text{จำนวนการคูณ} = (\text{ขนาด output}) \times (\text{ขนาด filter}) \times (\text{depth ของ input})\]</div>
-<p class="say">ทุกค่าของ output ต้องคูณ f×f ครั้งต่อ channel ของ input สไลด์เขียนว่า <mark class="src" data-p="10" title="number of multiplier operations = (output dimensions) * (filter dimensions) * (depth of input channel)">จำนวนการคูณ = มิติ output × มิติ filter × depth ของ channel input</mark></p>
+<p class="say">ทุกค่าของ output ต้องคูณ f×f ครั้งต่อ channel ของ input สไลด์เขียนว่า<mark class="src" data-p="10" title="number of multiplier operations = (output dimensions) * (filter dimensions) * (depth of input channel)">จำนวนการคูณ = มิติ output × มิติ filter × depth ของ channel input</mark></p>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p10.png" alt="Lecture 8 หน้า 10: Computational Cost of Naive Inception Module" loading="lazy">
 <figcaption>Lecture 8 หน้า 10 — Computational Cost of Naive Inception Module</figcaption>
 </figure>
+<div class="numbox">
+<table class="compact">
+<tr><th>แบบ</th><th>จำนวนการคูณ</th></tr>
+<tr><td>naive</td><td><mark class="src" data-p="10" title="number of multiplier operations = (28 x 28 x 32) x (5 x 5) x (192)">(28×28×32) × (5×5) × 192</mark> = 120,422,400</td></tr>
+<tr><td>bottleneck</td><td><mark class="src" data-p="10" title="number of multiplication operations = ((28 x 28 x 16) * (1 x 1 x 192)) + ((28 x 28 x 32) * (5 x 5 x 16))">(28×28×16)·(1×1×192) + (28×28×32)·(5×5×16)</mark> = <mark class="src" data-p="10" title="number of multiplication operations =(2,408,448 )+ (10,035,200)">2,408,448 + 10,035,200</mark> = <mark class="src" data-p="10" title="number of multiplication operations = 12,443,648">12,443,648</mark></td></tr>
+<tr><td>ลดลง</td><td>ราว 9.7 เท่า</td></tr>
+</table>
+</div>
 
-<p class="num">naive: <mark class="src" data-p="10" title="number of multiplier operations = (28 x 28 x 32) x (5 x 5) x (192)">(28×28×32) × (5×5) × 192</mark> = 120,422,400 · bottleneck: <mark class="src" data-p="10" title="number of multiplication operations = ((28 x 28 x 16) * (1 x 1 x 192)) + ((28 x 28 x 32) * (5 x 5 x 16))">(28×28×16)·(1×1×192) + (28×28×32)·(5×5×16)</mark> = <mark class="src" data-p="10" title="number of multiplication operations =(2,408,448 )+ (10,035,200)">2,408,448 + 10,035,200</mark> = <mark class="src" data-p="10" title="number of multiplication operations = 12,443,648">12,443,648</mark> · ลดราว 9.7 เท่า</p>
+<p class="trap">สไลด์พิมพ์ผลของ naive ว่า<mark class="src" data-p="10" title="number of multiplier operations = 120, 244, 400">120,244,400</mark>ซึ่งสลับหลัก ค่าถูกคือ 25,088 × 25 × 192 = 120,422,400 · อีกสามค่าบนสไลด์ถูกต้อง</p>
 
-<p class="trap">สไลด์พิมพ์ผลของ naive ว่า <mark class="src" data-p="10" title="number of multiplier operations = 120, 244, 400">120,244,400</mark> ซึ่งสลับหลัก ค่าถูกคือ 25,088 × 25 × 192 = 120,422,400 · อีกสามค่าบนสไลด์ถูกต้อง</p>
-
-<p>GoogLeNet มี 22 layer: ชุด CONV และ POOL ช่วงต้นเหมือน AlexNet, inception module 9 ตัว ตัวละ 2 layer มี max pool คั่นเป็นระยะ และ FC + softmax ท้าย GoogLeNet <mark class="src" data-p="11" title="deeper (wider)">ลึกกว่าและกว้างกว่า</mark> CNN ก่อนหน้ามาก แต่ parameter น้อยกว่า AlexNet 10 เท่า คือ 6 ล้านจาก 60 ล้าน รุ่นต่อมาคือ Inception-v3 และ Inception-v4</p>
+<p>GoogLeNet มี 22 layer ชุด CONV และ POOL ช่วงต้นเหมือน AlexNet · inception module 9 ตัว ตัวละ 2 layer มี max pool คั่นเป็นระยะ · FC + softmax ท้าย GoogLeNet <mark class="src" data-p="11" title="deeper (wider)">ลึกกว่าและกว้างกว่า</mark> CNN ก่อนหน้ามาก แต่ parameter น้อยกว่า AlexNet 10 เท่า คือ 6 ล้านจาก 60 ล้าน รุ่นต่อมาคือ Inception-v3 และ Inception-v4</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p11.png" alt="Lecture 8 หน้า 11: GoogLeNet Architecture: ตาราง inception (3a), (3b)" loading="lazy">
 <figcaption>Lecture 8 หน้า 11 — GoogLeNet Architecture: ตาราง inception (3a), (3b)</figcaption>
 </figure>
-
 <p>depth ของ output module = ผลบวก channel ปลายทางของ 4 ทาง ค่า reduce เป็นขั้นกลาง ไม่ถูกนำมาต่อ</p>
 
-<p class="num">inception (3a): 1×1 = 64, 3×3 = 128, 5×5 = 32, pool proj = 32 รวม 256 ได้ 28×28×256 · inception (3b): 128 + 192 + 96 + 64 = 480 ได้ 28×28×480 · กว้างสูงคง 28 เพราะทุกทางใช้ same</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>module</th><th>1×1 + 3×3 + 5×5 + pool proj</th><th>output</th></tr>
+<tr><td>inception 3a</td><td>64 + 128 + 32 + 32 = 256</td><td>28×28×256</td></tr>
+<tr><td>inception 3b</td><td>128 + 192 + 96 + 64 = 480</td><td>28×28×480</td></tr>
+</table>
+<p>กว้างสูงคง 28 เพราะทุกทางใช้ same</p>
+</div>
 
-<p>สรุปของสไลด์: แทนที่จะเลือกขนาด filter และตำแหน่ง pooling ให้ <mark class="src" data-p="12" title="apply all of them">ใช้ทั้งหมดพร้อมกัน</mark> ในบล็อกเดียว เรียกว่า <mark class="src" data-p="12" title="Inception Module">Inception Module</mark> แล้วสร้าง network ด้วยการ <mark class="src" data-p="12" title="stacking the inception modules on top of each other">ซ้อน inception module ทับกัน</mark> · <mark class="src" data-p="12" title="1x1 CONV layer">1x1 CONV layer</mark> คง H และ W แต่เปลี่ยน depth วางก่อน 3×3 และ 5×5 เพื่อ <mark class="src" data-p="12" title="reduce their depth">ลด depth</mark> ซึ่ง <mark class="src" data-p="12" title="reduce the number of operations">ลดจำนวนการคำนวณ</mark></p>
+<p>สรุปของสไลด์ แทนที่จะเลือกขนาด filter และตำแหน่ง pooling ให้<mark class="src" data-p="12" title="apply all of them">ใช้ทั้งหมดพร้อมกัน</mark>ในบล็อกเดียว เรียกว่า <mark class="src" data-p="12" title="Inception Module">Inception Module</mark> แล้วสร้าง network ด้วยการ<mark class="src" data-p="12" title="stacking the inception modules on top of each other">ซ้อน inception module ทับกัน</mark> · <mark class="src" data-p="12" title="1x1 CONV layer">1x1 CONV layer</mark> คง H และ W แต่เปลี่ยน depth วางก่อน 3×3 และ 5×5 เพื่อ<mark class="src" data-p="12" title="reduce their depth">ลด depth</mark> ซึ่ง<mark class="src" data-p="12" title="reduce the number of operations">ลดจำนวนการคำนวณ</mark></p>
 
 <p class="trap">1×1 conv ไม่ลดกว้าง×สูง ลดแค่ depth · concatenate ตาม depth คือบวกจำนวน channel ไม่ใช่บวกค่าใน feature map</p>
 
@@ -274,18 +367,28 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 12 — Inception Key Takeaways</figcaption>
 </figure>
 </div></details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. ResNet และตารางเปรียบเทียบ</h2>
 
-<h3 id="s3-block">3.1 Residual block</h3>
+<div class="arc"><b>ปัญหา</b><span>network ลึกเกินไป gradient หายระหว่างทาง เทรนไม่ขึ้น</span><b>ทางแก้ในตอนนี้</b><span>บวก input เข้ากับ output ของบล็อก gradient มีทางลัดย้อนกลับ</span></div>
 
-<p class="pic">เวลาแก้รายงานฉบับร่าง ไม่ต้องเขียนใหม่ทั้งฉบับ แค่เขียนส่วนที่ต้องแก้แล้วแปะทับฉบับเดิม ถ้าไม่มีอะไรต้องแก้ ฉบับเดิมก็ผ่านไปเลย</p>
+<section class="card">
+<h3 id="s3-block"><small>3.1</small>Residual block</h3>
 
-<p>ResNet ของ Microsoft Research ชนะ ILSVRC 2015 ด้วย top-5 error 4.49% ใช้ <mark class="src" data-p="13" title="skip (or shortcut) connections">skip connection หรือ shortcut connection</mark> ข้ามทุกสอง CONV layer ได้ <mark class="src" data-p="13" title="residual blocks">residual block</mark> ซึ่งแก้ <mark class="src" data-p="13" title="vanishing gradient problem">ปัญหา vanishing gradient</mark> ทำให้เทรน network 50, 101, 152 weight layer ได้</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>skip connection</dfn>ทางลัดที่ส่ง input ข้ามไปบวกกับ output</span><span><dfn>residual</dfn>ส่วนที่ต้องเพิ่มจาก input</span></div>
 
+<p class="pic">แก้รายงานฉบับร่าง ไม่ต้องเขียนใหม่ทั้งฉบับ แค่เขียนส่วนที่ต้องแก้แล้วแปะทับฉบับเดิม ถ้าไม่มีอะไรต้องแก้ ฉบับเดิมก็ผ่านไปเลย</p>
+
+<p class="lead">พจน์ +x ทำให้ gradient ไหลกลับได้เสมอ network ลึก 152 ชั้นเลยเทรนได้</p>
+
+<p>ResNet ของ Microsoft Research ชนะ ILSVRC 2015 ด้วย top-5 error 4.49% ใช้<mark class="src" data-p="13" title="skip (or shortcut) connections">skip connection หรือ shortcut connection</mark>ข้ามทุกสอง CONV layer ได้<mark class="src" data-p="13" title="residual blocks">residual block</mark> ซึ่งแก้<mark class="src" data-p="13" title="vanishing gradient problem">ปัญหา vanishing gradient</mark> เทรน network 50, 101, 152 weight layer ได้</p>
+
+<div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[h(x) = \net{f(x)} + x\]</div>
-<p class="say">output ของบล็อก = ส่วนที่สอง layer เรียน บวก input เดิม สอง layer เรียนแค่ "ส่วนที่ต้องเพิ่มจาก x"</p>
+<p class="say">output ของบล็อก คือส่วนที่สอง layer เรียน บวก input เดิม สอง layer เรียนแค่ส่วนที่ต้องเพิ่มจาก x</p>
+</div>
 
 <table class="sym">
 <tr><td>\(x\)</td><td>input ของบล็อก</td></tr>
@@ -296,44 +399,64 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figure class="viz"><img src="../assets/viz/l8-residual.svg" alt="บล็อกธรรมดาเทียบ residual block"></figure>
 <p>ตอน backprop บล็อกธรรมดาส่ง gradient ต่อเท่ากับ ∂f/∂x ถ้าเล็ก gradient ก็หาย residual block ได้ ∂f/∂x + 1 เสมอ พจน์ +1 คือทางลัดที่ gradient ไหลกลับโดยไม่ถูกคูณด้วยค่าเล็ก</p>
 
-<p class="num">ไม่มี skip: ตัวคูณ 0.8 ทุกชั้น 50 ชั้นได้ 0.8⁵⁰ ≈ 0.000014 · มี skip และ ∂f/∂x = 0.01: บล็อกธรรมดาส่ง 0.01 · residual ส่ง 1.01 · ถ้า weight เป็น 0 ทั้งหมด: f(x) = 0 จึง h(x) = x บล็อกกลายเป็น identity</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>กรณี</th><th>ผล</th></tr>
+<tr><td>ไม่มี skip ตัวคูณ 0.8 ทุกชั้น 50 ชั้น</td><td>0.8⁵⁰ ≈ 0.000014</td></tr>
+<tr><td>∂f/∂x = 0.01 บล็อกธรรมดา · residual</td><td>0.01 · 1.01</td></tr>
+<tr><td>weight เป็น 0 ทั้งหมด</td><td>f(x) = 0 ได้ h(x) = x บล็อกกลายเป็น identity</td></tr>
+</table>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p13.png" alt="Lecture 8 หน้า 13: ResNet: residual block และ layer ที่ block backprop" loading="lazy">
 <figcaption>Lecture 8 หน้า 13 — ResNet: residual block และ layer ที่ block backprop</figcaption>
 </figure>
-
-<p>รูปขวาบนสไลด์มี layer ที่ถูกกากบาทว่า block backpropagation แต่ layer ก่อนหน้ายังเรียนต่อได้ เพราะ gradient อ้อมผ่าน skip connection</p>
+<p>รูปขวามี layer ที่ถูกกากบาทว่า block backpropagation แต่ layer ก่อนหน้ายังเรียนต่อได้ เพราะ gradient อ้อมผ่าน skip connection</p>
 
 <p class="trap">skip connection บวก x เข้าไป ไม่ได้คูณ และไม่ได้ลด parameter · ประโยชน์หลักคือ gradient ไหล ไม่ใช่ทำให้โมเดลเล็ก</p>
+</section>
 
-<h3 id="s3-arch">3.2 ResNet-34 ถึง ResNet-152</h3>
+<section class="card">
+<h3 id="s3-arch"><small>3.2</small>ResNet-34 ถึง ResNet-152</h3>
 
-<p>รุ่นที่ชนะใช้ <mark class="src" data-p="14" title="152 layers">152 layer</mark> ตัวอย่างบนสไลด์คือ <mark class="src" data-p="14" title="Resnet-34">ResNet-34</mark> ต้นและท้ายเหมือน GoogLeNet แต่ไม่มี dropout ตรงกลางคือ residual unit ซ้อนกัน แต่ละ unit มี conv 3×3 สองชั้นพร้อม BN และ ReLU stride 1 padding same มี <mark class="src" data-p="14" title="no pooling layers">ไม่มี pooling layer</mark> ใน <mark class="src" data-p="14" title="residual block">residual block</mark> รุ่น 50, 101, 152 ใช้ <mark class="src" data-p="14" title="1x1 convolutional layers">1x1 convolutional layer</mark> เป็น bottleneck แบบ Inception</p>
+<p class="lead">ตัวเลขในชื่อรุ่นคือจำนวน weight layer นับได้จากตาราง</p>
+
+<p>รุ่นที่ชนะใช้<mark class="src" data-p="14" title="152 layers">152 layer</mark> ตัวอย่างบนสไลด์คือ <mark class="src" data-p="14" title="Resnet-34">ResNet-34</mark> ต้นและท้ายเหมือน GoogLeNet แต่ไม่มี dropout ตรงกลางคือ residual unit ซ้อนกัน แต่ละ unit มี conv 3×3 สองชั้นพร้อม BN และ ReLU stride 1 padding same <mark class="src" data-p="14" title="no pooling layers">ไม่มี pooling layer</mark>ใน<mark class="src" data-p="14" title="residual block">residual block</mark> รุ่น 50, 101, 152 ใช้ <mark class="src" data-p="14" title="1x1 convolutional layers">1x1 convolutional layer</mark> เป็น bottleneck แบบ Inception</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p14.png" alt="Lecture 8 หน้า 14: ResNet Architecture: ResNet-34 และตารางรุ่น" loading="lazy">
 <figcaption>Lecture 8 หน้า 14 — ResNet Architecture: ResNet-34 และตารางรุ่น</figcaption>
 </figure>
+<div class="numbox">
+<p>conv แรก 1 ชั้น + บล็อกทุก stage × ชั้นต่อบล็อก + FC 1 ชั้น</p>
+<table class="compact">
+<tr><th>รุ่น</th><th>นับ</th></tr>
+<tr><td>ResNet-34 บล็อกละ 2 ชั้น</td><td>1 + (3 + 4 + 6 + 3) × 2 + 1 = 34</td></tr>
+<tr><td>ResNet-50 บล็อก bottleneck 3 ชั้น</td><td>1 + (3 + 4 + 6 + 3) × 3 + 1 = 50</td></tr>
+<tr><td>ResNet-152 บล็อก 3, 8, 36, 3</td><td>1 + 50 × 3 + 1 = 152</td></tr>
+</table>
+</div>
 
-<p>ตัวเลขในชื่อรุ่นคือจำนวน weight layer นับจากตาราง: conv แรก 1 ชั้น + บล็อกทุก stage × ชั้นต่อบล็อก + FC 1 ชั้น</p>
-
-<p class="num">ResNet-34: 1 + (3 + 4 + 6 + 3) × 2 + 1 = 34 · ResNet-50 ใช้บล็อก bottleneck 3 ชั้น: 1 + (3 + 4 + 6 + 3) × 3 + 1 = 50 · ResNet-152 บล็อก 3, 8, 36, 3: 1 + 50 × 3 + 1 = 152</p>
-
-<p>สรุปของสไลด์: ResNet สร้าง <mark class="src" data-p="15" title="deeper networks">network ที่ลึกกว่า</mark> ทุกตัวก่อนหน้า นำเสนอ <mark class="src" data-p="15" title="skip connections">skip connection</mark> ที่เรียก <mark class="src" data-p="15" title="residual module">residual module</mark> ใช้ <mark class="src" data-p="15" title="batch normalization">batch normalization</mark> หนักมาก และเทรน network หลายร้อยชั้นได้</p>
+<p>สรุปของสไลด์ ResNet สร้าง<mark class="src" data-p="15" title="deeper networks">network ที่ลึกกว่า</mark>ทุกตัวก่อนหน้า นำเสนอ<mark class="src" data-p="15" title="skip connections">skip connection</mark>ที่เรียก <mark class="src" data-p="15" title="residual module">residual module</mark> ใช้ <mark class="src" data-p="15" title="batch normalization">batch normalization</mark> หนักมาก และเทรน network หลายร้อยชั้นได้</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p15.png" alt="Lecture 8 หน้า 15: ResNet Key Takeaways: ตารางสรุป 5 รุ่น" loading="lazy">
 <figcaption>Lecture 8 หน้า 15 — ResNet Key Takeaways: ตารางสรุป 5 รุ่น</figcaption>
 </figure>
-
-<p>ตารางท้ายสไลด์คือคู่ตัวเลขชุดเดียวกับรูปแท่งตอน 1.1 เพิ่ม LeNet 5 layer ที่ไม่มี error เพราะไม่ได้แข่ง หมายเหตุใต้ตาราง: Inception-v4 รวม GoogLeNet กับ ResNet ได้ top-5 error ใกล้ 3%</p>
+<p>ตารางท้ายสไลด์คือคู่ตัวเลขชุดเดียวกับรูปแท่งการ์ด 1.1 เพิ่ม LeNet 5 layer ที่ไม่มี error เพราะไม่ได้แข่ง หมายเหตุใต้ตาราง Inception-v4 รวม GoogLeNet กับ ResNet ได้ top-5 error ใกล้ 3%</p>
 
 <details class="check"><summary>ResNet-101 ใช้บล็อก bottleneck 3, 4, 23, 3 นับได้กี่ weight layer</summary>
 <p>1 + (3 + 4 + 23 + 3) × 3 + 1 = 1 + 99 + 1 = 101</p>
 </details>
+</section>
 
-<h3 id="s3-cmp">3.3 เทียบสี่ตัว: accuracy, parameter, FLOP</h3>
+<section class="card">
+<h3 id="s3-cmp"><small>3.3</small>เทียบสี่ตัว: accuracy, parameter, FLOP</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>FLOP</dfn>จำนวนการคำนวณของ forward pass หนึ่งครั้ง</span></div>
+
+<p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> accuracy สูงขึ้นไม่จำเป็นต้องใช้ parameter มากขึ้น</p>
 
 <table>
 <tr><th>Network</th><th>จุดเด่น</th><th>top-5 accuracy</th><th>Parameters</th><th>FLOP</th></tr>
@@ -343,34 +466,37 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <tr><td>ResNet-152 2015</td><td>Shortcut connections</td><td>95.51%</td><td>60.3M</td><td>11B</td></tr>
 </table>
 
-<p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> accuracy สูงขึ้นไม่จำเป็นต้องใช้ parameter มากขึ้น</p>
-
 <figure class="thumb">
 <img src="../assets/slides/dl8-p16.png" alt="Lecture 8 หน้า 16: Comparison: accuracy, parameters, FLOP" loading="lazy">
 <figcaption>Lecture 8 หน้า 16 — Comparison: accuracy, parameters, FLOP</figcaption>
 </figure>
-
-<p>Inception ชนะ VGG 1 จุดด้วย parameter น้อยกว่าราว 21.6 เท่า คือ 6.4M กับ 138M และ FLOP น้อยกว่าราว 9.8 เท่า และ ResNet-152 ลึกเกือบ 10 เท่าของ VGG16 แต่ parameter ไม่ถึงครึ่ง FLOP คือจำนวนการคำนวณของ forward pass หนึ่งครั้ง accuracy กับ error สัมพันธ์กัน: 100 − 95.51 = 4.49%</p>
+<p>Inception ชนะ VGG 1 จุดด้วย parameter น้อยกว่าราว 21.6 เท่า และ FLOP น้อยกว่าราว 9.8 เท่า ResNet-152 ลึกเกือบ 10 เท่าของ VGG16 แต่ parameter ไม่ถึงครึ่ง accuracy กับ error สัมพันธ์กัน 100 − 95.51 = 4.49%</p>
 
 <p class="trap">ตัวที่ parameter มากที่สุดคือ VGG ไม่ใช่ ResNet-152 · ตัวที่ parameter น้อยที่สุดคือ Inception</p>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Modern CNNs และหลักออกแบบ</h2>
 
-<h3 id="s4-modern">4.1 ไม่ใช่แค่ลึกขึ้น</h3>
+<div class="arc"><b>ปัญหา</b><span>ลึกขึ้นอย่างเดียวแพงขึ้นเรื่อยๆ ใช้บนมือถือไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>แยก conv เป็นสองขั้น ใช้ feature ซ้ำ และ scale อย่างมีหลัก</span></div>
 
-<p>CNN ยุคใหม่ไม่ได้แค่ "ทำให้ลึกขึ้น" แต่ต้องสมดุล accuracy, parameter, การคำนวณ, memory และความเร็วตอน inference</p>
+<section class="card">
+<h3 id="s4-modern"><small>4.1</small>ไม่ใช่แค่ลึกขึ้น</h3>
+
+<p class="lead">CNN ยุคใหม่ต้องสมดุล accuracy, parameter, การคำนวณ, memory และความเร็วตอน inference</p>
 
 <table>
 <tr><th>รุ่น</th><th>แนวคิดหลัก</th></tr>
 <tr><td>Xception</td><td>depthwise separable convolution</td></tr>
 <tr><td>MobileNet</td><td>depthwise separable convolution เพื่อโมเดลเบาและเร็ว ใช้ในมือถือและเว็บ</td></tr>
-<tr><td>DenseNet</td><td>dense connection: output ของทุก layer ป้อนให้ทุก layer ถัดไปใน block เดียวกัน คือ feature reuse</td></tr>
+<tr><td>DenseNet</td><td>dense connection output ของทุก layer ป้อนให้ทุก layer ถัดไปใน block เดียวกัน คือ feature reuse</td></tr>
 <tr><td>EfficientNet ปี 2019</td><td>compound scaling เพิ่ม depth + width + resolution ร่วมกันอย่างมีหลัก</td></tr>
 <tr><td>ConvNeXt ปี 2020</td><td>ConvNet ล้วนที่ปรับ ResNet-50 ตามแนวคิด Transformer ทีละขั้น จนชนะ Swin</td></tr>
 </table>
 
-<p class="num">สมมติ DenseNet: input ของ block 64 channel ทุก layer ให้ output 32 channel · layer 4 รับ concatenation ของ input กับ output layer 1, 2, 3 = 64 + 32 + 32 + 32 = 160 channel</p>
+<div class="numbox">
+<p>สมมติ DenseNet input ของ block 64 channel ทุก layer ให้ output 32 channel layer 4 รับ concatenation ของ input กับ output layer 1, 2, 3 = 64 + 32 + 32 + 32 = 160 channel</p>
+</div>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 17, 19)</summary><div class="gallery">
 <figure>
@@ -382,12 +508,18 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 19 — Other Noteworthy Architectures: MobileNet, DenseNet, EfficientNet, ConvNeXt</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s4-sep">4.2 Xception และ depthwise separable convolution</h3>
+<section class="card">
+<h3 id="s4-sep"><small>4.2</small>Xception และ depthwise separable convolution</h3>
 
-<p class="pic">conv ปกติหาทั้ง "รูปทรงในแผ่นภาพ" และ "การผสมข้ามแผ่น" ในขั้นเดียว separable conv แยกเป็นสองงาน: หารูปทรงทีละแผ่นก่อน แล้วค่อยผสมข้ามแผ่นด้วย 1×1</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>depthwise</dfn>filter 1 ตัวต่อ 1 channel ไม่ผสม channel</span><span><dfn>pointwise</dfn>conv 1×1 ผสมข้าม channel</span></div>
 
-<p>Xception คือ eXtreme Inception ของ Chollet ปี 2016 ชนะ Inception-v3 ชัดเจนบนงาน 350 ล้านภาพ 17,000 class รวมแนวคิด GoogLeNet กับ ResNet แบบ Inception-v4 แต่แทน inception module ด้วย <mark class="src" data-p="18" title="depthwise separable convolutional layer">depthwise separable convolutional layer</mark> สมมติฐานคือ <mark class="src" data-p="18" title="spatial patterns and cross-channel patterns can be modeled separately">pattern เชิงพื้นที่กับ pattern ข้าม channel แยกกันโมเดลได้</mark> ผลคือใช้ <mark class="src" data-p="18" title="fewer parameters">parameter น้อยกว่า</mark> ลด overfitting ใช้ memory และการคำนวณน้อยกว่า และมักทำงานดีกว่า</p>
+<p class="pic">conv ปกติหาทั้งรูปทรงในแผ่นภาพและการผสมข้ามแผ่นในขั้นเดียว separable conv แยกเป็นสองงาน หารูปทรงทีละแผ่นก่อน แล้วค่อยผสมข้ามแผ่นด้วย 1×1</p>
+
+<p class="lead">แยกสองขั้นแล้ว parameter ลดราว 8 เท่า output shape เท่าเดิม</p>
+
+<p>Xception คือ eXtreme Inception ของ Chollet ปี 2016 ชนะ Inception-v3 ชัดเจนบนงาน 350 ล้านภาพ 17,000 class รวมแนวคิด GoogLeNet กับ ResNet แบบ Inception-v4 แต่แทน inception module ด้วย <mark class="src" data-p="18" title="depthwise separable convolutional layer">depthwise separable convolutional layer</mark> สมมติฐานคือ<mark class="src" data-p="18" title="spatial patterns and cross-channel patterns can be modeled separately">pattern เชิงพื้นที่กับ pattern ข้าม channel แยกกันโมเดลได้</mark> ผลคือใช้<mark class="src" data-p="18" title="fewer parameters">parameter น้อยกว่า</mark> ลด overfitting ใช้ memory และการคำนวณน้อยกว่า และมักทำงานดีกว่า</p>
 
 <table>
 <tr><th>ส่วน</th><th>ทำอะไร</th><th>parameter ที่ 64 → 128, 3×3</th></tr>
@@ -401,18 +533,21 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <img src="../assets/slides/dl8-p18.png" alt="Lecture 8 หน้า 18: Xception: depthwise separable convolution" loading="lazy">
 <figcaption>Lecture 8 หน้า 18 — Xception: depthwise separable convolution</figcaption>
 </figure>
+<p>ตัวเลขในตารางคือค่าที่ Keras รายงาน <code>SeparableConv2D(128, 3)</code> บน input 64 channel ให้ 8,896 ส่วน <code>Conv2D(128, 3)</code> ให้ 73,856 ต่างกันราว 8.3 เท่า</p>
 
-<p>ตัวเลขในตารางคือค่าที่ Keras รายงาน: <code>SeparableConv2D(128, 3)</code> บน input 64 channel ให้ 8,896 ส่วน <code>Conv2D(128, 3)</code> ให้ 73,856 ต่างกันราว 8.3 เท่า output shape เท่ากัน</p>
-
-<p class="trap">depthwise ไม่ผสม channel เลย จำนวน output channel ของส่วนนี้ = input channel การผสมข้าม channel เกิดที่ pointwise 1×1</p>
+<p class="trap">depthwise ไม่ผสม channel เลย output channel ของส่วนนี้ = input channel การผสมข้าม channel เกิดที่ pointwise 1×1</p>
 
 <details class="check"><summary>SeparableConv2D(64, 3) บน input 32 channel มี parameter เท่าใด</summary>
 <p>depthwise 3·3·32 = 288 · pointwise 32·64 + 64 = 2,112 · รวม 2,400 เทียบ Conv2D ปกติ (9·32 + 1)·64 = 18,496</p>
 </details>
+</section>
 
-<h3 id="s4-design">4.3 จะสร้าง CNN เอง หรือยืมของคนอื่น</h3>
+<section class="card">
+<h3 id="s4-design"><small>4.3</small>จะสร้าง CNN เอง หรือยืมของคนอื่น</h3>
 
-<p>มีสองทาง: <mark class="src" data-p="20" title="1. Build model from scratch">1. สร้างโมเดลเองตั้งแต่ศูนย์</mark> หรือ <mark class="src" data-p="20" title="2. Use transfer learning">2. ใช้ transfer learning</mark> โดยเฉพาะเมื่อ dataset เล็ก หลักสร้างเองจากหนังสือ Deep Learning with Python:</p>
+<p class="lead">dataset เล็กให้ยืมโมเดลที่เทรนแล้ว ถ้าสร้างเองให้ตามหลักหกข้อ</p>
+
+<p>มีสองทาง <mark class="src" data-p="20" title="1. Build model from scratch">1. สร้างโมเดลเองตั้งแต่ศูนย์</mark> หรือ <mark class="src" data-p="20" title="2. Use transfer learning">2. ใช้ transfer learning</mark> โดยเฉพาะเมื่อ dataset เล็ก หลักสร้างเองจากหนังสือ Deep Learning with Python</p>
 
 <table>
 <tr><th>หลัก</th><th>เหตุผล</th></tr>
@@ -424,7 +559,7 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <tr><td>แทน Conv2D ด้วย SeparableConv2D อาจช่วย</td><td>parameter น้อยกว่า แบบ Xception</td></tr>
 </table>
 
-<p>ใช้ <mark class="src" data-p="20" title="hyperparameter tuning">hyperparameter tuning</mark> จาก Lesson 6 หาค่าได้ สไลด์มีตัวอย่างใน <mark class="src" data-p="20" title="link">ลิงก์</mark> แต่ใช้เวลามาก วิธีที่นิยมคือต่อยอดจากสถาปัตยกรรมที่มีอยู่แล้ว</p>
+<p>ใช้ <mark class="src" data-p="20" title="hyperparameter tuning">hyperparameter tuning</mark> จาก Lesson 6 หาค่าได้ สไลด์มีตัวอย่างใน<mark class="src" data-p="20" title="link">ลิงก์</mark> แต่ใช้เวลามาก วิธีที่นิยมคือต่อยอดจากสถาปัตยกรรมที่มีอยู่แล้ว</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 20)</summary><div class="gallery">
 <figure>
@@ -432,29 +567,37 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 20 — Architecture Design: สองทางเลือก</figcaption>
 </figure>
 </div></details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Transfer Learning</h2>
 
-<h3 id="s5-idea">5.1 แนวคิด และสามแนวทาง</h3>
+<div class="arc"><b>ปัญหา</b><span>มีภาพแค่หลักพัน เทรน CNN จากศูนย์ได้ accuracy ราว 0.7</span><b>ทางแก้ในตอนนี้</b><span>ยืม conv base ที่เทรนบน ImageNet แล้วเทรนเฉพาะส่วนที่ต้องเปลี่ยน ได้เกิน 0.97</span></div>
 
-<p class="pic">คนที่เรียนแยกสัตว์ พืช และยานพาหนะมาแล้ว ถ้าต้องมาแยกแท็กซี่ ตุ๊กตุ๊ก รถตู้ สามล้อ ไม่ต้องเริ่มเรียนว่าล้อหน้าตาอย่างไรใหม่ ใช้ความรู้เดิมเรื่องขอบ สี ล้อ กระจก แล้วเรียนแค่ส่วนที่ต่าง</p>
+<section class="card">
+<h3 id="s5-idea"><small>5.1</small>แนวคิด และสามแนวทาง</h3>
 
-<p><mark class="src" data-p="21" title="Transfer learning">Transfer learning</mark> คือ <mark class="src" data-p="21" title="reuse a pretrained layers with its optimized weights">นำ layer ที่เทรนแล้วพร้อม weight ที่ปรับดีแล้วกลับมาใช้</mark> จาก <mark class="src" data-p="21" title="existing model">โมเดลที่มีอยู่</mark> เพื่อเทรน <mark class="src" data-p="21" title="our model">โมเดลของเรา</mark> ได้ผลดีมากกับ dataset ภาพเล็ก เทรนเร็วขึ้นมาก และช่วย generalize ลด overfitting</p>
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>conv base</dfn>ส่วน conv ที่สกัด feature</span><span><dfn>head หรือ classifier</dfn>ส่วน dense ท้ายที่ให้คำตอบ</span><span><dfn>fine tuning</dfn>ปลดล็อกบางส่วนของ conv base มาเทรนต่อ</span></div>
+
+<p class="pic">คนที่เรียนแยกสัตว์ พืช และยานพาหนะมาแล้ว ถ้าต้องแยกแท็กซี่ ตุ๊กตุ๊ก รถตู้ สามล้อ ไม่ต้องเริ่มเรียนว่าล้อหน้าตาอย่างไรใหม่ ใช้ความรู้เดิมเรื่องขอบ สี ล้อ กระจก แล้วเรียนแค่ส่วนที่ต่าง</p>
+
+<p class="lead">สามแนวทางต่างกันที่ว่าล็อกมากแค่ไหน ไม่ล็อกเลยเพราะไม่เทรน · ล็อกทั้ง conv base · ล็อกบางส่วน</p>
+
+<p><mark class="src" data-p="21" title="Transfer learning">Transfer learning</mark> คือ<mark class="src" data-p="21" title="reuse a pretrained layers with its optimized weights">นำ layer ที่เทรนแล้วพร้อม weight ที่ปรับดีแล้วกลับมาใช้</mark>จาก<mark class="src" data-p="21" title="existing model">โมเดลที่มีอยู่</mark>เพื่อเทรน<mark class="src" data-p="21" title="our model">โมเดลของเรา</mark> ได้ผลดีมากกับ dataset ภาพเล็ก เทรนเร็วขึ้นมาก และช่วย generalize ลด overfitting</p>
 
 <figure class="viz"><img src="../assets/viz/l8-transfer.svg" alt="สามแนวทาง transfer learning ส่วนที่ freeze และส่วนที่เทรน"></figure>
-<p>อ่านแต่ละแถวจากซ้ายไปขวา: ส่วนฟ้าคือ weight ที่ล็อกไว้ ส่วนส้มคือส่วนที่เทรน แถวล่างสุดปลด block ท้ายเพิ่มจากแถวกลาง ตัวเลขขวาคือ trainable parameter จริงของ VGG16 ในตัวอย่างตอน 5.3</p>
+<p>อ่านแต่ละแถวจากซ้ายไปขวา ส่วนฟ้าคือ weight ที่ล็อกไว้ ส่วนส้มคือส่วนที่เทรน แถวล่างสุดปลด block ท้ายเพิ่มจากแถวกลาง ตัวเลขขวาคือ trainable parameter จริงของ VGG16 ในการ์ด 5.3</p>
 
 <table>
 <tr><th>แนวทาง</th><th>ทำอะไร</th><th>เทรนส่วนไหน</th></tr>
 <tr><td><mark class="src" data-p="22" title="Pretrained model as a classifier">pretrained model เป็น classifier</mark></td><td>จำแนกภาพใหม่ตรงๆ <mark class="src" data-p="22" title="no changes">ไม่แก้อะไร</mark></td><td><mark class="src" data-p="22" title="no extra training">ไม่เทรนเพิ่ม</mark></td></tr>
-<tr><td><mark class="src" data-p="22" title="Pretrained model as feature detector">pretrained model เป็นตัวสกัด feature</mark></td><td><mark class="src" data-p="22" title="Freeze a feature extractor part">ล็อกส่วนสกัด feature ทั้งหมด</mark> แล้ว <mark class="src" data-p="22" title="add a new classifier">เพิ่ม classifier ใหม่</mark></td><td>classifier ใหม่ <mark class="src" data-p="22" title="train from scratch">เทรนจากศูนย์</mark></td></tr>
-<tr><td><mark class="src" data-p="22" title="Find tuning">fine tuning</mark></td><td><mark class="src" data-p="22" title="Freeze part of the feature extraction part">ล็อกเพียงบางส่วนของส่วนสกัด feature</mark></td><td><mark class="src" data-p="22" title="Jointly train both">เทรนร่วมกันทั้งคู่</mark> คือ <mark class="src" data-p="22" title="non-frozen layers">layer ที่ไม่ล็อก</mark> และ <mark class="src" data-p="22" title="classifier">classifier</mark> ใหม่</td></tr>
+<tr><td><mark class="src" data-p="22" title="Pretrained model as feature detector">pretrained model เป็นตัวสกัด feature</mark></td><td><mark class="src" data-p="22" title="Freeze a feature extractor part">ล็อกส่วนสกัด feature ทั้งหมด</mark> แล้ว<mark class="src" data-p="22" title="add a new classifier">เพิ่ม classifier ใหม่</mark></td><td>classifier ใหม่<mark class="src" data-p="22" title="train from scratch">เทรนจากศูนย์</mark></td></tr>
+<tr><td><mark class="src" data-p="22" title="Find tuning">fine tuning</mark></td><td><mark class="src" data-p="22" title="Freeze part of the feature extraction part">ล็อกเพียงบางส่วนของส่วนสกัด feature</mark></td><td><mark class="src" data-p="22" title="Jointly train both">เทรนร่วมกันทั้งคู่</mark> คือ<mark class="src" data-p="22" title="non-frozen layers">layer ที่ไม่ล็อก</mark>และ <mark class="src" data-p="22" title="classifier">classifier</mark> ใหม่</td></tr>
 </table>
 
-<p class="trap">สไลด์สะกด "Find tuning" หมายถึง fine tuning · feature detector ล็อกทั้ง conv base ส่วน fine tuning ล็อกแค่บางส่วน คำว่า "ทั้งหมด" กับ "บางส่วน" คือจุดแยก</p>
+<p class="trap">สไลด์สะกด Find tuning หมายถึง fine tuning · feature detector ล็อกทั้ง conv base ส่วน fine tuning ล็อกแค่บางส่วน คำว่าทั้งหมดกับบางส่วนคือจุดแยก</p>
 
-<details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 21–22)</summary><div class="gallery">
+<details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 21, 22)</summary><div class="gallery">
 <figure>
 <img src="../assets/slides/dl8-p21.png" alt="Lecture 8 หน้า 21: Transfer Learning: Model A และ Model B" loading="lazy">
 <figcaption>Lecture 8 หน้า 21 — Transfer Learning: Model A และ Model B</figcaption>
@@ -464,13 +607,17 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 22 — Transfer Learning Approaches: สามแนวทาง</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s5-guide">5.2 Guidelines: input, hidden, output และสี่ scenario</h3>
+<section class="card">
+<h3 id="s5-guide"><small>5.2</small>Guidelines: input, hidden, output และสี่ scenario</h3>
+
+<p class="lead">ข้อมูลน้อยหรือ domain คล้ายให้ freeze มาก ข้อมูลเยอะหรือ domain ต่างให้ปลดมากขึ้น</p>
 
 <table>
 <tr><th>ส่วน</th><th>คำแนะนำ</th></tr>
 <tr><td><mark class="src" data-p="23" title="The input pictures">ภาพ input</mark></td><td>ควรขนาดเท่างานเดิม resize ให้ตรง แต่ลดขนาดได้ถ้าต้องการลดการคำนวณ</td></tr>
-<tr><td><mark class="src" data-p="23" title="hidden layers">hidden layer</mark></td><td>layer ต้นสกัด feature ทั่วไปมาก เช่นขอบ สี texture จึง reuse layer ล่างได้</td></tr>
+<tr><td><mark class="src" data-p="23" title="hidden layers">hidden layer</mark></td><td>layer ต้นสกัด feature ทั่วไปมาก เช่นขอบ สี texture reuse layer ล่างได้</td></tr>
 <tr><td><mark class="src" data-p="23" title="The output layer">output layer</mark></td><td>มักต้องแทนที่ เพราะจำนวน class ไม่ตรงและไม่มีประโยชน์กับงานใหม่</td></tr>
 </table>
 
@@ -478,54 +625,60 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <img src="../assets/slides/dl8-p23.png" alt="Lecture 8 หน้า 23: Transfer Learning Guidelines: input, hidden, output" loading="lazy">
 <figcaption>Lecture 8 หน้า 23 — Transfer Learning Guidelines: input, hidden, output</figcaption>
 </figure>
+<p>รูปขวาของสไลด์หน้า 23 DNN ของ task A มี Hidden 1–5 DNN ของ task B นำ Hidden 1–4 มาใช้ Hidden 1–2 ล็อก Hidden 3–4 เทรนได้ ทิ้ง Hidden 5 กับ output เดิม แล้วใส่ output ใหม่</p>
 
-<p>รูปขวาของสไลด์หน้า 23 ข้างบน: DNN ของ task A มี Hidden 1–5 DNN ของ task B นำ Hidden 1–4 มาใช้ Hidden 1–2 ล็อก Hidden 3–4 เทรนได้ ทิ้ง Hidden 5 กับ output เดิม แล้วใส่ output ใหม่</p>
-
-<p><mark class="src" data-p="24" title="Choose the appropriate levels of tuning based on">เลือกระดับการ tune ที่เหมาะโดยดูจาก</mark> <mark class="src" data-p="24" title="two important factors">สองปัจจัยสำคัญ</mark>: <mark class="src" data-p="24" title="similarity">ความคล้าย</mark> ของ <mark class="src" data-p="24" title="domain">domain</mark> <mark class="src" data-p="24" title="source">ต้นทาง</mark> กับ <mark class="src" data-p="24" title="target">ปลายทาง</mark> และ <mark class="src" data-p="24" title="amount of data">ปริมาณข้อมูล</mark> ว่า <mark class="src" data-p="24" title="small">น้อย</mark> หรือ <mark class="src" data-p="24" title="large">มาก</mark></p>
+<p><mark class="src" data-p="24" title="Choose the appropriate levels of tuning based on">เลือกระดับการ tune ที่เหมาะโดยดูจาก</mark><mark class="src" data-p="24" title="two important factors">สองปัจจัยสำคัญ</mark> คือ<mark class="src" data-p="24" title="similarity">ความคล้าย</mark>ของ <mark class="src" data-p="24" title="domain">domain</mark><mark class="src" data-p="24" title="source">ต้นทาง</mark>กับ<mark class="src" data-p="24" title="target">ปลายทาง</mark> และ<mark class="src" data-p="24" title="amount of data">ปริมาณข้อมูล</mark>ว่า<mark class="src" data-p="24" title="small">น้อย</mark>หรือ<mark class="src" data-p="24" title="large">มาก</mark></p>
 
 <figure class="viz"><img src="../assets/viz/l8-scenarios.svg" alt="สี่ scenario ของ transfer learning"></figure>
-<p>ไล่ช่องจากซ้ายบนไปขวาล่าง ส่วนฟ้าคือสัดส่วนที่ freeze ลดลงเรื่อยๆ ข้อมูลน้อยต้องพึ่ง source มาก จึง fine tune น้อย domain ต่างมาก feature ระดับสูงของ source ใช้ไม่ได้ ต้องปลดย้อนไปถึงชั้นต้น</p>
+<p>ไล่ช่องจากซ้ายบนไปขวาล่าง ส่วนฟ้าคือสัดส่วนที่ freeze ลดลงเรื่อยๆ ข้อมูลน้อยต้องพึ่ง source มาก fine tune น้อย domain ต่างมาก feature ระดับสูงของ source ใช้ไม่ได้ ต้องปลดย้อนไปถึงชั้นต้น</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p24.png" alt="Lecture 8 หน้า 24: Transfer Learning Guidelines (2): สี่ scenario" loading="lazy">
 <figcaption>Lecture 8 หน้า 24 — Transfer Learning Guidelines (2): สี่ scenario</figcaption>
 </figure>
-
-<p>ตัวเลขที่ต้องจำบนสไลด์: scenario #2 large + similar ให้ freeze ราว 60%–80% · scenario #3 small + different ให้ freeze ราว 33%–50% · #1 ใช้เป็น feature extractor · #4 fine tune ทั้งโมเดล</p>
+<table class="compact">
+<tr><th>scenario</th><th>ทำอะไร</th></tr>
+<tr><td>#1 small + similar</td><td>ใช้เป็น feature extractor</td></tr>
+<tr><td>#2 large + similar</td><td>freeze ราว 60%–80%</td></tr>
+<tr><td>#3 small + different</td><td>freeze ราว 33%–50%</td></tr>
+<tr><td>#4 large + different</td><td>fine tune ทั้งโมเดล</td></tr>
+</table>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p25.png" alt="Lecture 8 หน้า 25: Transfer Learning Guidelines (3): learning rate และลำดับการเทรน" loading="lazy">
 <figcaption>Lecture 8 หน้า 25 — Transfer Learning Guidelines (3): learning rate และลำดับการเทรน</figcaption>
 </figure>
-
-<p>สไลด์หน้า 25 ข้างบน: <mark class="src" data-p="25" title="Use smaller learning rate when">ใช้ learning rate เล็กลงเมื่อ</mark> <mark class="src" data-p="25" title="fine tuning">fine tuning</mark> เพราะ weight เดิมดีอยู่แล้ว <mark class="src" data-p="25" title="Some strategies to help convergence (if any problem)">กลยุทธ์ช่วยให้ converge ถ้ามีปัญหา</mark>:</p>
+<p>สไลด์หน้า 25 <mark class="src" data-p="25" title="Use smaller learning rate when">ใช้ learning rate เล็กลงเมื่อ</mark> <mark class="src" data-p="25" title="fine tuning">fine tuning</mark> เพราะ weight เดิมดีอยู่แล้ว <mark class="src" data-p="25" title="Some strategies to help convergence (if any problem)">กลยุทธ์ช่วยให้ converge ถ้ามีปัญหา</mark></p>
 
 <table>
 <tr><th>ขั้น</th><th>ทำอะไร</th></tr>
-<tr><td>ปัญหา</td><td>output layer ใหม่ถูกสุ่ม ผิดมากช่วงแรก เกิด <mark class="src" data-p="25" title="large error gradients">gradient ของ error ขนาดใหญ่</mark> ที่อาจทำลาย weight เดิม</td></tr>
-<tr><td>1</td><td>freeze layer เดิมช่วง epoch แรก เพื่อ <mark class="src" data-p="25" title="giving the new layer some time to learn reasonable weights.">ให้เวลา layer ใหม่เรียน weight ที่สมเหตุสมผล</mark></td></tr>
+<tr><td>ปัญหา</td><td>output layer ใหม่ถูกสุ่ม ผิดมากช่วงแรก เกิด<mark class="src" data-p="25" title="large error gradients">gradient ของ error ขนาดใหญ่</mark>ที่อาจทำลาย weight เดิม</td></tr>
+<tr><td>1</td><td>freeze layer เดิมช่วง epoch แรก เพื่อ<mark class="src" data-p="25" title="giving the new layer some time to learn reasonable weights.">ให้เวลา layer ใหม่เรียน weight ที่สมเหตุสมผล</mark></td></tr>
 <tr><td>2</td><td>เทรนสองสาม epoch <mark class="src" data-p="25" title="then unfreeze the reused layers">แล้วปลดล็อก layer ที่นำมาใช้</mark> ต้อง compile ใหม่ แล้วเทรนต่อ</td></tr>
-<tr><td>3</td><td>หลังปลดล็อก <mark class="src" data-p="25" title="reduce the learning rate">ลด learning rate</mark> อีกครั้ง</td></tr>
+<tr><td>3</td><td>หลังปลดล็อก<mark class="src" data-p="25" title="reduce the learning rate">ลด learning rate</mark>อีกครั้ง</td></tr>
 </table>
 
-<p class="trap">ตอน fine tune ใช้ learning rate เล็กลง ไม่ใช่ใหญ่ขึ้น · เปลี่ยน trainable แล้วต้อง compile ใหม่จึงมีผล · domain ต่างมากต้อง freeze น้อยลง ไม่ใช่มากขึ้น</p>
+<p class="trap">ตอน fine tune ใช้ learning rate เล็กลง ไม่ใช่ใหญ่ขึ้น · เปลี่ยน trainable แล้วต้อง compile ใหม่ถึงมีผล · domain ต่างมากต้อง freeze น้อยลง ไม่ใช่มากขึ้น</p>
 
 <details class="check"><summary>ภาพเอกซเรย์ปอด 500 ภาพ ใช้โมเดลที่เทรนบน ImageNet ควรทำแบบไหน</summary>
 <p>ข้อมูลน้อย + domain ต่าง คือ scenario #3 fine tune จาก activation ช่วงต้น freeze ราว 33%–50% และใช้ learning rate เล็ก</p>
 </details>
+</section>
 
-<h3 id="s5-dogcat">5.3 ตัวอย่าง Dog-Cat ด้วย VGG16 ใน Keras</h3>
+<section class="card">
+<h3 id="s5-dogcat"><small>5.3</small>ตัวอย่าง Dog-Cat ด้วย VGG16 ใน Keras</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>include_top</dfn>เลือกว่าจะโหลด head เดิมมาด้วยไหม</span><span><dfn>trainable</dfn>ธงว่า layer นี้อัปเดต weight ไหม</span></div>
 
 <p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> สามแนวทางต่างกันแค่ include_top และ trainable และอ่าน trainable parameter ออกจากโค้ดได้</p>
 
-<p>โจทย์: แยกสุนัขกับแมว 4,000 ภาพ อย่างละ 2,000 ด้วย VGG16 ขั้นแรก <mark class="src" data-p="26" title="create directory in the structure format that Keras's ImageDataGenerator can read the images from folders containing images">สร้างโฟลเดอร์ตามโครงสร้างที่ ImageDataGenerator ของ Keras อ่านภาพจากโฟลเดอร์ได้</mark>: cats_and_dogs_small มี train, validation, test แต่ละอันมีโฟลเดอร์ย่อย cats และ dogs ชื่อโฟลเดอร์ย่อยกลายเป็น label</p>
+<p>โจทย์คือแยกสุนัขกับแมว 4,000 ภาพ อย่างละ 2,000 ด้วย VGG16 ขั้นแรก<mark class="src" data-p="26" title="create directory in the structure format that Keras's ImageDataGenerator can read the images from folders containing images">สร้างโฟลเดอร์ตามโครงสร้างที่ ImageDataGenerator ของ Keras อ่านภาพจากโฟลเดอร์ได้</mark> cats_and_dogs_small มี train, validation, test แต่ละอันมีโฟลเดอร์ย่อย cats และ dogs ชื่อโฟลเดอร์ย่อยกลายเป็น label</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p26.png" alt="Lecture 8 หน้า 26: Example – Dog-Cat Classification: เตรียม dataset" loading="lazy">
 <figcaption>Lecture 8 หน้า 26 — Example – Dog-Cat Classification: เตรียม dataset</figcaption>
 </figure>
-
-<p>ผลที่พิมพ์บนสไลด์: data batch shape (64, 224, 224, 3) และ label batch shape (64,) label เป็น 0 หรือ 1 ตามลำดับตัวอักษร cats = 0 dogs = 1 train 2,000 ภาพได้ 32 batch ต่อ epoch โดย batch สุดท้ายมี 2,000 − 31 × 64 = 16 ภาพ</p>
+<p>ผลที่พิมพ์บนสไลด์ data batch shape (64, 224, 224, 3) และ label batch shape (64,) label เป็น 0 หรือ 1 ตามลำดับตัวอักษร cats = 0 dogs = 1 train 2,000 ภาพได้ 32 batch ต่อ epoch batch สุดท้ายมี 2,000 − 31 × 64 = 16 ภาพ</p>
 
 <pre><code>train_dataset = image_dataset_from_directory(
     train_dir,
@@ -554,14 +707,13 @@ for data_batch, labels_batch in train_dataset.take(1):
 <tr><td><code>batch_size = 64</code> · <code>train_dataset.take(1)</code></td><td>ทีละ 64 ภาพ · ดึง 1 batch มาดู shape</td></tr>
 </table>
 
-<p><b>Approach #1 เป็น classifier:</b> โหลด VGG16 ทั้งตัวรวม head 1,000 class แล้ว predict ทันที</p>
+<p><b>Approach #1 เป็น classifier</b> โหลด VGG16 ทั้งตัวรวม head 1,000 class แล้ว predict ทันที</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p27.png" alt="Lecture 8 หน้า 27: Dog-Cat Approach#1: Pretrained model as a classifier" loading="lazy">
 <figcaption>Lecture 8 หน้า 27 — Dog-Cat Approach#1: Pretrained model as a classifier</figcaption>
 </figure>
-
-<p>ข้อจำกัดของ approach นี้เห็นจากผล predict: output เป็นชื่อ class ของ ImageNet เช่นสายพันธุ์สุนัข ไม่ใช่สอง class dog/cat ตามโจทย์ ลำดับก่อน predict คือ load_img → img_to_array → reshape เป็น (1, 224, 224, 3) → preprocess_input → predict → decode_predictions</p>
+<p>ข้อจำกัดเห็นจากผล predict output เป็นชื่อ class ของ ImageNet เช่นสายพันธุ์สุนัข ไม่ใช่สอง class dog กับ cat ตามโจทย์ ลำดับก่อน predict คือ load_img → img_to_array → reshape เป็น (1, 224, 224, 3) → preprocess_input → predict → decode_predictions</p>
 
 <pre><code># load the VGG16 model and its pretrained weights
 model = VGG16(weights="imagenet", include_top=True,input_shape=(224,224,3))
@@ -594,16 +746,29 @@ label = decode_predictions(pred)</code></pre>
 <tr><td><code>model.predict(image)</code> · <code>decode_predictions(pred)</code></td><td>ได้ shape (1, 1000) · แปลงเป็นชื่อ class top 5</td></tr>
 </table>
 
-<p class="num">head ของ VGG16: fc1 25,088·4,096 + 4,096 = 102,764,544 · fc2 4,096·4,096 + 4,096 = 16,781,312 · predictions 4,096·1,000 + 1,000 = 4,097,000 · conv base = 138,357,544 − 123,642,856 = 14,714,688 คือ head กิน 89% ของโมเดล</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>head ของ VGG16</th><th>parameter</th></tr>
+<tr><td>fc1</td><td>25,088·4,096 + 4,096 = 102,764,544</td></tr>
+<tr><td>fc2</td><td>4,096·4,096 + 4,096 = 16,781,312</td></tr>
+<tr><td>predictions</td><td>4,096·1,000 + 1,000 = 4,097,000</td></tr>
+<tr><td>conv base = 138,357,544 − 123,642,856</td><td>14,714,688</td></tr>
+</table>
+<p>head กิน 89% ของโมเดล</p>
+</div>
 
-<p><b>Approach #2 เป็น feature detector:</b> โหลดแค่ conv base ด้วย <code>include_top=False</code> แล้วต่อ head ใหม่ สไลด์มีสองวิธี วิธี A ไม่มี augmentation ส่งภาพผ่าน conv base ครั้งเดียว เก็บ feature เป็น array แล้วเทรน head เล็กบน feature วิธี B มี augmentation วาง conv base ไว้ในโมเดลและ freeze</p>
+<p><b>Approach #2 เป็น feature detector</b> โหลดแค่ conv base ด้วย <code>include_top=False</code> แล้วต่อ head ใหม่ สไลด์มีสองวิธี</p>
+<table>
+<tr><th>วิธี</th><th>ทำอย่างไร</th><th>ข้อดีข้อเสีย</th><th>test accuracy</th></tr>
+<tr><td>A ไม่มี augmentation</td><td>ส่งภาพผ่าน conv base ครั้งเดียว เก็บ feature เป็น array แล้วเทรน head เล็กบน feature</td><td>เร็วมาก ราว 1 วินาทีต่อ epoch แต่ augment ไม่ได้</td><td>0.974</td></tr>
+<tr><td>B มี augmentation</td><td>วาง conv base ไว้ในโมเดลและ freeze</td><td>ช้ากว่า เพราะทุก batch ต้องผ่าน conv base</td><td>0.980</td></tr>
+</table>
+<p>test accuracy มาจาก notebook Dog_cat_69.ipynb ของอาจารย์ ไม่อยู่บนสไลด์</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p28.png" alt="Lecture 8 หน้า 28: Dog-Cat Approach#2: Pretrained model as feature detector" loading="lazy">
 <figcaption>Lecture 8 หน้า 28 — Dog-Cat Approach#2: Pretrained model as feature detector</figcaption>
 </figure>
-
-<p>วิธี A เทรนเร็วมาก ราว 1 วินาทีต่อ epoch เพราะเทรนแค่ dense สองชั้นบน feature ที่คำนวณไว้ แต่ augment ไม่ได้ เพราะ feature มาจากภาพเดิมครั้งเดียว วิธี B ช้ากว่าเพราะทุก batch ต้องผ่าน conv base test accuracy ใน notebook Dog_cat_69.ipynb ของอาจารย์ ไม่อยู่บนสไลด์: A 0.974 · B 0.980</p>
 
 <pre><code># instantiate the VGG16 model.
 conv_base = VGG16(weights='imagenet',include_top=False,input_shape=(224,224,3))
@@ -659,16 +824,25 @@ def build_model_feature_extractor2():
 <tr><td><code>model.add(conv_base)</code></td><td>ใส่โมเดลทั้งตัวเป็น layer เดียว "models behave just like layers"</td></tr>
 </table>
 
-<p class="num">Dense(256): 25,088·256 + 256 = 6,422,784 · Dense(1): 256 + 1 = 257 · trainable = 6,423,041 · non-trainable = 14,714,688 · total = 21,137,729 · Flatten, Dropout, Lambda และ augmentation ไม่มี parameter</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>approach #2</th><th>parameter</th></tr>
+<tr><td>Dense(256)</td><td>25,088·256 + 256 = 6,422,784</td></tr>
+<tr><td>Dense(1)</td><td>256 + 1 = 257</td></tr>
+<tr><td>trainable</td><td>6,423,041</td></tr>
+<tr><td>non-trainable</td><td>14,714,688</td></tr>
+<tr><td>total</td><td>21,137,729</td></tr>
+</table>
+<p>Flatten, Dropout, Lambda และ augmentation ไม่มี parameter</p>
+</div>
 
-<p><b>Approach #3 fine tuning:</b> freeze conv base ถึง block4 ปล่อย block5 คือ conv สามชั้นสุดท้ายให้เทรนร่วมกับ head ใหม่</p>
+<p><b>Approach #3 fine tuning</b> freeze conv base ถึง block4 ปล่อย block5 คือ conv สามชั้นสุดท้ายให้เทรนร่วมกับ head ใหม่</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p29.png" alt="Lecture 8 หน้า 29: Dog-Cat Approach#3: Fine Tuning" loading="lazy">
 <figcaption>Lecture 8 หน้า 29 — Dog-Cat Approach#3: Fine Tuning</figcaption>
 </figure>
-
-<p>ผลของลูป print: input ถึง block4_pool เป็น False ส่วน block5_conv1, block5_conv2, block5_conv3, block5_pool เป็น True อาจารย์ compile ด้วย Adam(learning_rate=0.00001) เล็กกว่า 0.001 ของ approach #2 ถึง 100 เท่า test accuracy ใน notebook: ไม่มี augmentation 0.972 · มี 0.980</p>
+<p>ผลของลูป print input ถึง block4_pool เป็น False ส่วน block5_conv1, block5_conv2, block5_conv3, block5_pool เป็น True อาจารย์ compile ด้วย Adam(learning_rate=0.00001) เล็กกว่า 0.001 ของ approach #2 ถึง 100 เท่า test accuracy ใน notebook ไม่มี augmentation 0.972 · มี 0.980</p>
 
 <pre><code>#instantiate the VGG16 model.
 conv_base = VGG16(weights='imagenet',include_top=False,input_shape=(224,224,3))
@@ -703,9 +877,19 @@ def build_model_fine_tuning2():
 <tr><td><code>inputs = Input(...)</code> … <code>Model(inputs,outputs)</code></td><td>Functional API เรียก layer เป็นฟังก์ชันบน tensor x ดู Lesson 9 · build_model_fine_tuning1 เหมือนกันแต่ไม่มี data_augmentation</td></tr>
 </table>
 
-<p class="num">conv หนึ่งชั้นของ block5: (3·3·512 + 1)·512 = 2,359,808 · สามชั้น 7,079,424 · trainable = 7,079,424 + 6,423,041 = 13,502,465 · non-trainable = 14,714,688 − 7,079,424 = 7,635,264 · total 21,137,729 เท่า approach #2 · ปลด 4 จาก 19 layer ของ conv base คือ freeze ราว 79% ตรงกับ scenario #2 เพราะสุนัขแมวคล้าย ImageNet</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>approach #3</th><th>parameter</th></tr>
+<tr><td>conv หนึ่งชั้นของ block5</td><td>(3·3·512 + 1)·512 = 2,359,808</td></tr>
+<tr><td>สามชั้น</td><td>7,079,424</td></tr>
+<tr><td>trainable 7,079,424 + 6,423,041</td><td>13,502,465</td></tr>
+<tr><td>non-trainable 14,714,688 − 7,079,424</td><td>7,635,264</td></tr>
+<tr><td>total</td><td>21,137,729 เท่า approach #2</td></tr>
+</table>
+<p>ปลด 4 จาก 19 layer ของ conv base คือ freeze ราว 79% ตรงกับ scenario #2 เพราะสุนัขแมวคล้าย ImageNet</p>
+</div>
 
-<p>ผลทั้งหมดใน notebook เรียงไว้ให้เทียบ เทรนเองจากศูนย์ได้ราว 0.65–0.72 ส่วนทุกแบบที่ยืม VGG16 ได้เกิน 0.97 นี่คือเหตุผลที่ใช้ transfer learning กับ dataset เล็ก</p>
+<p>เทียบผลทั้งหมดใน notebook เทรนเองจากศูนย์ได้ราว 0.65–0.72 ทุกแบบที่ยืม VGG16 ได้เกิน 0.97</p>
 
 <table class="compact">
 <tr><th>วิธีใน notebook</th><th>test accuracy</th></tr>
@@ -718,17 +902,31 @@ def build_model_fine_tuning2():
 <p class="trap">include_top=False ตัด head ออก ไม่ได้ freeze อะไร freeze ทำด้วย trainable = False · total parameter ของ approach #2 และ #3 เท่ากัน ต่างแค่ trainable</p>
 
 <details class="check"><summary>ถ้าพลิกธงที่ block4_conv1 แทน trainable จะเพิ่มขึ้นเท่าใด</summary>
-<p>block4 มี conv สามชั้น ชั้นแรกรับ 256 channel: (9·256 + 1)·512 = 1,180,160 · อีกสองชั้นชั้นละ 2,359,808 · รวม 5,899,776 จึงได้ trainable 13,502,465 + 5,899,776 = 19,402,241</p>
+<p>block4 มี conv สามชั้น ชั้นแรกรับ 256 channel: (9·256 + 1)·512 = 1,180,160 · อีกสองชั้นชั้นละ 2,359,808 · รวม 5,899,776 ได้ trainable 13,502,465 + 5,899,776 = 19,402,241</p>
 </details>
+</section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. Beyond CNNs: ViT และ Swin Transformer</h2>
 
-<h3 id="s6-vit">6.1 Vision Transformer</h3>
+<div class="arc"><b>ปัญหา</b><span>convolution มองทีละบริเวณ ต้องซ้อนหลายชั้นถึงจะเห็นทั้งภาพ</span><b>ViT</b><span>ตัดภาพเป็น patch แล้วให้ทุก patch ดูกันด้วย self-attention</span><b>Swin</b><span>จำกัด attention ใน window ให้ถูกลง และได้ feature หลายระดับแบบ CNN</span></div>
+
+<section class="card">
+<h3 id="s6-vit"><small>6.1</small>Vision Transformer</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>patch</dfn>ภาพชิ้นเล็กขนาดเท่ากัน ใช้เป็น token</span><span><dfn>self-attention</dfn>ให้ทุก token คำนวณความเกี่ยวข้องกับทุก token</span><span><dfn>inductive bias</dfn>สมมติฐานที่ฝังในสถาปัตยกรรม</span></div>
 
 <p class="pic">แทนที่จะเลื่อนแว่นขยายไปทีละจุด ViT ตัดภาพเป็นจิ๊กซอว์ชิ้นเท่ากัน แล้วให้ทุกชิ้นดูทุกชิ้นพร้อมกัน ว่าชิ้นไหนเกี่ยวกับชิ้นไหน</p>
 
-<p>สไลด์สรุปสองขั้น: replace convolution with attention ได้ ViT · recover hierarchy และ locality ใน ViT ได้ Swin CNN อ่านภาพเป็น convolution → local feature → layer ลึก → receptive field ใหญ่ขึ้น ViT อ่านเป็นแบ่ง patch → patch embedding → Transformer encoder → classification รายละเอียด attention อยู่ Lesson 11 บทนี้ให้เข้าใจแค่ว่า self-attention ให้ทุก token คำนวณความเกี่ยวข้องกับทุก token แล้วรวมข้อมูลตามน้ำหนักนั้น</p>
+<p class="lead">ViT ไม่มี convolution เลย แลกกับต้องใช้ข้อมูล pretrain มาก</p>
+
+<p>สไลด์สรุปสองขั้น replace convolution with attention ได้ ViT · recover hierarchy และ locality ใน ViT ได้ Swin รายละเอียด attention อยู่ Lesson 11 บทนี้แค่ให้รู้ว่า self-attention รวมข้อมูลตามน้ำหนักความเกี่ยวข้อง</p>
+
+<table>
+<tr><th></th><th>อ่านภาพเป็นลำดับ</th></tr>
+<tr><td>CNN</td><td>convolution → local feature → layer ลึก → receptive field ใหญ่ขึ้น</td></tr>
+<tr><td>ViT</td><td>แบ่ง patch → patch embedding → Transformer encoder → classification</td></tr>
+</table>
 
 <table>
 <tr><th>ขั้น</th><th>ViT ทำอะไร</th></tr>
@@ -742,8 +940,15 @@ def build_model_fine_tuning2():
 <img src="../assets/slides/dl8-p31.png" alt="Lecture 8 หน้า 31: Vision Transformer (ViT): patch และ embedding" loading="lazy">
 <figcaption>Lecture 8 หน้า 31 — Vision Transformer (ViT): patch และ embedding</figcaption>
 </figure>
-
-<p class="num">ภาพ 224×224 patch 16×16: ด้านละ 224/16 = 14 ได้ 14 × 14 = 196 patch · หนึ่ง patch หลัง flatten มี 16 × 16 × 3 = 768 ค่า · global self-attention ต้องคิด 196² = 38,416 คู่ · รูปบนสไลด์มี class embedding พิเศษที่ตำแหน่ง 0 อีก 1 ตัว</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>ภาพ 224×224 patch 16×16</th><th>ค่า</th></tr>
+<tr><td>จำนวน patch ด้านละ 224/16 = 14</td><td>14 × 14 = 196</td></tr>
+<tr><td>ค่าในหนึ่ง patch หลัง flatten</td><td>16 × 16 × 3 = 768</td></tr>
+<tr><td>คู่ของ global self-attention</td><td>196² = 38,416</td></tr>
+</table>
+<p>รูปบนสไลด์มี class embedding พิเศษที่ตำแหน่ง 0 อีก 1 ตัว</p>
+</div>
 
 <table>
 <tr><th>CNN</th><th>ViT</th></tr>
@@ -753,9 +958,9 @@ def build_model_fine_tuning2():
 <tr><td>feature เป็นลำดับชั้นโดยธรรมชาติ</td><td>ViT ดั้งเดิมไม่ค่อยเป็นลำดับชั้น</td></tr>
 </table>
 
-<p>คุณสมบัติของ ViT: ไม่ต้องมี convolution เลย · มี inductive bias เฉพาะภาพน้อยกว่า CNN คือ CNN ถูกออกแบบให้เชื่อว่า pixel ใกล้กันเกี่ยวกัน ViT ต้องเรียนเองจากข้อมูล · ได้ประโยชน์มากจาก pretraining ขนาดใหญ่ และ fine-tune ต่อได้</p>
+<p>คุณสมบัติของ ViT ไม่ต้องมี convolution เลย · มี inductive bias เฉพาะภาพน้อยกว่า CNN คือ CNN ถูกออกแบบให้เชื่อว่า pixel ใกล้กันเกี่ยวกัน ViT ต้องเรียนเองจากข้อมูล · ได้ประโยชน์มากจาก pretraining ขนาดใหญ่ และ fine-tune ต่อได้</p>
 
-<p class="trap">ViT ไม่มี convolution และไม่มี hierarchy ในรุ่นดั้งเดิม · inductive bias น้อยกว่า CNN จึงต้องการข้อมูล pretrain มาก ไม่ใช่น้อย</p>
+<p class="trap">ViT ไม่มี convolution และไม่มี hierarchy ในรุ่นดั้งเดิม · inductive bias น้อยกว่า CNN เลยต้องการข้อมูล pretrain มาก ไม่ใช่น้อย</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 30, 32)</summary><div class="gallery">
 <figure>
@@ -767,25 +972,42 @@ def build_model_fine_tuning2():
 <figcaption>Lecture 8 หน้า 32 — Key Properties of Vision Transformer</figcaption>
 </figure>
 </div></details>
+</section>
 
-<h3 id="s6-swin">6.2 Swin Transformer</h3>
+<section class="card">
+<h3 id="s6-swin"><small>6.2</small>Swin Transformer</h3>
+
+<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>window</dfn>กลุ่ม patch ที่ทำ attention ด้วยกัน</span><span><dfn>shifted window</dfn>เลื่อน window ครึ่งหนึ่งใน layer ถัดไป</span><span><dfn>Patch Merging</dfn>รวม patch ข้างกันเพื่อย่อขนาด</span></div>
 
 <p class="pic">ห้องเรียน 196 คน ถ้าทุกคนคุยกับทุกคนจะวุ่นวาย แบ่งเป็นกลุ่มละ 49 คนคุยกันในกลุ่ม คาบถัดไปสลับกลุ่มครึ่งหนึ่ง ข่าวก็ยังกระจายไปทั้งห้องได้</p>
 
-<p>ปัญหาของ ViT สองข้อ: global self-attention แพงขึ้นเร็วเมื่อ patch เพิ่ม และ ViT มี feature ขนาดเดียว ต่างจาก CNN ที่เป็นหลายระดับ ซึ่งงาน object detection และ segmentation ต้องการ Swin มาจาก Shifted Window คำนวณ self-attention ภายใน window เล็ก เลื่อน window ระหว่าง layer และสร้าง feature map หลายระดับ</p>
+<p class="lead">attention ใน window โตเชิงเส้นตามจำนวน patch ไม่ใช่กำลังสอง</p>
+
+<table>
+<tr><th>ปัญหาของ ViT</th><th>Swin แก้ด้วย</th></tr>
+<tr><td>global self-attention แพงขึ้นเร็วเมื่อ patch เพิ่ม</td><td>คำนวณ self-attention ภายใน window เล็ก แล้วเลื่อน window ระหว่าง layer</td></tr>
+<tr><td>feature ขนาดเดียว แต่ detection และ segmentation ต้องการหลายระดับ</td><td>สร้าง feature map หลายระดับ</td></tr>
+</table>
 
 <figure class="viz"><img src="../assets/viz/l8-swin.svg" alt="global attention เทียบ window attention"></figure>
 <p>ซ้ายคือ ViT ทั้ง 196 patch อยู่กลุ่มเดียว ขวาคือ Swin 4 window ละ 49 patch กรอบประคือ window ใน layer ถัดไปที่เลื่อนครึ่งหนึ่ง patch ที่เคยอยู่ต่าง window ได้มาอยู่ด้วยกัน</p>
 
+<div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[\text{ViT: } N^2 \qquad \text{Swin: } \frac{N}{M} \cdot M^2 = N \cdot M\]</div>
 <p class="say">N คือจำนวน patch M คือจำนวน patch ต่อ window ViT โตกำลังสองของ N Swin โตเชิงเส้น</p>
+</div>
 
 <figure class="thumb">
 <img src="../assets/slides/dl8-p34.png" alt="Lecture 8 หน้า 34: Swin Transformer: shifted window" loading="lazy">
 <figcaption>Lecture 8 หน้า 34 — Swin Transformer: shifted window</figcaption>
 </figure>
-
-<p class="num">196 patch: ViT 38,416 คู่ · Swin 4 × 49² = 9,604 คู่ ถูกกว่า 4 เท่า · ภาพละเอียดขึ้นสองเท่าต่อด้านได้ 784 patch: ViT 614,656 แพงขึ้น 16 เท่า · Swin 16 × 2,401 = 38,416 แพงขึ้นแค่ 4 เท่า</p>
+<div class="numbox">
+<table class="compact">
+<tr><th>จำนวนคู่</th><th>ViT</th><th>Swin</th></tr>
+<tr><td>196 patch</td><td>38,416</td><td>4 × 49² = 9,604 ถูกกว่า 4 เท่า</td></tr>
+<tr><td>ละเอียดขึ้นสองเท่าต่อด้าน 784 patch</td><td>614,656 แพงขึ้น 16 เท่า</td><td>16 × 2,401 = 38,416 แพงขึ้นแค่ 4 เท่า</td></tr>
+</table>
+</div>
 
 <p>Swin-T มีสี่ stage ยิ่งลึก ตำแหน่งยิ่งน้อยแต่ feature ระดับสูงขึ้น ได้ feature map หลายระดับแบบ CNN ใช้เป็น backbone ทั่วไปของ classification, detection และ segmentation</p>
 
@@ -793,8 +1015,17 @@ def build_model_fine_tuning2():
 <img src="../assets/slides/dl8-p35.png" alt="Lecture 8 หน้า 35: Swin-T Architecture: สี่ stage" loading="lazy">
 <figcaption>Lecture 8 หน้า 35 — Swin-T Architecture: สี่ stage</figcaption>
 </figure>
-
-<p class="num">ภาพ 224×224 patch 4×4 มี 4·4·3 = 48 ค่า · stage 1: 56×56×96 · stage 2 ผ่าน Patch Merging: 28×28×192 · stage 3: 14×14×384 · stage 4: 7×7×768 · กว้างลดครึ่ง channel เพิ่มเท่าตัว แบบเดียวกับ VGG · Patch Merging ทำหน้าที่แทน pooling · บล็อกสลับ W-MSA กับ SW-MSA จำนวนบล็อกต่อ stage จึงเป็นเลขคู่ 2, 2, 6, 2</p>
+<div class="numbox">
+<p>ภาพ 224×224 patch 4×4 มี 4·4·3 = 48 ค่า</p>
+<table class="compact">
+<tr><th>stage</th><th>shape</th></tr>
+<tr><td>1</td><td>56×56×96</td></tr>
+<tr><td>2 ผ่าน Patch Merging</td><td>28×28×192</td></tr>
+<tr><td>3</td><td>14×14×384</td></tr>
+<tr><td>4</td><td>7×7×768</td></tr>
+</table>
+<p>กว้างลดครึ่ง channel เพิ่มเท่าตัวแบบเดียวกับ VGG · Patch Merging ทำหน้าที่แทน pooling · บล็อกสลับ W-MSA กับ SW-MSA จำนวนบล็อกต่อ stage เลยเป็นเลขคู่ 2, 2, 6, 2</p>
+</div>
 
 <table>
 <tr><th></th><th>CNN</th><th>ViT</th><th>Swin</th></tr>
@@ -811,8 +1042,7 @@ def build_model_fine_tuning2():
 <img src="../assets/slides/dl8-p36.png" alt="Lecture 8 หน้า 36: CNN vs ViT vs Swin" loading="lazy">
 <figcaption>Lecture 8 หน้า 36 — CNN vs ViT vs Swin</figcaption>
 </figure>
-
-<p>อ่านตารางตามคอลัมน์: Swin ใช้หน่วยพื้นฐานแบบ ViT แต่แถวที่เหลือเหมือน CNN Swin คือ Transformer ที่เอาข้อดีเชิงโครงสร้างของ CNN กลับมา</p>
+<p>อ่านตามคอลัมน์ Swin ใช้หน่วยพื้นฐานแบบ ViT แต่แถวที่เหลือเหมือน CNN Swin คือ Transformer ที่เอาข้อดีเชิงโครงสร้างของ CNN กลับมา</p>
 
 <p class="trap">Swin ไม่ได้กลับไปใช้ convolution ยังเป็น self-attention แค่จำกัดใน window · ConvNeXt คือ CNN ล้วนที่ได้แรงบันดาลใจจาก Transformer ไม่ใช่ Transformer</p>
 
@@ -831,8 +1061,8 @@ def build_model_fine_tuning2():
 <img src="../assets/slides/dl8-p37.png" alt="Lecture 8 หน้า 37: Architecture Summary: ImageNet-1K accuracy" loading="lazy">
 <figcaption>Lecture 8 หน้า 37 — Architecture Summary: ImageNet-1K accuracy</figcaption>
 </figure>
-
-<p>สไลด์สรุปท้ายบทหน้า 37 ข้างบนแบ่งสองสาย: CNN ปรับทีละขั้นจาก LeNet ถึง ResNet แล้วต่อด้วย Xception, MobileNet, DenseNet, EfficientNet, ConvNeXt · Transformer เริ่มที่ ViT ถามว่า convolution จำเป็นไหม แล้ว Swin พาไปสู่ locality และ hierarchy กราฟ ImageNet-1K บนสไลด์: รุ่นที่เทรนบน ImageNet-1K อยู่ช่วง 78–84% รุ่นที่ pretrain บน ImageNet-22K ขึ้นไป 85–88% และ ConvNeXt ยังแข่งได้</p>
+<p>สไลด์สรุปท้ายบทหน้า 37 แบ่งสองสาย CNN ปรับทีละขั้นจาก LeNet ถึง ResNet แล้วต่อด้วย Xception, MobileNet, DenseNet, EfficientNet, ConvNeXt · Transformer เริ่มที่ ViT ถามว่า convolution จำเป็นไหม แล้ว Swin พาไปสู่ locality และ hierarchy กราฟ ImageNet-1K รุ่นที่เทรนบน ImageNet-1K อยู่ช่วง 78–84% รุ่นที่ pretrain บน ImageNet-22K ขึ้นไป 85–88% และ ConvNeXt ยังแข่งได้</p>
+</section>
 
 <p class="nextpage">ลองฝึกต่อใน<a href="0008-cnn-architectures-and-transfer-learning-exercises.html">แบบฝึก Lesson 8</a> หรืออ่านต่อ <a href="0009-functional-api-and-object-detection.html">Lesson 9 — Functional API และ Object Detection</a></p>
 
