@@ -122,10 +122,10 @@
 <img src="../assets/slides/dl12-p08.png" alt="Lecture 12 หน้า 8: Text Classification: ผล NEGATIVE 0.70" loading="lazy">
 <figcaption>Lecture 12 หน้า 8 — Text Classification: ผล NEGATIVE 0.70</figcaption>
 </figure>
-<p>รีวิวในสไลด์ชมว่า classics of cinema history และเพลงไพเราะ แต่ติเรื่องเสียงและคำบรรยาย โมเดลตอบ NEGATIVE ด้วย score แค่ 0.70 คือ POSITIVE ราว 0.30 ความไม่แน่ใจสะท้อนรีวิวที่ปนสองทาง</p>
+<p>รีวิวนี้ชมว่า classics of cinema history และเพลงไพเราะ แต่ติเรื่องเสียงและคำบรรยาย โมเดลเลยตอบ NEGATIVE ด้วย score แค่ 0.70 หรือคือ POSITIVE ราว 0.30 ความไม่แน่ใจนี้สะท้อนว่ารีวิวปนทั้งสองทาง</p>
 
 <figure class="viz"><img src="../assets/viz/l12-pipeline.svg" alt="tokenizer model softmax"></figure>
-<p>รูปนี้แยกสามขั้นให้เห็น ข้อความกลายเป็น 7 ID รวม [CLS] กับ [SEP] โมเดลให้ logit สองค่า softmax แปลงเป็นความน่าจะเป็น ผลต่าง logit 9.05 ทำให้ POSITIVE ได้ 99.99%</p>
+<p>ถ้าแยก pipeline ออกเป็นสามขั้น ข้อความจะกลายเป็น 7 ID รวม [CLS] กับ [SEP] โมเดลให้ logit สองค่า แล้ว softmax แปลงเป็นความน่าจะเป็น logit ต่างกัน 9.05 ทำให้ POSITIVE ได้ 99.99%</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl12-p14.png" alt="Lecture 12 หน้า 14: Using Tokenizer and Model: Raw text → Input IDs → Logits → Predictions" loading="lazy">
@@ -134,7 +134,7 @@
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ สร้าง pipeline แล้วส่งข้อความเข้าไปเลย</b><code>from transformers import pipeline
 classifier_pipeline = pipeline("text-classification")</code></div>
 
-<p class="trap">สไลด์หน้า 14 พิมพ์ POSITIVE 99.89% NEGATIVE "0.,11%" ไม่ตรงกับ logit [−4.3630, 4.6859] ที่แสดง ค่าจาก softmax คือ 99.99% ถ้าข้อสอบให้ logit มา ให้คำนวณเอง</p>
+<p class="trap">ระวังว่าในสไลด์พิมพ์ POSITIVE 99.89% และ NEGATIVE "0.,11%" ซึ่งไม่ตรงกับ logit [−4.3630, 4.6859] เพราะค่าจาก softmax คือ 99.99% ถ้าข้อสอบให้ logit มา ให้คำนวณเอง</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>from transformers import pipeline
@@ -175,11 +175,11 @@ hard for me to tell whether this was to reflect an older manner of speaking, or 
 <img src="../assets/slides/dl12-p09.png" alt="Lecture 12 หน้า 9: Name Entity Recognition: ORG และ MISC" loading="lazy">
 <figcaption>Lecture 12 หน้า 9 — Name Entity Recognition: ORG และ MISC</figcaption>
 </figure>
-<p>NER ในสไลด์ได้ Apple เป็น ORG score 0.996 ตำแหน่ง 49 ถึง 54 Russian เป็น MISC 0.998 และ Old Church เป็น MISC 0.864 ต่ำสุดเพราะชื่อเต็มคือ Old Church Slavonic aggregation_strategy="simple" รวม token ย่อยที่ติดกันเป็นแถวเดียว</p>
+<p>NER หาได้ว่า Apple เป็น ORG ด้วย score 0.996 อยู่ตำแหน่ง 49 ถึง 54, Russian เป็น MISC 0.998 และ Old Church เป็น MISC 0.864 ซึ่งต่ำสุดเพราะชื่อเต็มคือ Old Church Slavonic ส่วน aggregation_strategy="simple" ช่วยรวม token ย่อยที่ติดกันให้เป็นแถวเดียว</p>
 
 <table>
 <tr><th>งาน</th><th>ผลบนสไลด์</th><th>ชนิด Transformer</th></tr>
-<tr><td>question-answering</td><td>หาช่วงใน context ได้ The music was beautiful score 0.2515 ต่ำเพราะ context ไม่ได้พูดถึงหนังตรงๆ สไลด์ระบุว่างานนี้ไม่รองรับใน transformers 5.x</td><td>encoder-only</td></tr>
+<tr><td>question-answering</td><td>question answering หาช่วงใน context ได้ The music was beautiful ด้วย score 0.2515 ที่ต่ำเพราะ context ไม่ได้พูดถึงหนังตรงๆ และงานนี้ไม่รองรับใน transformers 5.x แล้ว</td><td>encoder-only</td></tr>
 <tr><td>text-generation</td><td>ต่อ Dear Customer, we are sorry to hear that you are เป็นจดหมาย ลื่นไหลแต่แต่งเนื้อหาเอง max_length=100 รวม prompt เลยถูกตัดกลางประโยค</td><td>decoder-only GPT-2</td></tr>
 <tr><td>summarization</td><td>ได้สามประโยคแรกของรีวิวแทบคำต่อคำ ตัดที่ max_length=56 ส่วนที่ติหายหมด</td><td>encoder-decoder</td></tr>
 <tr><td>translation</td><td>model="Helsinki-NLP/opus-mt-th-en" แปลไทยเป็นอังกฤษ จับใจความได้ แต่ชื่อเฉพาะเพี้ยน min_length=100</td><td>encoder-decoder</td></tr>
@@ -328,7 +328,7 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <img src="../assets/slides/dl12-p18.png" alt="Lecture 12 หน้า 18: Approaches for Using and Adapting Pre-trained Models" loading="lazy">
 <figcaption>Lecture 12 หน้า 18 — Approaches for Using and Adapting Pre-trained Models</figcaption>
 </figure>
-<p>สไลด์หน้า 18 คือตารางเดียวกัน สองแถวแรกไม่เทรนเลย แถวท้ายเปลี่ยน input แทน weight</p>
+<p>หกวิธีนี้เรียงจากเทรนน้อยไปเทรนมาก สองวิธีแรกไม่เทรนเลย ส่วนวิธีสุดท้ายเปลี่ยน input แทน weight</p>
 
 <details class="fold"><summary>สไลด์ต้นฉบับ (หน้า 17)</summary><div class="gallery">
 <figure>
@@ -466,7 +466,7 @@ attn = outputs.cross_attentions[layer][0, head].cpu().numpy()</code></pre>
 <tr><td>3</td><td>ส่งคำถามกับเอกสารที่ได้ให้ FLAN-T5-small ตอบ</td></tr>
 </table>
 
-<p>สไลด์โชว์แค่ prompt ผลที่รันจริงอยู่ใน notebook ของอาจารย์ notebooke_transformer_69_inclass.ipynb คำถามคือ workshop ใช้ max token length เท่าไรและเลือกโมเดลด้วย metric อะไร คำตอบที่ถูกคือ 64 token กับ validation macro F1</p>
+<p>ผลที่รันจริงอยู่ใน notebook ของอาจารย์ notebooke_transformer_69_inclass.ipynb คำถามคือ workshop ใช้ max token length เท่าไรและเลือกโมเดลด้วย metric อะไร ซึ่งคำตอบที่ถูกคือ 64 token กับ validation macro F1</p>
 
 <p>retrieval ทำงานถูก เอกสารที่มีคำตอบทั้งสองส่วนติด top-3 แต่ FLAN-T5-small ตอบแค่ "2." ส่วนตอนไม่มี retrieval ก็พูดวนไม่จบ</p>
 
@@ -520,11 +520,11 @@ Answer: 2.</code></pre>
 <img src="../assets/slides/dl12-p23.png" alt="Lecture 12 หน้า 23: Example on Text Classification: emotion detector" loading="lazy">
 <figcaption>Lecture 12 หน้า 23 — Example on Text Classification: emotion detector</figcaption>
 </figure>
-<p><mark class="src" data-p="23" title="Text classification dataset">dataset สำหรับ text classification</mark> ของ workshop มาจากงานวิจัยอารมณ์ใน tweet ภาษาอังกฤษ สไลด์ระบุหกอารมณ์ <mark class="src" data-p="23" title="anger disgust fear">โกรธ รังเกียจ กลัว</mark> <mark class="src" data-p="23" title="joy">สุข</mark> <mark class="src" data-p="23" title="sadness">เศร้า</mark> และ<mark class="src" data-p="23" title="surprise">ประหลาดใจ</mark> โมเดลคือ <mark class="src" data-p="23" title="DistilBERT">DistilBERT</mark> มี 6 layer แทน 12 และ parameter ราว 66 ล้านแทน 110 ล้าน เปลี่ยนเป็น BERT ได้ด้วยการเปลี่ยนชื่อ checkpoint</p>
+<p><mark class="src" data-p="23" title="Text classification dataset">dataset สำหรับ text classification</mark> ของ workshop มาจากงานวิจัยอารมณ์ใน tweet ภาษาอังกฤษ มีหกอารมณ์คือ <mark class="src" data-p="23" title="anger disgust fear">โกรธ รังเกียจ กลัว</mark> <mark class="src" data-p="23" title="joy">สุข</mark> <mark class="src" data-p="23" title="sadness">เศร้า</mark> และ<mark class="src" data-p="23" title="surprise">ประหลาดใจ</mark> ส่วนโมเดลคือ <mark class="src" data-p="23" title="DistilBERT">DistilBERT</mark> ซึ่งมี 6 layer แทน 12 และ parameter ราว 66 ล้านแทน 110 ล้าน ถ้าอยากเปลี่ยนเป็น BERT ก็แค่เปลี่ยนชื่อ checkpoint</p>
 
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ โหลด dataset จาก Hub</b><code>emotions = load_dataset("emotion")</code></div>
 
-<p class="trap">label จริงของ dataset emotion คือ sadness, joy, love, anger, fear, surprise ที่ index 0–5 สไลด์เขียน disgust แทน love ถ้าข้อสอบถามตามข้อความสไลด์ให้ตอบ disgust ถ้าถามตาม dataset หรือโค้ดให้ใช้ love</p>
+<p class="trap">ระวังว่า label จริงของ dataset emotion คือ sadness, joy, love, anger, fear, surprise ที่ index 0–5 แต่ในสไลด์เขียน disgust แทน love ถ้าข้อสอบถามตามข้อความในสไลด์ให้ตอบ disgust แต่ถ้าถามตาม dataset หรือโค้ดให้ใช้ love</p>
 
 <p>workshop รันบน Kaggle เลือก Accelerator เป็น GPU full fine-tuning 5 epoch ราว 193 วินาที บน CPU นานกว่าหลายสิบเท่า</p>
 
@@ -532,14 +532,14 @@ Answer: 2.</code></pre>
 <img src="../assets/slides/dl12-p26.png" alt="Lecture 12 หน้า 26: Explore the Dataset" loading="lazy">
 <figcaption>Lecture 12 หน้า 26 — Explore the Dataset</figcaption>
 </figure>
-<p>ห้าแถวแรกจาก df.head() ในสไลด์หน้า 26 เช่น i didnt feel humiliated label 0 sadness และ i am feeling grouchy label 3 anger ข้อความเป็นตัวพิมพ์เล็กไม่มีวรรคตอน</p>
+<p>ตัวอย่างจาก df.head() เช่น i didnt feel humiliated มี label 0 sadness และ i am feeling grouchy มี label 3 anger ทุกข้อความเป็นตัวพิมพ์เล็กและไม่มีวรรคตอน</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl12-p27.png" alt="Lecture 12 หน้า 27: Class Distribution: ข้อมูลไม่สมดุล" loading="lazy">
 <figcaption>Lecture 12 หน้า 27 — Class Distribution: ข้อมูลไม่สมดุล</figcaption>
 </figure>
 <div class="numbox">
-<p>กราฟหน้า 27 ไม่มีตัวเลข นับจาก train set ได้ joy 5,362 คือ 33.5% และ surprise 572 คือ 3.6% ต่างกัน 9.4 เท่า</p>
+<p>เมื่อนับจาก train set ได้ joy 5,362 ข้อคือ 33.5% แต่ surprise มีแค่ 572 ข้อคือ 3.6% ต่างกันถึง 9.4 เท่า</p>
 <table class="compact">
 <tr><th>ถ้าทาย joy ทุกข้อ</th><th>ค่า</th></tr>
 <tr><td>accuracy</td><td>0.335</td></tr>
@@ -549,7 +549,7 @@ Answer: 2.</code></pre>
 </div>
 
 <figure class="viz"><img src="../assets/viz/l12-results.svg" alt="accuracy และ macro F1 ของแต่ละวิธี"></figure>
-<p>แถวบนคือ baseline ที่ทาย joy ทุกข้อ แถว feature extraction เป็นค่าบน validation แถวอื่นเป็น test</p>
+<p>baseline คือการทาย joy ทุกข้อ ค่าของ feature extraction วัดบน validation ส่วนค่าอื่นวัดบน test</p>
 
 <p class="trap">กราฟการกระจายคลาส แกน x ของ validation และ test ยาวถึง 5,000 เท่า train ทั้งที่แต่ละ split มี 2,000 แถว ใช้ดูลำดับของคลาสเท่านั้น</p>
 
@@ -609,7 +609,7 @@ plt.show()</code></pre>
 <p class="lead">tokenizer ต้องมาจาก checkpoint เดียวกับโมเดล เพราะ ID เดียวกันอาจเป็นคนละคำในอีก tokenizer</p>
 
 <figure class="viz"><img src="../assets/viz/l12-tokens.svg" alt="subword token และ padding"></figure>
-<p>แถวบนคือ token ที่ได้ ช่องส้มคือ subword ช่องเหลืองคือ special token แถวล่างคือข้อความแรกของ dataset หลัง padding ช่องเทาคือ [PAD] ที่ attention_mask เป็น 0</p>
+<p>tokenizer ตัดข้อความเป็น token บางคำแตกเป็น subword และเติม special token ไว้หัวท้าย ข้อความที่สั้นกว่าถูกเติม [PAD] ซึ่ง attention_mask เป็น 0</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl12-p30.png" alt="Lecture 12 หน้า 30: How Tokenizer works: subword tokenization" loading="lazy">
@@ -636,7 +636,7 @@ plt.show()</code></pre>
 <img src="../assets/slides/dl12-p31.png" alt="Lecture 12 หน้า 31: Tokenizing the Whole Dataset: padding และ attention mask" loading="lazy">
 <figcaption>Lecture 12 หน้า 31 — Tokenizing the Whole Dataset: padding และ attention mask</figcaption>
 </figure>
-<p>แถวแรก i didnt feel humiliated ได้ input_ids [101, 1045, 2134, 2102, 2514, 26608, 102, 0, 0, …] didnt ถูกตัดเป็น didn + ##t ได้ 7 token จริงตามด้วย 0 attention_mask เป็น 1 เจ็ดตัวแล้วเป็น 0</p>
+<p>ข้อความแรก i didnt feel humiliated ได้ input_ids [101, 1045, 2134, 2102, 2514, 26608, 102, 0, 0, …] เพราะ didnt ถูกตัดเป็น didn + ##t รวมได้ 7 token จริงแล้วตามด้วย 0 ส่วน attention_mask เป็น 1 เจ็ดตัวแล้วเป็น 0</p>
 
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ใช้ tokenizer ของ checkpoint เดียวกัน แล้ว map ทั้ง dataset</b><code>tokenizer = AutoTokenizer.from_pretrained(model_ckpt)
 emotions_encoded = emotions.map(tokenize, batched=True, batch_size=None)</code></div>
@@ -714,7 +714,7 @@ print(emotions_encoded["train"][0])</code></pre>
 <p>DistilBERT ถูก pretrain ให้ทายคำที่ถูก [MASK] hidden state ทุกตัวเข้า layer ที่ทาย 30,522 คำ งาน classification ต้องแทนด้วย layer ที่ให้ 6 คลาส มีสองทาง ใช้ hidden state เป็น feature แล้วเทรน classifier แยก หรือเทรนทั้งโมเดล</p>
 
 <figure class="viz"><img src="../assets/viz/l12-fe-ft.svg" alt="feature extraction เทียบ fine-tuning"></figure>
-<p>แถวบน body สีฟ้าล็อก ลูกศร gradient หยุดที่เส้นประหน้า head แถวล่างทุกกล่องเป็นสีส้ม gradient ย้อนถึง embedding</p>
+<p>feature extraction ล็อก body ไว้ gradient เลยหยุดก่อนถึง head ส่วน fine-tuning ปล่อยทุกส่วนให้เทรน gradient เลยย้อนไปถึง embedding</p>
 
 <p>feature extraction เทรนเร็ว คำนวณ hidden state ครั้งเดียว ไม่ต้องใช้ GPU ระหว่างเทรน classifier AutoModel โหลดแค่ body output คือ hidden states</p>
 
