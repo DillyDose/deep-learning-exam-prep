@@ -444,7 +444,7 @@ body.reader :not(pre) > code { overflow-wrap: anywhere; }
 body.reader .qtext, body.reader .opt, body.reader .model-answer { overflow-wrap: anywhere; }
 
 /* ===== v2 reading polish (pilot L10 §3, 2026-11-29): one Thai+Latin face, concept cards, fewer box styles, tap tooltips ===== */
-body.v2 { font-family: "Sarabun", "Noto Sans Thai", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 18px; line-height: 1.85; max-width: 700px; }
+body.v2 { font-family: "Sarabun", "Noto Sans Thai", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 18px; line-height: 1.85; max-width: 1000px; padding-left: 2rem; padding-right: 2rem; }
 body.v2 h1, body.v2 h2, body.v2 h3 { font-family: inherit; font-weight: 700; }
 body.v2 h2 { font-size: 1.55rem; margin: 3em 0 0.4em; padding-top: 0.6em; border-top: 2px solid var(--ink); }
 body.v2 p { margin: 0.7em 0; }
@@ -469,7 +469,8 @@ body.v2 .formula { border: 1px solid var(--rule); border-radius: 10px; margin: 1
 body.v2 .formula > b { display: block; font-size: 0.72rem; color: var(--ink-soft); padding: 0.5em 1em 0; }
 body.v2 .formula .eq { border: none; border-radius: 0; margin: 0; }
 body.v2 .formula p.say { border: none; border-top: 1px dashed var(--rule); border-radius: 0; margin: 0; background: #fbfaf7; }
-body.v2 figure.thumb { max-width: 420px; }
+body.v2 figure.thumb { max-width: 560px; }
+body.v2 table.map td:last-child, body.v2 table.map th:last-child { white-space: nowrap; }
 body.v2 figure.thumb figcaption { text-align: center; color: var(--ink-soft); }
 body.v2 details.more { border-left: 4px solid var(--rule); padding: 0.1em 0 0.1em 0.9em; margin: 1.2em 0; }
 body.v2 details.more > summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
@@ -478,4 +479,4 @@ body.v2 abbr.sym { text-decoration: none; border-bottom: 1px dotted var(--accent
 body.v2 [data-tip] { position: relative; }
 body.v2 [data-tip].tip-on::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; }
 @media (hover: hover) { body.v2 [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; } }
-@media (max-width: 640px) { body.v2 { font-size: 17px; } body.v2 section.card { padding: 0.3em 0.9em 0.8em; border-radius: 10px; } body.v2 .arc { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { body.v2 { font-size: 17px; padding-left: 1rem; padding-right: 1rem; } body.v2 section.card { padding: 0.3em 0.9em 0.8em; border-radius: 10px; } body.v2 .arc { grid-template-columns: 1fr; } }
