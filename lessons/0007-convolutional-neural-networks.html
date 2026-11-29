@@ -26,7 +26,7 @@
 
 <p class="lead">Lesson 1–6 ใช้ dense layer ทั้งหมด บทนี้เปลี่ยนชนิด layer สำหรับข้อมูลภาพ</p>
 
-<p>บทนี้ติดตามนักสืบที่ต้องหาของในรูป วิธีเดิมคือเทรูปทั้งรูปเป็นแถวยาวแล้วจำทุกจุด ซึ่งพังทันทีที่รูปใหญ่ขึ้น นักสืบเลยเปลี่ยนมาใช้แว่นขยายเล็กๆ เลื่อนส่องไปทั่วรูป แล้วค่อยๆ ปรับแว่นให้ใช้ได้กับรูปจริง ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
+<p>บทนี้ติดตามนักสืบที่ต้องหาของในภาพถ่าย วิธีเดิมคือเทภาพทั้งภาพออกเป็นแถวยาวแล้วจำทุกจุด ซึ่งพังทันทีที่ภาพใหญ่ขึ้น นักสืบเลยเปลี่ยนมาใช้แว่นขยายเล็กๆ เลื่อนส่องไปทั่วภาพ แล้วค่อยๆ ปรับแว่นให้ใช้กับภาพจริงได้ ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปจะแก้ ส่วนโค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
 
 <p>dense layer ต่อทุก node กับทุก node ของ layer ก่อนหน้า ข้อสอบบทนี้เน้นการคำนวณสามแบบที่ต้องทำด้วยมือ คือค่าใน feature map จากการเลื่อน filter ทับภาพ ขนาด output จากสูตร \(\lfloor (n+2p-f)/s \rfloor + 1\) และจำนวน parameter ของแต่ละ layer</p>
 
@@ -54,7 +54,7 @@
 
 <p class="lead">สำหรับคอมพิวเตอร์ ภาพคือตารางตัวเลข ภาพสีคือตารางสามแผ่นซ้อนกัน</p>
 
-<p><mark class="src" data-p="2" title="Computer vision">Computer vision</mark> คือสาขาที่ทำให้เครื่อง<mark class="src" data-p="2" title="understand visual input">เข้าใจข้อมูลภาพ</mark> เช่นภาพและวิดีโอ แบบที่มนุษย์เข้าใจ สไลด์เทียบ<mark class="src" data-p="2" title="Human Vision and Computer Vision System">ระบบการมองของมนุษย์กับของคอมพิวเตอร์</mark> ซึ่งให้ผลเดียวกัน คือ "bowl, oranges, bananas, lemons, peaches"</p>
+<p><mark class="src" data-p="2" title="Computer vision">Computer vision</mark> คือสาขาที่ทำให้เครื่อง<mark class="src" data-p="2" title="understand visual input">เข้าใจข้อมูลภาพ</mark> เช่นภาพและวิดีโอ ได้แบบที่มนุษย์เข้าใจ เมื่อเทียบ<mark class="src" data-p="2" title="Human Vision and Computer Vision System">ระบบการมองของมนุษย์กับของคอมพิวเตอร์</mark> ทั้งสองระบบควรตอบได้เหมือนกันว่าในภาพมี "bowl, oranges, bananas, lemons, peaches"</p>
 
 <table>
 <tr><th><mark class="src" data-p="2" title="Applications of Computer Vision">งานประยุกต์ของ computer vision</mark></th><th>เรียนที่</th></tr>
@@ -80,7 +80,7 @@
 <img src="../assets/slides/dl7-p03.png" alt="Lecture7 หน้า 3: Deep Learning for Computer Vision: จำแนกภาพด้วย dense network" loading="lazy">
 <figcaption>Lecture7 หน้า 3 — Deep Learning for Computer Vision: จำแนกภาพด้วย dense network</figcaption>
 </figure>
-<p>สไลด์หน้า 3 แสดง<mark class="src" data-p="3" title="Color Image Grey Scale Image">ภาพสีกับภาพ grayscale</mark>เป็นตารางตัวเลขแบบนี้ วงกลมสี่วงมุมขวาล่างคือ R 11, G 102, B 35 ที่ผสมกันเป็น forest green</p>
+<p><mark class="src" data-p="3" title="Color Image Grey Scale Image">ภาพสีกับภาพ grayscale</mark>เป็นตารางตัวเลขทั้งคู่ ต่างกันแค่ภาพสีมีสามแผ่นซ้อนกัน เช่น pixel หนึ่งที่มี R 11, G 102, B 35 เมื่อผสมกันจะได้สี forest green</p>
 
 <p><mark class="src" data-p="3" title="Deep learning has been applied in various fields of computer vision">Deep learning ถูกใช้ในงาน computer vision หลายด้าน</mark> วิธีแรกที่ทำได้ด้วยความรู้เดิมคือ<mark class="src" data-p="3" title="Image Classification using Densely Connected Neural Networks">จำแนกภาพด้วย dense network</mark> flatten ภาพเป็น vector แล้วป้อนเข้า dense layer เช่นจำแนกว่าภาพเป็น<mark class="src" data-p="3" title="Motorcycle">มอเตอร์ไซค์</mark>หรือไม่ ด้วย output เดียวผ่าน sigmoid จำนวน input feature = สูง × กว้าง × channel</p>
 
@@ -106,7 +106,7 @@
 <p>ด้านยาวขึ้นราว 31 เท่า dense โตจาก 3 ล้านเป็น 3 พันล้าน conv เท่าเดิม</p>
 </div>
 
-<p>ข้อ 2 <mark class="src" data-p="4" title="Loss Spatial Information of Images">ข้อมูลเชิงตำแหน่งของภาพหายไป</mark> ภาพ 4×4 ที่มีสี่เหลี่ยมมุมซ้ายบน flatten ทีละแถวได้ [1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] ค่า 1 ของแถวบนที่ตำแหน่ง 1–2 กับแถวล่างที่ตำแหน่ง 5–6 ติดกันในภาพ แต่ถูกแยกห่าง 4 ตำแหน่ง</p>
+<p>ข้อ 2 <mark class="src" data-p="4" title="Loss Spatial Information of Images">ข้อมูลเชิงตำแหน่งของภาพหายไป</mark> สมมติภาพ 4×4 มีสี่เหลี่ยมอยู่มุมซ้ายบน เมื่อ flatten ทีละแถวจะได้ [1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] ค่า 1 ของแถวบนที่ตำแหน่ง 1–2 กับของแถวล่างที่ตำแหน่ง 5–6 อยู่ติดกันในภาพ แต่พอเป็น vector กลับถูกแยกห่างกัน 4 ตำแหน่ง</p>
 
 <p>dense network เรียน weight แยกต่อตำแหน่ง เรียนได้แค่ว่าตำแหน่ง 1, 2, 5, 6 เป็น 1 ถ้าสี่เหลี่ยมย้ายไปมุมขวาล่าง ค่า 1 อยู่ตำแหน่ง 11, 12, 15, 16 ซึ่งใช้ weight ที่ไม่เคยถูกเทรน network <mark class="src" data-p="4" title="no idea">ไม่รู้เลย</mark>ว่าเป็นสี่เหลี่ยมเหมือนกัน</p>
 
@@ -114,7 +114,7 @@
 <img src="../assets/slides/dl7-p04.png" alt="Lecture7 หน้า 4: Why not Densely Connected Neural Networks? สองปัญหา" loading="lazy">
 <figcaption>Lecture7 หน้า 4 — Why not Densely Connected Neural Networks? สองปัญหา</figcaption>
 </figure>
-<p>สามตารางบนสไลด์คือสี่เหลี่ยมเดียวกันที่ย้ายไปสามตำแหน่ง สำหรับ dense network ทั้งสามเป็น input คนละแบบโดยสิ้นเชิง เพราะ pixel ที่เป็น 1 ตกคนละตำแหน่งใน vector</p>
+<p>ถ้าย้ายสี่เหลี่ยมเดิมไปอีกสองตำแหน่ง dense network จะเห็นเป็น input สามแบบที่ไม่เกี่ยวกันเลย เพราะ pixel ที่เป็น 1 ไปตกคนละตำแหน่งใน vector ทั้งที่เป็นรูปทรงเดียวกัน</p>
 
 <p class="trap">computer vision คือเข้าใจภาพ ไม่ใช่สร้างหรือบีบอัดภาพ และเหตุผลที่ไม่ใช้ dense กับภาพมีสองข้อตามที่ว่าเท่านั้น</p>
 
@@ -150,7 +150,7 @@
 <img src="../assets/slides/dl7-p06.png" alt="Lecture7 หน้า 6: CNNs Architecture: สี่ส่วน และลำดับชั้นของ feature" loading="lazy">
 <figcaption>Lecture7 หน้า 6 — CNNs Architecture: สี่ส่วน และลำดับชั้นของ feature</figcaption>
 </figure>
-<p>ภาพล่างของสไลด์คือ<mark class="src" data-p="6" title="The high level architecture of CNNs Layers learn patterns from each other">สถาปัตยกรรมระดับบนของ CNN ที่แต่ละ layer เรียนรูปแบบต่อจากกัน</mark> layer ต้นเรียนขอบและเส้น layer กลางเรียนชิ้นส่วนเช่นตา จมูก layer ลึกเรียนทั้งใบหน้า</p>
+<p>ภาพรวมของ CNN คือ<mark class="src" data-p="6" title="The high level architecture of CNNs Layers learn patterns from each other">สถาปัตยกรรมระดับบนที่แต่ละ layer เรียนรูปแบบต่อจากกัน</mark> layer ต้นเรียนขอบและเส้น layer กลางเอาขอบมาประกอบเป็นชิ้นส่วนอย่างตาหรือจมูก แล้ว layer ลึกก็ประกอบชิ้นส่วนเหล่านั้นเป็นทั้งใบหน้า</p>
 
 <p class="trap">convolutional layer สกัด feature ไม่ได้ทำ classification ซึ่งเป็นหน้าที่ของ fully connected layers · input ของ CNN ไม่ flatten flatten เกิดหลัง convolutional layers</p>
 
@@ -180,7 +180,7 @@
 
 <p class="lead">หนึ่งตำแหน่งของ filter ให้หนึ่งตัวเลข คูณทีละคู่แล้วบวกทั้งหมด</p>
 
-<p>Convolution layer ใช้<mark class="src" data-p="7" title="convolution kernels filters">convolution kernel หรือ filter</mark>สกัด feature จากภาพ ตัวอย่างคือ<mark class="src" data-p="7" title="edge detection">การตรวจหาขอบ</mark> filter เลื่อนไปบนภาพ ที่แต่ละตำแหน่งคูณค่าที่ซ้อนกันทีละคู่แล้วบวกทั้งหมดได้ 1 ตัวเลข ตัวเลขทั้งหมดเรียงกันเป็น feature map หรือ activation map สไลด์ชี้ภาพเคลื่อนไหวไว้<mark class="src" data-p="7" title="here">ที่นี่</mark></p>
+<p>Convolution layer ใช้<mark class="src" data-p="7" title="convolution kernels filters">convolution kernel หรือ filter</mark>สกัด feature จากภาพ ตัวอย่างที่ใช้ทั้งบทคือ<mark class="src" data-p="7" title="edge detection">การตรวจหาขอบ</mark> filter จะเลื่อนไปบนภาพ ที่แต่ละตำแหน่งนำค่าที่ซ้อนกันมาคูณทีละคู่แล้วบวกรวมเป็นตัวเลขเดียว เมื่อเลื่อนจนทั่วภาพ ตัวเลขทั้งหมดก็เรียงกันเป็น feature map หรือ activation map ถ้าอยากเห็นการเลื่อนเป็นภาพเคลื่อนไหว ดูได้<mark class="src" data-p="7" title="here">ที่นี่</mark></p>
 
 <figure class="viz"><img src="../assets/viz/l7-conv-step.svg" alt="filter 3x3 บนภาพ 6x6 ได้ feature map 4x4"></figure>
 <p>filter มีคอลัมน์ซ้ายเป็น 1 คอลัมน์กลางเป็น 0 คอลัมน์ขวาเป็น −1 ผลเท่ากับผลรวมคอลัมน์ซ้ายลบผลรวมคอลัมน์ขวาของหน้าต่าง ตำแหน่งซ้ายบนได้ (2 + 5 + 6) − (1 + 3 + 4) = 13 − 8 = 5</p>
@@ -193,7 +193,7 @@
 <tr><td>คอลัมน์ 3–5</td><td>(1 + 3 + 4) − (2 + 8 + 5)</td><td>−7</td></tr>
 <tr><td>คอลัมน์ 4–6</td><td>(2 + 9 + 3) − (3 + 5 + 8)</td><td>−2</td></tr>
 </table>
-<p>ทำครบทุกแถวได้ \(\begin{bmatrix} 5 & -3 & -7 & -2\\ 4 & -6 & -5 & -1\\ 0 & -2 & 5 & 1\\ 2 & -5 & 0 & 9 \end{bmatrix}\) ตรวจด้วย numpy แล้ว ตรงกับที่สไลด์หน้า 12 และ 23 พิมพ์ไว้</p>
+<p>ทำครบทุกแถวแล้วได้ \(\begin{bmatrix} 5 & -3 & -7 & -2\\ 4 & -6 & -5 & -1\\ 0 & -2 & 5 & 1\\ 2 & -5 & 0 & 9 \end{bmatrix}\) ซึ่งตรวจด้วย numpy แล้วตรงกับคำตอบของอาจารย์</p>
 </div>
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
@@ -205,7 +205,7 @@
 <img src="../assets/slides/dl7-p07.png" alt="Lecture7 หน้า 7: Convolution Operation: ภาพ 6×6 ∗ filter 3×3 ได้ 5 ที่มุมซ้ายบน" loading="lazy">
 <figcaption>Lecture7 หน้า 7 — Convolution Operation: ภาพ 6×6 ∗ filter 3×3 ได้ 5 ที่มุมซ้ายบน</figcaption>
 </figure>
-<p>บนสไลด์เติมไว้แค่ช่องแรกคือ 5 พร้อมเขียนการคูณ 9 คู่ไว้ครบ ช่องอื่นปล่อยว่างให้คำนวณเอง</p>
+<p>ตำแหน่งแรกคูณกัน 9 คู่ได้ 5 ส่วนช่องที่เหลือของ feature map ลองคิดเองด้วยวิธีเดียวกัน แล้วเทียบกับ matrix ที่ได้</p>
 
 <p class="bridge">คำนวณได้แล้ว แต่ตัวเลขที่ได้บอกอะไรเกี่ยวกับรูป</p>
 </section>
@@ -219,8 +219,8 @@
 
 <table>
 <tr><th>ภาพ</th><th>filter</th><th>ผลหนึ่งแถว</th><th>อ่านว่า</th></tr>
-<tr><td>หน้า 8 ครึ่งซ้ายสว่าง 80 ครึ่งขวาดำ 0</td><td>คอลัมน์ [1, 0, −1] แบบ vertical</td><td>[0, 240, 240, 0]</td><td>หน้าต่างสีเดียวได้ 0 หน้าต่างคร่อมขอบได้ 3 × 80 − 3 × 0 = 240</td></tr>
-<tr><td>หน้า 9 มุมซ้ายบนและขวาล่างสว่าง 80</td><td>แถว [1, 0, −1] หมุน 90° แบบ horizontal</td><td>แถว 2 และ 3 = [240, 80, −80, −240] · แถว 1 และ 4 = 0</td><td>บวก = สว่างบนมืดล่าง · ลบ = มืดบนสว่างล่าง · 80 และ −80 คือช่วงที่ขอบสองทิศปนกัน</td></tr>
+<tr><td>ภาพครึ่งซ้ายสว่าง 80 ครึ่งขวาดำ 0</td><td>คอลัมน์ [1, 0, −1] แบบ vertical</td><td>[0, 240, 240, 0]</td><td>หน้าต่างสีเดียวได้ 0 หน้าต่างคร่อมขอบได้ 3 × 80 − 3 × 0 = 240</td></tr>
+<tr><td>ภาพที่มุมซ้ายบนและขวาล่างสว่าง 80</td><td>แถว [1, 0, −1] หมุน 90° แบบ horizontal</td><td>แถว 2 และ 3 = [240, 80, −80, −240] · แถว 1 และ 4 = 0</td><td>บวก = สว่างบนมืดล่าง · ลบ = มืดบนสว่างล่าง · 80 และ −80 คือช่วงที่ขอบสองทิศปนกัน</td></tr>
 </table>
 
 <div class="numbox">
@@ -243,9 +243,9 @@
 <img src="../assets/slides/dl7-p09.png" alt="Lecture7 หน้า 9: Why is This Doing Edge Detection? (2) horizontal edge" loading="lazy">
 <figcaption>Lecture7 หน้า 9 — Why is This Doing Edge Detection? (2) horizontal edge</figcaption>
 </figure>
-<p>หน้า 9 คือแถวที่สองของตาราง ใช้ filter แนวนอน ภาพมีสองมุมสว่าง ขอบมีทั้งแนวนอนและแนวตั้ง แถว 240, 80, −80, −240 คือค่าที่คิดไว้ในกล่องตัวเลข</p>
+<p>ภาพแบบที่สองใช้ filter แนวนอน และเพราะภาพมีสองมุมสว่าง ขอบเลยเกิดทั้งแนวนอนและแนวตั้ง ผลแถวที่สองออกมาเป็น 240, 80, −80, −240 ตรงกับที่คิดไว้ในกล่องตัวเลข</p>
 
-<p>filter แบบอื่นตรวจ feature ชนิดอื่นได้ เช่น blur, sharpen หรือขอบแนวทแยง สไลด์อ้างตาราง kernel ใน Wikipedia</p>
+<p>filter แบบอื่นตรวจ feature ชนิดอื่นได้ เช่น blur, sharpen หรือขอบแนวทแยง ซึ่งดูตัวอย่างค่าได้จากตาราง kernel ใน Wikipedia</p>
 
 <p class="bridge">filter นี้คนตั้งเองเพื่อหาขอบ แต่รูปจริงมีลักษณะอื่นอีกมาก ตั้งเองทุกแบบไม่ไหว</p>
 </section>
@@ -337,7 +337,7 @@
 <img src="../assets/slides/dl7-p12.png" alt="Lecture7 หน้า 12: Padding: เติมศูนย์ 1 ชั้นรอบภาพ 6×6" loading="lazy">
 <figcaption>Lecture7 หน้า 12 — Padding: เติมศูนย์ 1 ชั้นรอบภาพ 6×6</figcaption>
 </figure>
-<p>หลัง pad ภาพ 6×6 กลายเป็น 8×8 ที่ขอบเป็นศูนย์ pixel มุมของภาพเดิมถูกหลายหน้าต่างคลุม ข้อเสียทั้งสองข้อของหน้า 11 ลดลง</p>
+<p>หลัง pad ภาพ 6×6 จะกลายเป็น 8×8 ที่มีขอบเป็นศูนย์ pixel มุมของภาพเดิมถูกหลายหน้าต่างคลุมมากขึ้น ข้อเสียทั้งสองข้อของ convolution พื้นฐานเลยลดลงพร้อมกัน</p>
 
 <p class="bridge">คุมขนาดได้แล้ว บางครั้งก็อยากให้รูปเล็กลงเร็วขึ้นโดยตั้งใจ</p>
 </section>
@@ -492,7 +492,7 @@
 
 <p class="lead">filter ตัวเดียวเลื่อนทั่วภาพ เจอ feature ได้ทุกตำแหน่ง และใช้ parameter น้อยมาก</p>
 
-<p><mark class="src" data-p="22" title="CNNs can learn">CNN เรียนรู้</mark><mark class="src" data-p="22" title="spatial features">feature เชิงตำแหน่ง</mark><mark class="src" data-p="22" title="of images">ของภาพ</mark>ได้ คือมองภาพเป็นกลุ่ม pixel ที่อยู่ใกล้กันและสัมพันธ์กัน โดยไม่ขึ้นกับตำแหน่งในภาพ filter ที่ตรวจมุมของสี่เหลี่ยมเลื่อนทั่วภาพ พบสี่เหลี่ยมได้ทั้งมุมซ้ายบน กลางภาพ และมุมขวาล่าง ปัญหาข้อ 2 ของ dense network หมดไป</p>
+<p><mark class="src" data-p="22" title="CNNs can learn">CNN เรียนรู้</mark><mark class="src" data-p="22" title="spatial features">feature เชิงตำแหน่ง</mark><mark class="src" data-p="22" title="of images">ของภาพ</mark>ได้ เพราะมองภาพเป็นกลุ่ม pixel ที่อยู่ใกล้กันและสัมพันธ์กัน โดยไม่ขึ้นกับว่ากลุ่มนั้นอยู่ตรงไหน filter ที่ตรวจมุมของสี่เหลี่ยมเลื่อนไปทั่วภาพ เลยพบสี่เหลี่ยมได้ทั้งมุมซ้ายบน กลางภาพ และมุมขวาล่าง ปัญหาข้อ 2 ของ dense network ก็หมดไป</p>
 
 <p>CNN ประกอบด้วย locally connected layer ที่ใช้<mark class="src" data-p="23" title="fewer parameters">parameter น้อยกว่า</mark> fully connected คำนวณน้อยกว่าและ overfit ยากกว่า มีสองกลไก</p>
 
@@ -556,10 +556,10 @@
 </table>
 
 <div class="numbox">
-<p>ภาพ 6×6 ของหน้า 7 ผ่าน pooling f = 3, s = 3 ได้ ⌊(6 − 3)/3⌋ + 1 = 2 คือ 2×2</p>
+<p>ภาพ 6×6 ตัวเดิมจากตัวอย่าง convolution ผ่าน pooling f = 3, s = 3 ได้ ⌊(6 − 3)/3⌋ + 1 = 2 คือ 2×2</p>
 <table class="compact">
 <tr><th>แบบ</th><th>ผล</th></tr>
-<tr><td>max pooling</td><td>[[6, 9], [9, 9]] สไลด์เติมไว้ช่องเดียวคือ 6</td></tr>
+<tr><td>max pooling</td><td>[[6, 9], [9, 9]] โดยช่องแรกคือ 6</td></tr>
 <tr><td>average pooling ผลรวม 32, 45, 53, 49 หาร 9</td><td>≈ [[3.56, 5.00], [5.89, 5.44]]</td></tr>
 </table>
 <p>36 ค่าเหลือ 4 ค่า และไม่มี weight เลย</p>
@@ -594,7 +594,7 @@
 <table>
 <tr><th>ภาพ</th><th>ผ่าน max pooling 2×2 stride 2</th></tr>
 <tr><td>B คือ A เลื่อนขวา 1 pixel</td><td>เหมือน A ทุกช่อง เพราะยังอยู่ในหน้าต่างเดิม</td></tr>
-<tr><td>C คือ A เลื่อนขวา 2 pixel</td><td>เลื่อนข้ามไปหน้าต่างถัดไป output เลื่อนขวา 1 ช่อง สไลด์ระบุว่ายังมี invariance 75%</td></tr>
+<tr><td>C คือ A เลื่อนขวา 2 pixel</td><td>เลื่อนข้ามไปหน้าต่างถัดไป output เลยเลื่อนขวา 1 ช่อง แต่ยังมี invariance 75%</td></tr>
 </table>
 <p>ใส่ max pooling ทุกสองสาม layer ได้ invariance ในสเกลใหญ่ขึ้น มีประโยชน์กับงานอย่าง classification ที่คำตอบไม่ขึ้นกับตำแหน่งละเอียด</p>
 
@@ -619,16 +619,16 @@
 <img src="../assets/slides/dl7-p17.png" alt="Lecture7 หน้า 17: Put Together: Convolution &amp; Densely Connected Layer (ยังไม่มี pooling)" loading="lazy">
 <figcaption>Lecture7 หน้า 17 — Put Together: Convolution &amp; Densely Connected Layer (ยังไม่มี pooling)</figcaption>
 </figure>
-<p>รอบแรกตามหน้า 17 ต่อ convolution สองชั้นเข้า dense โดยยังไม่มี pooling ภาพ 32×32×3 ผ่าน f = 3, 10 filter ได้ 30×30×10 แล้วผ่าน f = 5, 20 filter, s = 2 ได้ ⌊(30 − 5)/2⌋ + 1 = ⌊12.5⌋ + 1 = 13 คือ 13×13×20 flatten ได้ 3,380 ค่า</p>
+<p>รอบแรกต่อ convolution สองชั้นเข้า dense โดยยังไม่มี pooling ภาพ 32×32×3 ผ่าน f = 3 จำนวน 10 filter ได้ 30×30×10 จากนั้นผ่าน f = 5 จำนวน 20 filter ที่ s = 2 ได้ ⌊(30 − 5)/2⌋ + 1 = ⌊12.5⌋ + 1 = 13 คือ 13×13×20 เมื่อ flatten แล้วเหลือ 3,380 ค่า</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl7-p20.png" alt="Lecture7 หน้า 20: Convolution Neural Network: เพิ่ม pooling หลัง conv แต่ละชั้น" loading="lazy">
 <figcaption>Lecture7 หน้า 20 — Convolution Neural Network: เพิ่ม pooling หลัง conv แต่ละชั้น</figcaption>
 </figure>
-<p>รอบสองตามหน้า 20 เพิ่ม max pooling f = 2, s = 2 หลัง convolution แต่ละชั้น กล่องสีส้มคือ pooling สไลด์นับ convolution + pooling เป็น 1 layer เพราะ pooling ไม่มี parameter dense layer เริ่มที่ Layer 3</p>
+<p>รอบสองเพิ่ม max pooling f = 2, s = 2 หลัง convolution แต่ละชั้น และนับ convolution กับ pooling ที่ตามมาเป็น 1 layer เพราะ pooling ไม่มี parameter ของตัวเอง dense layer เลยเริ่มที่ Layer 3</p>
 
 <figure class="viz"><img src="../assets/viz/l7-shapes.svg" alt="ขนาดและ parameter ทุกชั้นของตารางหน้า 21"></figure>
-<p>ไล่ทีละแถว ขนาดจากสูตร → channel = จำนวน filter → parameter ตามกฎในตารางข้างบน</p>
+<p>ไล่ทีละแถวได้เลย เริ่มจากหาขนาดด้วยสูตร แล้วดูว่า channel เท่ากับจำนวน filter จากนั้นนับ parameter ตามกฎในตารางกฎสามข้อ</p>
 
 <table>
 <tr><th>ชั้น</th><th>shape</th><th>ขนาด</th><th>parameter</th></tr>
@@ -647,15 +647,15 @@
 <img src="../assets/slides/dl7-p21.png" alt="Lecture7 หน้า 21: Parameters Summary: ตารางที่ต้องคำนวณได้ทุกช่อง" loading="lazy">
 <figcaption>Lecture7 หน้า 21 — Parameters Summary: ตารางที่ต้องคำนวณได้ทุกช่อง</figcaption>
 </figure>
-<p>ทุกค่าตรงกับตารางบนสไลด์ และ 33,601 ตรงกับ Total params ของ model.summary() หน้า 27 conv สองชั้นมี parameter รวม 5,300 คือ 16% ส่วน dense มี 28,301 คือ 84% หมายเหตุใต้ตาราง CNN ลึกขึ้น <mark class="src" data-p="21" title="height and width">ความสูงและความกว้าง</mark><mark class="src" data-p="21" title="decrease">ลดลง</mark> ส่วน<mark class="src" data-p="21" title="number of channels">จำนวน channel</mark><mark class="src" data-p="21" title="increase">เพิ่มขึ้น</mark> ด้านไล่ 32 → 30 → 15 → 6 → 3 และ channel 3 → 10 → 20</p>
+<p>ผลรวม 33,601 ตรงกับ Total params ของ model.summary() ในโค้ด Keras โดย conv สองชั้นมี parameter รวม 5,300 คือ 16% ส่วน dense มี 28,301 คือ 84% สังเกตด้วยว่ายิ่ง CNN ลึกขึ้น <mark class="src" data-p="21" title="height and width">ความสูงและความกว้าง</mark>ยิ่ง<mark class="src" data-p="21" title="decrease">ลดลง</mark> ส่วน<mark class="src" data-p="21" title="number of channels">จำนวน channel</mark>ยิ่ง<mark class="src" data-p="21" title="increase">เพิ่มขึ้น</mark> ด้านไล่จาก 32 → 30 → 15 → 6 → 3 ขณะที่ channel ไล่จาก 3 → 10 → 20</p>
 
 <div class="numbox">
 <table class="compact">
 <tr><th>dense layer แรก</th><th>flatten</th><th>parameter</th></tr>
-<tr><td>ไม่มี pooling หน้า 17</td><td>3,380</td><td>3,380 × 100 + 100 = 338,100</td></tr>
-<tr><td>มี pooling หน้า 20</td><td>180</td><td>18,100</td></tr>
+<tr><td>ไม่มี pooling</td><td>3,380</td><td>3,380 × 100 + 100 = 338,100</td></tr>
+<tr><td>มี pooling</td><td>180</td><td>18,100</td></tr>
 </table>
-<p>ลดลง 338,100 / 18,100 ≈ 18.7 เท่า ตรงกับหน้า 18 ที่ว่า pooling ลด number of parameters in subsequent layers</p>
+<p>parameter ลดลง 338,100 / 18,100 ≈ 18.7 เท่า นี่คือความหมายของประโยคที่ว่า pooling ลด number of parameters in subsequent layers</p>
 </div>
 
 <p class="trap">n_C ของ conv ชั้นถัดไป = จำนวน filter ของ conv ชั้นก่อน pooling ไม่เปลี่ยน · n_in ของ dense แรก = ผลคูณ shape หลัง pooling ชั้นสุดท้าย</p>
@@ -693,7 +693,7 @@
 <img src="../assets/slides/dl7-p24.png" alt="Lecture7 หน้า 24: Classical Design Patterns: input 28×28 → conv 5×5 → pool → conv 5×5 → pool → FC → softmax" loading="lazy">
 <figcaption>Lecture7 หน้า 24 — Classical Design Patterns: input 28×28 → conv 5×5 → pool → conv 5×5 → pool → FC → softmax</figcaption>
 </figure>
-<p><mark class="src" data-p="24" title="Example of CNN Architecture (source: Deep Learning for Vision Systems Book)">ตัวอย่างสถาปัตยกรรม CNN</mark>บนสไลด์ตรวจด้วยสูตรได้ทั้งหมด 28 − 5 + 1 = 24 → pool เหลือ 12 → 12 − 5 + 1 = 8 → pool เหลือ 4 แล้ว flatten เข้า fully connected และ softmax 10 class</p>
+<p><mark class="src" data-p="24" title="Example of CNN Architecture (source: Deep Learning for Vision Systems Book)">ตัวอย่างสถาปัตยกรรม CNN</mark>นี้ตรวจด้วยสูตรได้ทุกชั้น เริ่มจาก 28 − 5 + 1 = 24 แล้ว pool เหลือ 12 ต่อด้วย 12 − 5 + 1 = 8 แล้ว pool เหลือ 4 จากนั้น flatten เข้า fully connected และ softmax 10 class</p>
 
 <table>
 <tr><th>รุ่น</th><th>ลำดับ</th></tr>
@@ -751,13 +751,13 @@
 
 <p class="problem">จากตารางที่คำนวณมือ เขียนเป็นโมเดลจริงอย่างไร</p>
 
-<p class="lead">โค้ดหน้า 27 คือ network ของตารางหน้า 21 ทุกชั้น summary ตรงกับที่คำนวณมือ</p>
+<p class="lead">โค้ดนี้คือ network ในตาราง parameter ของการ์ดก่อนหน้าทุกชั้น และ summary ที่ได้ก็ตรงกับที่คำนวณมือ</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl7-p27.png" alt="Lecture7 หน้า 27: Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21" loading="lazy">
 <figcaption>Lecture7 หน้า 27 — Example with Keras API: โค้ดและ model.summary() ของตารางหน้า 21</figcaption>
 </figure>
-<p>summary บนสไลด์แสดง (None, 30, 30, 10) 280 → (None, 15, 15, 10) 0 → (None, 6, 6, 20) 5,020 → (None, 3, 3, 20) 0 → (None, 180) → 18,100 → 10,100 → 101 ตรงกับตารางทุกบรรทัด</p>
+<p>summary ออกมาเป็น (None, 30, 30, 10) 280 → (None, 15, 15, 10) 0 → (None, 6, 6, 20) 5,020 → (None, 3, 3, 20) 0 → (None, 180) → 18,100 → 10,100 → 101 ซึ่งตรงกับตารางทุกบรรทัด</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>model = models.Sequential()
@@ -784,7 +784,7 @@ model.summary()</code></pre>
 <details class="code" id="s6-mnist"><summary>ลองกับข้อมูลจริง: แบบฝึกหัด MNIST</summary>
 <p>3 CONV + 3 POOL + 1 FC ได้ 104,202 parameter จุดหลอกคือ POOL3 ที่ต้องปัดลง</p>
 
-<p>หน้า 28 กำหนดสถาปัตยกรรม 3 CONV + 3 POOL + 1 FC สำหรับ MNIST ภาพ 28×28×1 10 class ทุก CONV ใช้ f = 3, padding same, ReLU และจำนวน filter เพิ่มสองเท่า 32 → 64 → 128 สไลด์พิมพ์ POOL ตัวที่สามว่า POOL2 ซึ่งหมายถึง POOL3</p>
+<p>แบบฝึกหัดนี้กำหนดสถาปัตยกรรม 3 CONV + 3 POOL + 1 FC สำหรับ MNIST ภาพ 28×28×1 จำนวน 10 class ทุก CONV ใช้ f = 3, padding same และ ReLU ส่วนจำนวน filter เพิ่มสองเท่าจาก 32 → 64 → 128 ระวังว่าในสไลด์พิมพ์ POOL ตัวที่สามเป็น POOL2 ซึ่งที่ถูกคือ POOL3</p>
 
 <pre><code>model = models.Sequential()
 model.add(Conv2D(32, kernel_size=3, activation='relu', padding='SAME', input_shape=(28, 28, 1)))
@@ -858,7 +858,7 @@ model.add(MaxPooling2D(pool_size=2,strides=2))</code></div>
 <img src="../assets/slides/dl7-p30.png" alt="Lecture7 หน้า 30: Data Augmentation in Keras: preprocessing layers และภาพสุนัขสี่แบบ" loading="lazy">
 <figcaption>Lecture7 หน้า 30 — Data Augmentation in Keras: preprocessing layers และภาพสุนัขสี่แบบ</figcaption>
 </figure>
-<p>Keras ทำ data augmentation ด้วย preprocessing layer วางเป็นชั้นแรกของโมเดล ภาพสุนัขสี่ภาพบนสไลด์คือภาพเดียวที่ผ่าน pipeline สี่ครั้ง ได้การหมุน เลื่อน ซูมต่างกันทุกครั้ง</p>
+<p>Keras ทำ data augmentation ด้วย preprocessing layer ที่วางเป็นชั้นแรกของโมเดล ภาพสุนัขภาพเดียวที่ผ่าน pipeline สี่ครั้งจะได้ภาพที่หมุน เลื่อน และซูมต่างกันทุกครั้ง</p>
 
 <div class="snip"><b>ในโค้ดหน้าตาแบบนี้ วาง augmentation เป็นชั้นแรกของโมเดล</b><code>data_augmentation = keras.Sequential([</code></div>
 
