@@ -480,3 +480,16 @@ body.v2 [data-tip] { position: relative; }
 body.v2 [data-tip].tip-on::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; }
 @media (hover: hover) { body.v2 [data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px; background: var(--ink); color: #fff; font: 600 0.8rem/1.4 "Sarabun", sans-serif; font-style: normal; padding: 0.35em 0.65em; border-radius: 6px; z-index: 40; white-space: normal; } }
 @media (max-width: 640px) { body.v2 { font-size: 17px; padding-left: 1rem; padding-right: 1rem; } body.v2 section.card { padding: 0.3em 0.9em 0.8em; border-radius: 10px; } body.v2 .arc { grid-template-columns: 1fr; } }
+
+/* v2 story layout: problem hook, bridge to next step, folded code */
+body.v2 p.problem { font-weight: 600; margin: 0.8em 0 1em; }
+body.v2 p.problem::before { content: "ติดปัญหาอะไร"; display: block; font-size: 0.72rem; font-weight: 700; color: var(--bad); letter-spacing: 0.02em; }
+body.v2 p.bridge { color: var(--ink-soft); border-top: 1px dashed var(--rule); padding-top: 0.7em; margin-top: 1.4em; }
+body.v2 p.bridge::before { content: "ยังเหลือปัญหา → ขั้นถัดไป"; display: block; font-size: 0.72rem; font-weight: 700; color: var(--accent); }
+body.v2 .snip { margin: 1em 0; }
+body.v2 .snip > b { display: block; font-size: 0.72rem; color: var(--ink-soft); margin-bottom: 0.2em; }
+body.v2 .snip > code { display: block; white-space: pre; overflow-x: auto; background: var(--code-bg); padding: 0.55em 0.85em; border-radius: 8px; font-size: 0.86em; line-height: 1.5; }
+body.v2 details.code { border: 1px solid var(--rule); border-radius: 10px; background: #fbfaf7; padding: 0.3em 1em; margin: 1.2em 0; }
+body.v2 details.code > summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 0.3em 0; }
+body.v2 details.code[open] > summary { border-bottom: 1px dashed var(--rule); margin-bottom: 0.6em; }
+body.v2 details.code pre { max-width: 100%; overflow-x: auto; }
