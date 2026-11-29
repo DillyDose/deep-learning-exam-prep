@@ -254,7 +254,7 @@
 <figcaption>Lecture 15 หน้า 13 — Tools in Agentic Systems: local tool กับ API-based tool</figcaption>
 </figure>
 <table>
-<tr><th>แบบ</th><th>ในสไลด์</th><th>ทำงานที่</th></tr>
+<tr><th>แบบ</th><th>ตัวอย่าง</th><th>ทำงานที่</th></tr>
 <tr><td>local tool</td><td><code>get_invoice("U1234")</code> คืน dict ที่มี user_id U1234, balance 50, currency USD</td><td>ในเครื่องเรา เช่นคำนวณยอด refund</td></tr>
 <tr><td>API-based tool</td><td><code>lookup_order</code> เรียก requests.get ไปที่ api.example.com/orders ตั้ง timeout=10 แล้วคืน response.json()</td><td>บริการภายนอก เช่นดึง order จาก backend</td></tr>
 </table>

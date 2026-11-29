@@ -658,7 +658,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <img src="../assets/slides/dl14-p27.png" alt="Lecture14 หน้า 27: Latent Diffusion Models: 512 × 512 RGB = 786,432 ค่า" loading="lazy">
 <figcaption>Lecture14 หน้า 27 — Latent Diffusion Models: 512 × 512 RGB = 786,432 ค่า</figcaption>
 </figure>
-<p>หน้านี้ให้ตัวเลข 786,432 ค่าของรูป 512 × 512 RGB ให้เห็นว่า diffusion บน pixel แพงแค่ไหน การบีบเป็น latent ช่วยทั้งตอน train และตอนสร้างรูป</p>
+<p>รูป 512 × 512 RGB หนึ่งรูปมีถึง 786,432 ค่า diffusion บน pixel เลยแพงมาก การบีบเป็น latent ก่อนช่วยประหยัดทั้งตอน train และตอนสร้างรูป</p>
 
 <p class="trap">ตอน inference ใช้ VAE แค่ decoder encoder ใช้ตอน train และงานที่เริ่มจากรูปจริง เช่น inpainting และ latent ของ Stable Diffusion มี 4 channel ไม่ใช่ 3</p>
 

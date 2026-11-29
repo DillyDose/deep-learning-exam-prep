@@ -225,7 +225,7 @@
 
 <div class="numbox">
 <table class="compact">
-<tr><th>หน้า 9 แถวที่ 2</th><th>ค่า</th></tr>
+<tr><th>ภาพแบบที่สอง แถวที่ 2</th><th>ค่า</th></tr>
 <tr><td>คอลัมน์ 1–3 (80 + 80 + 80) − 0</td><td>240</td></tr>
 <tr><td>คอลัมน์ 2–4 (80 + 80 + 0) − (0 + 0 + 80)</td><td>80</td></tr>
 <tr><td>คอลัมน์ 3–5 (80 + 0 + 0) − (0 + 80 + 80)</td><td>−80</td></tr>
@@ -848,7 +848,7 @@ model.add(MaxPooling2D(pool_size=2,strides=2))</code></div>
 <p>Data augmentation สร้าง training data เพิ่มด้วยการ<mark class="src" data-p="29" title="augmenting the examples via a number of random transformations">ดัดแปลงตัวอย่างด้วยการแปลงแบบสุ่มหลายแบบ</mark> เช่นหมุน เลื่อน ซูม กลับด้าน แนวคิดนี้ปรากฏใน Lesson 4 ในฐานะวิธีลด overfitting</p>
 
 <table>
-<tr><th>ข้อความบนสไลด์</th><th>ความหมาย</th></tr>
+<tr><th>ข้อความต้นฉบับ</th><th>ความหมาย</th></tr>
 <tr><td>not permanently create and store a new dataset</td><td>ไม่ได้สร้างและเก็บ dataset ใหม่ถาวร การแปลงเกิด on the fly ขณะประมวลผลแต่ละ batch ภาพเดิมถูกแปลงต่างกันทุก epoch ขนาดบนดิสก์ไม่เปลี่ยน</td></tr>
 <tr><td>still heavily intercorrelated with original images</td><td>ภาพยังสัมพันธ์กับต้นฉบับมาก data augmentation อย่างเดียว cannot completely get rid of overfitting</td></tr>
 <tr><td>ไม่เสมอไป</td><td>ไม่ได้เพิ่ม accuracy ทุกครั้ง แต่เพิ่มบ่อย โดยเฉพาะกับ dataset เล็ก</td></tr>

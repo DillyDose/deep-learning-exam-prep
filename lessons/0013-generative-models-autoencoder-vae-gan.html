@@ -73,7 +73,7 @@
 <figcaption>Lecture13 หน้า 5 — Image Generation: ลำดับตัวเลขสองชุด และ latent space → decoder → รูปใหม่</figcaption>
 </figure>
 <table class="compact">
-<tr><th>ลำดับในสไลด์</th><th>ต้องจำอะไร</th></tr>
+<tr><th>ลำดับ</th><th>ต้องจำอะไร</th></tr>
 <tr><td>40, 27, 25, 36, 81, … 10 ตัว ไม่มีแบบแผน</td><td>ทั้ง 10 ตัว</td></tr>
 <tr><td>50, 48, 46, …, 14 ยาวกว่า 19 ตัว</td><td>แค่สามตัวเลข เริ่ม 50 ลดทีละ 2 จนถึง 14</td></tr>
 </table>
@@ -634,7 +634,7 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 </figure>
 <div class="numbox">
 <table class="compact">
-<tr><th>ตาราง predictions ในรูป</th><th>label</th><th>ค่าที่โดนลงโทษมากสุด</th></tr>
+<tr><th>predictions ของ D</th><th>label</th><th>ค่าที่โดนลงโทษมากสุด</th></tr>
 <tr><td>batch ปลอม 0.2, 0.1, 0.3, 0.6</td><td>0</td><td>0.6 เพราะห่างจาก 0 มากสุด −log 0.4 ≈ 0.92 เทียบ 0.2 ที่ได้ −log 0.8 ≈ 0.22</td></tr>
 <tr><td>batch จริง 0.8, 0.9, 0.4, 0.7</td><td>1</td><td>0.4</td></tr>
 </table>

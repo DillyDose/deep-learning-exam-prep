@@ -596,7 +596,7 @@ number of test samples 105112</code></pre>
 <figure class="viz"><img src="../assets/viz/l10-strategies.svg" alt="สี่กลยุทธ์การทำนาย"></figure>
 
 <table class="compact">
-<tr><th>แถวในรูป</th><th>วิธี</th><th>ข้อดี ข้อเสีย</th></tr>
+<tr><th>แบบ</th><th>วิธี</th><th>ข้อดี ข้อเสีย</th></tr>
 <tr><td>1 recursive</td><td>ทายทีละ step แล้วป้อนคำทายกลับ</td><td>ง่าย แต่ error สะสม</td></tr>
 <tr><td>2</td><td>ทายทั้ง 10 ค่าในครั้งเดียวจากข้อมูลจริง</td><td>ไม่สะสม error</td></tr>
 <tr><td>3</td><td>ทายเฉพาะ step ที่ต้องการ</td><td>ไม่สะสม error แบบฝึกอุณหภูมิใช้แบบนี้</td></tr>
@@ -805,7 +805,7 @@ train_dataset = keras.utils.timeseries_dataset_from_array(
 
 <div class="numbox">
 <table class="compact">
-<tr><th>ใช้ประโยค 8 token จากหน้า 31 สมมติ vocab 20,000</th><th>one-hot</th><th>embedding 8 มิติ</th></tr>
+<tr><th>ใช้ประโยค 8 token ตัวอย่างเดิม สมมติ vocab 20,000</th><th>one-hot</th><th>embedding 8 มิติ</th></tr>
 <tr><td>จำนวนค่าทั้งประโยค</td><td>160,000</td><td>64</td></tr>
 <tr><td>ค่าที่ไม่เป็นศูนย์</td><td>0.005%</td><td>ทุกค่า</td></tr>
 <tr><td>dot product ของ story กับ novel</td><td>0 เท่ากับคู่อื่นทุกคู่</td><td>สูงถ้าความหมายใกล้กัน</td></tr>

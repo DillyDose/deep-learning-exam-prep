@@ -178,7 +178,7 @@ hard for me to tell whether this was to reflect an older manner of speaking, or 
 <p>NER หาได้ว่า Apple เป็น ORG ด้วย score 0.996 อยู่ตำแหน่ง 49 ถึง 54, Russian เป็น MISC 0.998 และ Old Church เป็น MISC 0.864 ซึ่งต่ำสุดเพราะชื่อเต็มคือ Old Church Slavonic ส่วน aggregation_strategy="simple" ช่วยรวม token ย่อยที่ติดกันให้เป็นแถวเดียว</p>
 
 <table>
-<tr><th>งาน</th><th>ผลบนสไลด์</th><th>ชนิด Transformer</th></tr>
+<tr><th>งาน</th><th>ผลที่ได้</th><th>ชนิด Transformer</th></tr>
 <tr><td>question-answering</td><td>question answering หาช่วงใน context ได้ The music was beautiful ด้วย score 0.2515 ที่ต่ำเพราะ context ไม่ได้พูดถึงหนังตรงๆ และงานนี้ไม่รองรับใน transformers 5.x แล้ว</td><td>encoder-only</td></tr>
 <tr><td>text-generation</td><td>ต่อ Dear Customer, we are sorry to hear that you are เป็นจดหมาย ลื่นไหลแต่แต่งเนื้อหาเอง max_length=100 รวม prompt เลยถูกตัดกลางประโยค</td><td>decoder-only GPT-2</td></tr>
 <tr><td>summarization</td><td>ได้สามประโยคแรกของรีวิวแทบคำต่อคำ ตัดที่ max_length=56 ส่วนที่ติหายหมด</td><td>encoder-decoder</td></tr>
