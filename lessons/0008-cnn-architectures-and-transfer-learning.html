@@ -22,21 +22,13 @@
 
 <p class="kicker">Lecture 8 — Part 3.2 CNN Architectures &amp; Transfer Learning</p>
 <h1>CNN Architectures, Transfer Learning และ Vision Transformers</h1>
-<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทนี้เอาชิ้นส่วน CNN จาก Lesson 7 มาตอบสามคำถาม</p>
 
-<p>สามคำถามคือ สถาปัตยกรรมดังแต่ละตัวแก้ปัญหาอะไร · เอาโมเดลที่เทรนแล้วมาใช้กับงานเราอย่างไร · ถ้าเลิกใช้ convolution จะได้อะไร ทุกการคำนวณในบทใช้สองสูตรเดิม คือขนาด output \(\lfloor (n+2p-f)/s \rfloor + 1\) และ parameter \((f \cdot f \cdot n_C + 1) \cdot n_C'\)</p>
+<p>บทนี้เล่าเป็นการแข่งขันจำแนกภาพที่จัดทุกปี ผู้ชนะแต่ละปีแก้จุดอ่อนของผู้ชนะปีก่อนหนึ่งเรื่อง จาก LeNet ไป AlexNet, VGG, Inception จนถึง ResNet แล้วตามด้วยการยืมโมเดลของผู้ชนะมาใช้กับงานของเรา และปิดท้ายด้วยโมเดลที่เลิกใช้ convolution ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มและตัวอย่างข้อมูลจริงอยู่ในกล่องที่กดกางได้</p>
 
-<table class="map">
-<tr><th>คำถาม</th><th>คำตอบสั้น</th><th>อ่านที่</th></tr>
-<tr><td>LeNet, AlexNet ต่างกันอย่างไร</td><td>AlexNet คือ LeNet ที่ลึกและกว้างขึ้น ใช้ ReLU, dropout, augmentation</td><td><a href="#s1">ตอน 1</a></td></tr>
-<tr><td>VGG กับ Inception แก้อะไร</td><td>VGG ใช้ 3×3 แบบเดียวทั้ง network · Inception ใช้หลายขนาดพร้อมกัน และ 1×1 ลด depth</td><td><a href="#s2">ตอน 2</a></td></tr>
-<tr><td>ResNet ทำให้ลึก 152 ชั้นได้อย่างไร</td><td>skip connection \(h(x) = f(x) + x\) gradient มีทางลัด</td><td><a href="#s3">ตอน 3</a></td></tr>
-<tr><td>CNN รุ่นใหม่เน้นอะไร</td><td>ประสิทธิภาพ separable conv, dense connection, compound scaling</td><td><a href="#s4">ตอน 4</a></td></tr>
-<tr><td>transfer learning ทำอย่างไร</td><td>สามแนวทาง สี่ scenario และโค้ด VGG16 แยกสุนัขกับแมว</td><td><a href="#s5">ตอน 5</a></td></tr>
-<tr><td>ViT กับ Swin ต่างจาก CNN อย่างไร</td><td>ตัดภาพเป็น patch แล้วใช้ self-attention · Swin จำกัดใน window</td><td><a href="#s6">ตอน 6</a></td></tr>
-</table>
+<p>สามคำถามคือ สถาปัตยกรรมดังแต่ละตัวแก้ปัญหาอะไร · เอาโมเดลที่เทรนแล้วมาใช้กับงานเราอย่างไร · ถ้าเลิกใช้ convolution จะได้อะไร ทุกการคำนวณในบทใช้สองสูตรเดิม คือขนาด output \(\lfloor (n+2p-f)/s \rfloor + 1\) และ parameter \((f \cdot f \cdot n_C + 1) \cdot n_C'\)</p>
 
 <table class="sym">
 <tr><td>ILSVRC</td><td>ImageNet Large Scale Visual Recognition Challenge แข่งจำแนกภาพ 1,000 class</td></tr>
@@ -49,10 +41,12 @@
 <!-- ===================================================== -->
 <h2 id="s1">1. ILSVRC, LeNet-5 และ AlexNet</h2>
 
-<div class="arc"><b>ปัญหา</b><span>convolution ใช้ได้กับภาพง่ายอย่าง MNIST แต่ภาพจริงยากกว่ามาก</span><b>ทางแก้ในตอนนี้</b><span>AlexNet ขยาย LeNet ทุกทาง แล้วใช้ ReLU, dropout, augmentation และ GPU</span></div>
+<p>convolution ใช้ได้กับภาพง่ายอย่าง MNIST แต่ภาพจริงยากกว่ามาก ตอนนี้ดูการแข่งขันและผู้ชนะยุคแรก</p>
 
 <section class="card">
-<h3 id="s1-map"><small>1.1</small>แผนที่วิวัฒนาการ และการแข่ง ILSVRC</h3>
+<h3 id="s1-map"><small>ขั้นที่ 1</small>แผนที่วิวัฒนาการ และการแข่ง ILSVRC</h3>
+
+<p class="problem">มีสถาปัตยกรรมเยอะ จำไม่ได้ว่าตัวไหนแก้อะไร</p>
 
 <p class="pic">ทุกปีมีการแข่งจำแนกภาพ 1,000 ชนิด ผู้ชนะแต่ละปีแก้จุดอ่อนของผู้ชนะปีก่อนหนึ่งเรื่อง อ่านประวัติ CNN คืออ่านว่าแต่ละปีแก้เรื่องอะไร</p>
 
@@ -101,10 +95,14 @@
 </table>
 
 <p class="trap">VGGNet เป็นแค่ runner up ปี 2014 ผู้ชนะปีนั้นคือ GoogLeNet</p>
+
+<p class="bridge">เริ่มจากตัวแรกที่พิสูจน์ว่า convolution ใช้ได้จริง</p>
 </section>
 
 <section class="card">
-<h3 id="s1-lenet"><small>1.2</small>LeNet-5 ปี 1998: convolution ใช้ได้จริง</h3>
+<h3 id="s1-lenet"><small>ขั้นที่ 2</small>LeNet-5 ปี 1998: convolution ใช้ได้จริง</h3>
+
+<p class="problem">convolution ใช้ได้จริงไหม</p>
 
 <p class="pic">ก่อน LeNet วิธีปกติคือป้อน pixel ทุกตัวแยกกันเข้า network ใหญ่ LeNet ใช้ filter ตัวเล็กเลื่อนหา pattern ทั่วภาพแทน</p>
 
@@ -131,10 +129,14 @@
 </div>
 
 <p class="trap">accuracy 99% บน MNIST ไม่ได้บอกว่าโมเดลใช้กับภาพจริงได้ และ LeNet ใช้ tanh กับ average pooling ไม่ใช่ ReLU กับ max pooling</p>
+
+<p class="bridge">LeNet ใช้ได้กับตัวเลขขาวดำ 10 class แต่ภาพจริงมีสีและมีเป็นพัน class</p>
 </section>
 
 <section class="card">
-<h3 id="s1-alex"><small>1.3</small>AlexNet ปี 2012: ลึกขึ้น ใหญ่ขึ้น</h3>
+<h3 id="s1-alex"><small>ขั้นที่ 3</small>AlexNet ปี 2012: ลึกขึ้น ใหญ่ขึ้น</h3>
+
+<p class="problem">ภาพจริงยากกว่า MNIST มาก LeNet เล็กเกินไป</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>ReLU</dfn>activation max(0, z) ลด vanishing gradient</span><span><dfn>dropout</dfn>สุ่มปิด neuron ตอนเทรน ลด overfitting</span></div>
 
@@ -178,6 +180,16 @@
 <img src="../assets/slides/dl8-p06.png" alt="Lecture 8 หน้า 6: AlexNet Key Takeaways และโค้ด Keras" loading="lazy">
 <figcaption>Lecture 8 หน้า 6 — AlexNet Key Takeaways และโค้ด Keras</figcaption>
 </figure>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ชั้นแรก filter 11×11 stride 4</b><code>model.add(Conv2D(filters=96,kernel_size=11,strides=4,activation='relu',input_shape=(224,224,3),padding='valid'))</code></div>
+
+<p class="trap">AlexNet มี 8 weight layer ไม่ใช่ 5 · ข้อเสียคือ hyperparameter เยอะ ไม่ใช่ parameter น้อยเกิน · dropout อยู่ในส่วน FC ไม่ใช่หลัง conv</p>
+
+<details class="check"><summary>input 227×227×3 ถ้าเปลี่ยน C1 เป็น 96 filter 11×11 stride 4 แต่ padding same จะได้กว้างเท่าใด และ parameter เปลี่ยนไหม</summary>
+<p>same กับ stride 4 ให้ ⌈227/4⌉ = 57 · parameter ยังเป็น (11·11·3 + 1)·96 = 34,944 เพราะ padding ไม่อยู่ในสูตร parameter</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>โค้ดใช้ input 224 แทน 227 ชั้นแรกได้ ⌊(224 − 11)/4⌋ + 1 = 54 ไม่ใช่ 55 นี่คือเหตุที่สไลด์กำกับว่าไม่เหมือนต้นฉบับ</p>
 
 <pre><code>model = Sequential()
@@ -221,21 +233,20 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <tr><td><code>Dense(units=4096, activation='relu')</code> + <code>Dropout(0.5)</code></td><td>FC8, FC9 ทิ้ง node สุ่มครึ่งหนึ่งตอนเทรน</td></tr>
 <tr><td><code>Dense(units=1000, activation='softmax')</code></td><td>1,000 class ของ ImageNet</td></tr>
 </table>
-
-<p class="trap">AlexNet มี 8 weight layer ไม่ใช่ 5 · ข้อเสียคือ hyperparameter เยอะ ไม่ใช่ parameter น้อยเกิน · dropout อยู่ในส่วน FC ไม่ใช่หลัง conv</p>
-
-<details class="check"><summary>input 227×227×3 ถ้าเปลี่ยน C1 เป็น 96 filter 11×11 stride 4 แต่ padding same จะได้กว้างเท่าใด และ parameter เปลี่ยนไหม</summary>
-<p>same กับ stride 4 ให้ ⌈227/4⌉ = 57 · parameter ยังเป็น (11·11·3 + 1)·96 = 34,944 เพราะ padding ไม่อยู่ในสูตร parameter</p>
 </details>
+
+<p class="bridge">AlexNet ชนะ แต่แต่ละชั้นตั้งค่าไม่เหมือนกัน จูนยาก</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. VGGNet และ Inception</h2>
 
-<div class="arc"><b>ปัญหา</b><span>AlexNet ตั้งค่าแต่ละชั้นไม่เหมือนกัน จูนยาก และ filter ใหญ่แพง</span><b>ทางแก้ในตอนนี้</b><span>VGG ใช้ 3×3 แบบเดียวซ้อนกัน · Inception ใช้หลายขนาดพร้อมกันและบีบ depth ด้วย 1×1</span></div>
+<p>AlexNet ตั้งค่าแต่ละชั้นไม่เหมือนกัน จูนยาก และ filter ใหญ่แพง ตอนนี้มีสองทางแก้ในปีเดียวกัน</p>
 
 <section class="card">
-<h3 id="s2-vgg"><small>2.1</small>VGGNet ปี 2014: บล็อก 3×3 ซ้ำกันทั้ง network</h3>
+<h3 id="s2-vgg"><small>ขั้นที่ 4</small>VGGNet ปี 2014: บล็อก 3×3 ซ้ำกันทั้ง network</h3>
+
+<p class="problem">ตั้งค่าแต่ละชั้นต่างกันจูนยาก และ filter ใหญ่แพง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>receptive field</dfn>บริเวณของ input ที่ค่าหนึ่งค่ามองเห็น</span></div>
 
@@ -287,10 +298,14 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 8 — VGGNet Key Takeaways</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">VGG เรียบง่าย แต่ต้องเลือกขนาด filter ไว้ตายตัวทุกชั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s2-inc"><small>2.2</small>Inception และ GoogLeNet ปี 2014: หลายขนาดพร้อมกัน</h3>
+<h3 id="s2-inc"><small>ขั้นที่ 5</small>Inception และ GoogLeNet ปี 2014: หลายขนาดพร้อมกัน</h3>
+
+<p class="problem">ไม่รู้ว่าแต่ละชั้นควรใช้ filter ขนาดไหน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>inception module</dfn>บล็อกที่รัน filter หลายขนาดขนานกันแล้วต่อผล</span><span><dfn>bottleneck</dfn>conv 1×1 ที่ลด depth ก่อน kernel ใหญ่</span></div>
 
@@ -367,15 +382,19 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 12 — Inception Key Takeaways</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ทั้ง VGG และ Inception พาให้ลึกขึ้น แต่ลึกมากไปแล้วเทรนไม่ขึ้น</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. ResNet และตารางเปรียบเทียบ</h2>
 
-<div class="arc"><b>ปัญหา</b><span>network ลึกเกินไป gradient หายระหว่างทาง เทรนไม่ขึ้น</span><b>ทางแก้ในตอนนี้</b><span>บวก input เข้ากับ output ของบล็อก gradient มีทางลัดย้อนกลับ</span></div>
+<p>ลึกขึ้นแล้วเทรนไม่ขึ้น เพราะ gradient หายระหว่างทาง ตอนนี้แก้ด้วยทางลัด</p>
 
 <section class="card">
-<h3 id="s3-block"><small>3.1</small>Residual block</h3>
+<h3 id="s3-block"><small>ขั้นที่ 6</small>Residual block</h3>
+
+<p class="problem">network ลึกมาก gradient หายระหว่างทาง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>skip connection</dfn>ทางลัดที่ส่ง input ข้ามไปบวกกับ output</span><span><dfn>residual</dfn>ส่วนที่ต้องเพิ่มจาก input</span></div>
 
@@ -415,10 +434,14 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <p>รูปขวามี layer ที่ถูกกากบาทว่า block backpropagation แต่ layer ก่อนหน้ายังเรียนต่อได้ เพราะ gradient อ้อมผ่าน skip connection</p>
 
 <p class="trap">skip connection บวก x เข้าไป ไม่ได้คูณ และไม่ได้ลด parameter · ประโยชน์หลักคือ gradient ไหล ไม่ใช่ทำให้โมเดลเล็ก</p>
+
+<p class="bridge">มี residual block แล้ว ต่อไปดูว่าซ้อนเป็นรุ่นต่างๆ อย่างไร</p>
 </section>
 
 <section class="card">
-<h3 id="s3-arch"><small>3.2</small>ResNet-34 ถึง ResNet-152</h3>
+<h3 id="s3-arch"><small>ขั้นที่ 7</small>ResNet-34 ถึง ResNet-152</h3>
+
+<p class="problem">ResNet-34 กับ ResNet-152 ต่างกันตรงไหน</p>
 
 <p class="lead">ตัวเลขในชื่อรุ่นคือจำนวน weight layer นับได้จากตาราง</p>
 
@@ -444,15 +467,19 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <img src="../assets/slides/dl8-p15.png" alt="Lecture 8 หน้า 15: ResNet Key Takeaways: ตารางสรุป 5 รุ่น" loading="lazy">
 <figcaption>Lecture 8 หน้า 15 — ResNet Key Takeaways: ตารางสรุป 5 รุ่น</figcaption>
 </figure>
-<p>ตารางท้ายสไลด์คือคู่ตัวเลขชุดเดียวกับรูปแท่งการ์ด 1.1 เพิ่ม LeNet 5 layer ที่ไม่มี error เพราะไม่ได้แข่ง หมายเหตุใต้ตาราง Inception-v4 รวม GoogLeNet กับ ResNet ได้ top-5 error ใกล้ 3%</p>
+<p>ตารางท้ายสไลด์คือคู่ตัวเลขชุดเดียวกับรูปแท่งขั้นที่ 1 เพิ่ม LeNet 5 layer ที่ไม่มี error เพราะไม่ได้แข่ง หมายเหตุใต้ตาราง Inception-v4 รวม GoogLeNet กับ ResNet ได้ top-5 error ใกล้ 3%</p>
 
 <details class="check"><summary>ResNet-101 ใช้บล็อก bottleneck 3, 4, 23, 3 นับได้กี่ weight layer</summary>
 <p>1 + (3 + 4 + 23 + 3) × 3 + 1 = 1 + 99 + 1 = 101</p>
 </details>
+
+<p class="bridge">รู้จักครบสี่ตัวแล้ว ลองเทียบว่าตัวไหนคุ้มที่สุด</p>
 </section>
 
 <section class="card">
-<h3 id="s3-cmp"><small>3.3</small>เทียบสี่ตัว: accuracy, parameter, FLOP</h3>
+<h3 id="s3-cmp"><small>ขั้นที่ 8</small>เทียบสี่ตัว: accuracy, parameter, FLOP</h3>
+
+<p class="problem">ตัวไหนแม่นที่สุด และตัวไหนคุ้มที่สุด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>FLOP</dfn>จำนวนการคำนวณของ forward pass หนึ่งครั้ง</span></div>
 
@@ -473,15 +500,19 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <p>Inception ชนะ VGG 1 จุดด้วย parameter น้อยกว่าราว 21.6 เท่า และ FLOP น้อยกว่าราว 9.8 เท่า ResNet-152 ลึกเกือบ 10 เท่าของ VGG16 แต่ parameter ไม่ถึงครึ่ง accuracy กับ error สัมพันธ์กัน 100 − 95.51 = 4.49%</p>
 
 <p class="trap">ตัวที่ parameter มากที่สุดคือ VGG ไม่ใช่ ResNet-152 · ตัวที่ parameter น้อยที่สุดคือ Inception</p>
+
+<p class="bridge">ResNet แม่นแต่หนัก ยิ่งลึกยิ่งแพง</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. Modern CNNs และหลักออกแบบ</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ลึกขึ้นอย่างเดียวแพงขึ้นเรื่อยๆ ใช้บนมือถือไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>แยก conv เป็นสองขั้น ใช้ feature ซ้ำ และ scale อย่างมีหลัก</span></div>
+<p>ลึกขึ้นอย่างเดียวแพงขึ้นเรื่อยๆ ใช้บนมือถือไม่ได้ ตอนนี้ดูวิธีทำให้คุ้มขึ้น</p>
 
 <section class="card">
-<h3 id="s4-modern"><small>4.1</small>ไม่ใช่แค่ลึกขึ้น</h3>
+<h3 id="s4-modern"><small>ขั้นที่ 9</small>ไม่ใช่แค่ลึกขึ้น</h3>
+
+<p class="problem">ลึกขึ้นอย่างเดียวแพงขึ้นเรื่อยๆ</p>
 
 <p class="lead">CNN ยุคใหม่ต้องสมดุล accuracy, parameter, การคำนวณ, memory และความเร็วตอน inference</p>
 
@@ -508,10 +539,14 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 19 — Other Noteworthy Architectures: MobileNet, DenseNet, EfficientNet, ConvNeXt</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">วิธีหลักที่ทำให้เบาคือแยก convolution เป็นสองขั้น</p>
 </section>
 
 <section class="card">
-<h3 id="s4-sep"><small>4.2</small>Xception และ depthwise separable convolution</h3>
+<h3 id="s4-sep"><small>ขั้นที่ 10</small>Xception และ depthwise separable convolution</h3>
+
+<p class="problem">conv ปกติทำสองงานพร้อมกัน parameter เยอะ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>depthwise</dfn>filter 1 ตัวต่อ 1 channel ไม่ผสม channel</span><span><dfn>pointwise</dfn>conv 1×1 ผสมข้าม channel</span></div>
 
@@ -540,10 +575,14 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <details class="check"><summary>SeparableConv2D(64, 3) บน input 32 channel มี parameter เท่าใด</summary>
 <p>depthwise 3·3·32 = 288 · pointwise 32·64 + 64 = 2,112 · รวม 2,400 เทียบ Conv2D ปกติ (9·32 + 1)·64 = 18,496</p>
 </details>
+
+<p class="bridge">รู้จักเทคนิคแล้ว ต่อไปคือจะสร้างเองหรือยืมของคนอื่น</p>
 </section>
 
 <section class="card">
-<h3 id="s4-design"><small>4.3</small>จะสร้าง CNN เอง หรือยืมของคนอื่น</h3>
+<h3 id="s4-design"><small>ขั้นที่ 11</small>จะสร้าง CNN เอง หรือยืมของคนอื่น</h3>
+
+<p class="problem">จะสร้าง CNN เองตั้งแต่ศูนย์ หรือยืมของคนอื่น</p>
 
 <p class="lead">dataset เล็กให้ยืมโมเดลที่เทรนแล้ว ถ้าสร้างเองให้ตามหลักหกข้อ</p>
 
@@ -567,15 +606,19 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 20 — Architecture Design: สองทางเลือก</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ถ้าข้อมูลน้อย การยืมคุ้มกว่า ต่อไปดูวิธียืม</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Transfer Learning</h2>
 
-<div class="arc"><b>ปัญหา</b><span>มีภาพแค่หลักพัน เทรน CNN จากศูนย์ได้ accuracy ราว 0.7</span><b>ทางแก้ในตอนนี้</b><span>ยืม conv base ที่เทรนบน ImageNet แล้วเทรนเฉพาะส่วนที่ต้องเปลี่ยน ได้เกิน 0.97</span></div>
+<p>มีภาพแค่หลักพัน เทรนเองจากศูนย์ได้ไม่ดี ตอนนี้ยืมโมเดลของผู้ชนะมาใช้ ตัวอย่างแยกสุนัขกับแมวอยู่ในกล่องพับ</p>
 
 <section class="card">
-<h3 id="s5-idea"><small>5.1</small>แนวคิด และสามแนวทาง</h3>
+<h3 id="s5-idea"><small>ขั้นที่ 12</small>แนวคิด และสามแนวทาง</h3>
+
+<p class="problem">มีภาพแค่หลักพัน เทรนเองจากศูนย์ได้ไม่ดี</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>conv base</dfn>ส่วน conv ที่สกัด feature</span><span><dfn>head หรือ classifier</dfn>ส่วน dense ท้ายที่ให้คำตอบ</span><span><dfn>fine tuning</dfn>ปลดล็อกบางส่วนของ conv base มาเทรนต่อ</span></div>
 
@@ -586,7 +629,7 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <p><mark class="src" data-p="21" title="Transfer learning">Transfer learning</mark> คือ<mark class="src" data-p="21" title="reuse a pretrained layers with its optimized weights">นำ layer ที่เทรนแล้วพร้อม weight ที่ปรับดีแล้วกลับมาใช้</mark>จาก<mark class="src" data-p="21" title="existing model">โมเดลที่มีอยู่</mark>เพื่อเทรน<mark class="src" data-p="21" title="our model">โมเดลของเรา</mark> ได้ผลดีมากกับ dataset ภาพเล็ก เทรนเร็วขึ้นมาก และช่วย generalize ลด overfitting</p>
 
 <figure class="viz"><img src="../assets/viz/l8-transfer.svg" alt="สามแนวทาง transfer learning ส่วนที่ freeze และส่วนที่เทรน"></figure>
-<p>อ่านแต่ละแถวจากซ้ายไปขวา ส่วนฟ้าคือ weight ที่ล็อกไว้ ส่วนส้มคือส่วนที่เทรน แถวล่างสุดปลด block ท้ายเพิ่มจากแถวกลาง ตัวเลขขวาคือ trainable parameter จริงของ VGG16 ในการ์ด 5.3</p>
+<p>อ่านแต่ละแถวจากซ้ายไปขวา ส่วนฟ้าคือ weight ที่ล็อกไว้ ส่วนส้มคือส่วนที่เทรน แถวล่างสุดปลด block ท้ายเพิ่มจากแถวกลาง ตัวเลขขวาคือ trainable parameter จริงของ VGG16 ในขั้นที่ 13</p>
 
 <table>
 <tr><th>แนวทาง</th><th>ทำอะไร</th><th>เทรนส่วนไหน</th></tr>
@@ -607,10 +650,14 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <figcaption>Lecture 8 หน้า 22 — Transfer Learning Approaches: สามแนวทาง</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">มีสามแนวทาง แต่ต้องรู้ว่าจะล็อกมากแค่ไหนกับงานของเรา</p>
 </section>
 
 <section class="card">
-<h3 id="s5-guide"><small>5.2</small>Guidelines: input, hidden, output และสี่ scenario</h3>
+<h3 id="s5-guide"><small>ขั้นที่ 13</small>Guidelines: input, hidden, output และสี่ scenario</h3>
+
+<p class="problem">จะล็อกมากแค่ไหน ขึ้นกับอะไร</p>
 
 <p class="lead">ข้อมูลน้อยหรือ domain คล้ายให้ freeze มาก ข้อมูลเยอะหรือ domain ต่างให้ปลดมากขึ้น</p>
 
@@ -658,19 +705,19 @@ model.add(Dense(units=1000,activation='softmax'))</code></pre>
 <tr><td>3</td><td>หลังปลดล็อก<mark class="src" data-p="25" title="reduce the learning rate">ลด learning rate</mark>อีกครั้ง</td></tr>
 </table>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ตัด head ออก แล้วล็อก conv base</b><code>include_top=False
+trainable = False</code></div>
+
 <p class="trap">ตอน fine tune ใช้ learning rate เล็กลง ไม่ใช่ใหญ่ขึ้น · เปลี่ยน trainable แล้วต้อง compile ใหม่ถึงมีผล · domain ต่างมากต้อง freeze น้อยลง ไม่ใช่มากขึ้น</p>
 
 <details class="check"><summary>ภาพเอกซเรย์ปอด 500 ภาพ ใช้โมเดลที่เทรนบน ImageNet ควรทำแบบไหน</summary>
 <p>ข้อมูลน้อย + domain ต่าง คือ scenario #3 fine tune จาก activation ช่วงต้น freeze ราว 33%–50% และใช้ learning rate เล็ก</p>
 </details>
-</section>
 
-<section class="card">
-<h3 id="s5-dogcat"><small>5.3</small>ตัวอย่าง Dog-Cat ด้วย VGG16 ใน Keras</h3>
+<details class="code" id="s5-dogcat"><summary>ลองกับข้อมูลจริง: แยกสุนัขกับแมวด้วย VGG16 ใน Keras</summary>
+<div class="terms"><b>ศัพท์ใหม่ในกล่องนี้</b><span><dfn>include_top</dfn>เลือกว่าจะโหลด head เดิมมาด้วยไหม</span><span><dfn>trainable</dfn>ธงว่า layer นี้อัปเดต weight ไหม</span></div>
 
-<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>include_top</dfn>เลือกว่าจะโหลด head เดิมมาด้วยไหม</span><span><dfn>trainable</dfn>ธงว่า layer นี้อัปเดต weight ไหม</span></div>
-
-<p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> สามแนวทางต่างกันแค่ include_top และ trainable และอ่าน trainable parameter ออกจากโค้ดได้</p>
+<p><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> สามแนวทางต่างกันแค่ include_top และ trainable และอ่าน trainable parameter ออกจากโค้ดได้</p>
 
 <p>โจทย์คือแยกสุนัขกับแมว 4,000 ภาพ อย่างละ 2,000 ด้วย VGG16 ขั้นแรก<mark class="src" data-p="26" title="create directory in the structure format that Keras's ImageDataGenerator can read the images from folders containing images">สร้างโฟลเดอร์ตามโครงสร้างที่ ImageDataGenerator ของ Keras อ่านภาพจากโฟลเดอร์ได้</mark> cats_and_dogs_small มี train, validation, test แต่ละอันมีโฟลเดอร์ย่อย cats และ dogs ชื่อโฟลเดอร์ย่อยกลายเป็น label</p>
 
@@ -904,15 +951,20 @@ def build_model_fine_tuning2():
 <details class="check"><summary>ถ้าพลิกธงที่ block4_conv1 แทน trainable จะเพิ่มขึ้นเท่าใด</summary>
 <p>block4 มี conv สามชั้น ชั้นแรกรับ 256 channel: (9·256 + 1)·512 = 1,180,160 · อีกสองชั้นชั้นละ 2,359,808 · รวม 5,899,776 ได้ trainable 13,502,465 + 5,899,776 = 19,402,241</p>
 </details>
+</details>
+
+<p class="bridge">CNN ไปไกลมากแล้ว แต่ยังมองทีละบริเวณ ต้องซ้อนหลายชั้นถึงจะเห็นทั้งภาพ</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. Beyond CNNs: ViT และ Swin Transformer</h2>
 
-<div class="arc"><b>ปัญหา</b><span>convolution มองทีละบริเวณ ต้องซ้อนหลายชั้นถึงจะเห็นทั้งภาพ</span><b>ViT</b><span>ตัดภาพเป็น patch แล้วให้ทุก patch ดูกันด้วย self-attention</span><b>Swin</b><span>จำกัด attention ใน window ให้ถูกลง และได้ feature หลายระดับแบบ CNN</span></div>
+<p>convolution มองทีละบริเวณ ต้องซ้อนหลายชั้นถึงจะเห็นทั้งภาพ ตอนนี้ลองเลิกใช้ convolution</p>
 
 <section class="card">
-<h3 id="s6-vit"><small>6.1</small>Vision Transformer</h3>
+<h3 id="s6-vit"><small>ขั้นที่ 14</small>Vision Transformer</h3>
+
+<p class="problem">convolution มองทีละบริเวณ เห็นทั้งภาพช้า</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>patch</dfn>ภาพชิ้นเล็กขนาดเท่ากัน ใช้เป็น token</span><span><dfn>self-attention</dfn>ให้ทุก token คำนวณความเกี่ยวข้องกับทุก token</span><span><dfn>inductive bias</dfn>สมมติฐานที่ฝังในสถาปัตยกรรม</span></div>
 
@@ -972,10 +1024,14 @@ def build_model_fine_tuning2():
 <figcaption>Lecture 8 หน้า 32 — Key Properties of Vision Transformer</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ViT เห็นทั้งภาพทันที แต่แพงขึ้นเร็วเมื่อ patch เพิ่ม และไม่มี feature หลายระดับ</p>
 </section>
 
 <section class="card">
-<h3 id="s6-swin"><small>6.2</small>Swin Transformer</h3>
+<h3 id="s6-swin"><small>ขั้นที่ 15</small>Swin Transformer</h3>
+
+<p class="problem">global attention แพงขึ้นเร็ว และ ViT มี feature ขนาดเดียว</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>window</dfn>กลุ่ม patch ที่ทำ attention ด้วยกัน</span><span><dfn>shifted window</dfn>เลื่อน window ครึ่งหนึ่งใน layer ถัดไป</span><span><dfn>Patch Merging</dfn>รวม patch ข้างกันเพื่อย่อขนาด</span></div>
 
