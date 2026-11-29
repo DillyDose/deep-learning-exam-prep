@@ -22,13 +22,15 @@
 
 <p class="kicker">Lecture 14 — Part 5.2 Generative Models ต่อ</p>
 <h1>Diffusion Models และ Stable Diffusion</h1>
-<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 25 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทนี้สอนโมเดลสร้างรูปแบบที่สาม คือ diffusion ได้ทั้งรูปคมและหลากหลาย แลกกับความช้า</p>
 
+<p>บทนี้ติดตามช่างซ่อมรูปคนหนึ่ง ฝึกด้วยการเอารูปดีๆ มาโรยฝุ่นทีละนิด แล้วหัดปัดฝุ่นออก พอเก่งแล้ว ยื่นรูปที่เป็นฝุ่นล้วนให้ ช่างก็ปัดจนเกิดรูปใหม่ที่ไม่เคยมี ครึ่งหลังของบทให้ช่างทำงานบนรูปย่อเพื่อให้เร็ว และฟังคำสั่งเป็นข้อความได้ ซึ่งก็คือ Stable Diffusion ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
+
 <p>Lesson 13 มี VAE ที่ได้รูปหลากหลายแต่เบลอ กับ GAN ที่ได้รูปคมแต่ฝึกยากและมักได้รูปซ้ำๆ diffusion สอนโมเดลให้ล้าง noise ทีละนิด แล้วสร้างรูปโดยเริ่มจาก noise ล้วนๆ ครึ่งหลังของบทนำ diffusion ไปทำใน latent space ของ VAE และใช้ข้อความคุมผล ซึ่งก็คือ Stable Diffusion</p>
 
-<table class="map">
+<table>
 <tr><th>โมเดล</th><th>คุณภาพ · Quality</th><th>ความหลากหลาย · Diversity</th><th>ความเร็ว · Speed</th></tr>
 <tr><td>VAE</td><td>ไม่ดี</td><td>ดี</td><td>เร็ว</td></tr>
 <tr><td>GAN</td><td>ดี</td><td>ไม่ดี</td><td>เร็ว</td></tr>
@@ -36,15 +38,15 @@
 </table>
 <p>แต่ละโมเดลเด่นสองด้าน แพ้หนึ่งด้าน diffusion แพ้ด้านความเร็ว เพราะสร้างรูปหนึ่งรูปต้องรัน network ซ้ำหลายสิบรอบ ส่วน VAE และ GAN รันครั้งเดียว</p>
 
-<div class="arc"><b>ตอน 1–2</b><span>เติม noise ทีละขั้นด้วยสูตรตายตัว</span><b>ตอน 3–4</b><span>ฝึก U-Net ให้ทาย noise</span><b>ตอน 5</b><span>วนลบ noise จนได้รูป</span><b>ตอน 6</b><span>ย้ายไปทำใน latent และใช้ข้อความคุม คือ Stable Diffusion</span></div>
-
 <!-- ===================================================== -->
 <h2 id="s1">1. Diffusion model คืออะไร</h2>
 
-<div class="arc"><b>ปัญหา</b><span>GAN ฝึกยาก VAE รูปเบลอ</span><b>ทางแก้ในตอนนี้</b><span>แบ่งงานสร้างรูปเป็นขั้นเล็กๆ หลายร้อยขั้น แต่ละขั้นแค่ลบ noise นิดเดียว</span></div>
+<p>GAN ฝึกยาก VAE รูปเบลอ diffusion แบ่งงานสร้างรูปเป็นขั้นเล็กๆ หลายร้อยขั้น</p>
 
 <section class="card">
-<h3 id="s1-idea"><small>1.1</small>ทำลายรูปทีละนิด แล้วสอนให้ซ่อมกลับ</h3>
+<h3 id="s1-idea"><small>ขั้นที่ 1</small>ทำลายรูปทีละนิด แล้วสอนให้ซ่อมกลับ</h3>
+
+<p class="problem">GAN ฝึกยาก VAE รูปเบลอ อยากได้ทั้งรูปคมและฝึกง่าย</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>forward diffusion</dfn>เติม noise ทีละขั้น ไม่ต้องเรียน</span><span><dfn>reverse diffusion</dfn>ลบ noise ทีละขั้น ต้องเรียน</span></div>
 
@@ -84,17 +86,21 @@
 <figcaption>Lecture14 หน้า 23 — Agenda (ครึ่งหลัง)</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้แล้วว่าทางไปคือโรยฝุ่น แต่โรยมั่วๆ แล้วรูปสุดท้ายจะไม่เป็นฝุ่นมาตรฐาน</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. Forward diffusion: เติม noise อย่างมีหลัก</h2>
 
-<div class="arc"><b>ปัญหา</b><span>เติม noise ดื้อๆ แล้ว variance บวม รูปสุดท้ายไม่เป็น N(0, 1)</span><b>ทางแก้ในตอนนี้</b><span>ลดรูปเดิมลงเท่ากับ noise ที่เติม และกระโดดไปขั้น t ได้ในสูตรเดียว</span></div>
+<p>ขั้นแรกคือโรยฝุ่น ต้องโรยอย่างมีหลัก ไม่ให้ variance บวม และกระโดดไปขั้นไหนก็ได้ในสูตรเดียว</p>
 
 <p class="legend">สีในสมการของตอนนี้: <span class="k-w">สีฟ้า</span> คือ noise ที่สุ่ม ε · <span class="k-p">สีส้ม</span> คือค่าที่ตั้งไว้ใน schedule β, α</p>
 
 <section class="card">
-<h3 id="s2-step"><small>2.1</small>สมการหนึ่งขั้น</h3>
+<h3 id="s2-step"><small>ขั้นที่ 2</small>สมการหนึ่งขั้น</h3>
+
+<p class="problem">ต้องเติม noise ทีละขั้นอย่างมีหลัก</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>β<sub>t</sub></dfn>variance ของ noise ที่เติมในขั้น t</span><span><dfn>x<sub>t</sub></dfn>รูปหลังเติม noise ไป t ขั้น</span></div>
 
@@ -130,10 +136,14 @@
 <figcaption>Lecture14 หน้า 5 — The Forward Diffusion Process: x₀ → … → x(t−1) → x(t) → … → x(T)</figcaption>
 </figure>
 <p>รูปดอกไม้ \(x_0\) ผ่าน q ทีละขั้น ช่วงกลางยังเห็นดอกไม้ปนจุดสี พอถึง \(x_T\) เหลือแต่จุดสีสุ่มทั้งรูป</p>
+
+<p class="bridge">มีสมการหนึ่งขั้นแล้ว แต่ทำไมต้องคูณ √β กับ √(1−β) ไม่คูณตรงๆ</p>
 </section>
 
 <section class="card">
-<h3 id="s2-why"><small>2.2</small>ทำไมคูณ noise ด้วย √β และคูณรูปเดิมด้วย √(1−β)</h3>
+<h3 id="s2-why"><small>ขั้นที่ 3</small>ทำไมคูณ noise ด้วย √β และคูณรูปเดิมด้วย √(1−β)</h3>
+
+<p class="problem">เติม noise ดื้อๆ แล้ว variance บวมทุกขั้น</p>
 
 <p class="lead">ตั้งตัวคูณแบบนี้ variance รวมคงที่ 1 ทุกขั้น รูปสุดท้ายเลยเป็น N(0, 1) พอดี</p>
 
@@ -182,10 +192,14 @@
 <figcaption>Lecture14 หน้า 9 — Summary: เป้าหมายสองข้อของ forward diffusion</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">variance คงที่แล้ว แต่ตอนเทรนต้องไล่เติมทีละขั้นจนถึงขั้น t ช้ามาก</p>
 </section>
 
 <section class="card">
-<h3 id="s2-jump"><small>2.3</small>กระโดดจาก x₀ ไป x<sub>t</sub> ในขั้นเดียว</h3>
+<h3 id="s2-jump"><small>ขั้นที่ 4</small>กระโดดจาก x₀ ไป x<sub>t</sub> ในขั้นเดียว</h3>
+
+<p class="problem">อยากได้รูปที่ขั้น t ต้องเติม noise ทีละขั้นจนถึง t</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>α<sub>t</sub></dfn>1 − β<sub>t</sub> ส่วนที่รูปเดิมเหลือในขั้นเดียว</span><span><dfn>ᾱ<sub>t</sub></dfn>α ทุกขั้นคูณกัน ส่วนที่รูปเดิมเหลือหลัง t ขั้น</span></div>
 
@@ -230,10 +244,14 @@
 </table>
 
 <p class="trap">สองสูตรหน้าตาเหมือนกัน คือค่าเฉลี่ยบวกส่วนเบี่ยงเบนคูณ ε แต่จุดประสงค์ต่างกันตามตาราง ถ้าข้อสอบถามว่าใน diffusion trick นี้ช่วยอะไร คำตอบคือทำให้ train เร็ว ไม่ใช่ทำให้ gradient ไหล</p>
+
+<p class="bridge">กระโดดได้แล้ว แต่ต้องเลือกว่า β ของแต่ละขั้นเป็นเท่าไร</p>
 </section>
 
 <section class="card">
-<h3 id="s2-schedule"><small>2.4</small>Diffusion schedule</h3>
+<h3 id="s2-schedule"><small>ขั้นที่ 5</small>Diffusion schedule</h3>
+
+<p class="problem">β แต่ละขั้นควรเป็นเท่าไร</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>diffusion schedule</dfn>กฎว่า β<sub>t</sub> เปลี่ยนอย่างไรในแต่ละขั้น</span><span><dfn>signal rate, noise rate</dfn>√ᾱ และ √(1 − ᾱ) ในโค้ด</span></div>
 
@@ -245,6 +263,28 @@
 <img src="../assets/slides/dl14-p11.png" alt="Lecture14 หน้า 11: Diffusion Schedules: โค้ด linear_diffusion_schedule และกราฟ β กับ α" loading="lazy">
 <figcaption>Lecture14 หน้า 11 — Diffusion Schedules: โค้ด linear_diffusion_schedule และกราฟ β กับ α</figcaption>
 </figure>
+
+<figure class="viz"><img src="../assets/viz/l14-schedules.svg" alt="ᾱ ตามเวลาของ linear, cosine และ offset cosine schedule"></figure>
+<p>linear schedule ทำให้ ᾱ ตกเร็วมาก ที่ครึ่งทาง t = 0.5 รูปเดิมเหลือ 0.08 หลัง t ≈ 0.6 แทบเป็นศูนย์ ขั้นที่เหลือเกือบครึ่งเป็น noise ล้วนที่ไม่มีอะไรให้เรียน cosine schedule ค่อยๆ ลดตลอดช่วง ที่ครึ่งทางยังเหลือ 0.50</p>
+
+<table>
+<tr><th>Schedule</th><th>ลักษณะ</th></tr>
+<tr><td>Linear</td><td>β เพิ่มเป็นเส้นตรง ตามงานของ Ho และคณะ 2020</td></tr>
+<tr><td>Cosine แบบไม่มี offset</td><td>ᾱ ลดตามโค้ง cos² ทำได้ดีกว่า linear</td></tr>
+<tr><td>Cosine แบบมี offset และ scaling</td><td>ไม่ให้ขั้นเติม noise ช่วงต้นเล็กเกินไป notebook ตั้ง signal rate สูงสุด 0.95 ไม่ใช่ 1 และต่ำสุด 0.02</td></tr>
+</table>
+
+<figure class="thumb">
+<img src="../assets/slides/dl14-p12.png" alt="Lecture14 หน้า 12: More Diffusion Schedules: Signal over Time และ Noise over Time ของ linear, cosine, offset_cosine" loading="lazy">
+<figcaption>Lecture14 หน้า 12 — More Diffusion Schedules: Signal over Time และ Noise over Time ของ linear, cosine, offset_cosine</figcaption>
+</figure>
+<p>เส้น offset_cosine เริ่มที่ signal rate 0.95 และ noise rate ราว 0.31 จาก √(1 − 0.95²) ≈ 0.312 ไม่ได้เริ่มที่ 1 และ 0 ขั้นแรกสุดก็มี noise ให้โมเดลเรียนทาย</p>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ linear schedule ให้ β เพิ่มเป็นเส้นตรง</b><code>betas = min_rate + tf.convert_to_tensor(diffusion_times) * (max_rate - min_rate)</code></div>
+
+<p class="trap">ตัวคูณในสูตร x<sub>t</sub> คือ √ᾱ และ √(1 − ᾱ) ไม่ใช่ ᾱ ใน notebook ddim ของคาบ <code>signal_rates = cos(angle)</code> และ <code>noise_rates = sin(angle)</code> เป็นค่าที่ถอดรากแล้ว ยกกำลังสองรวมกันได้ 1 เสมอ ใช้ใน <code>noisy = signal_rates * images + noise_rates * noises</code> ได้ตรงๆ อ่านโค้ดให้ดูว่าตัวแปร rate เป็น variance หรือ standard deviation</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>สไลด์หน้า 11 เขียน linear schedule เป็นโค้ดนี้</p>
 
 <pre><code>def linear_diffusion_schedule(diffusion_times):
@@ -266,33 +306,20 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td><code>alpha_bars = cumprod(alphas)</code></td><td>ผลคูณสะสมของ α คือ ᾱ ของทุกขั้น</td></tr>
 <tr><td><code>signal_rates = alpha_bars</code></td><td>บนสไลด์ไม่ได้ถอดราก ค่าที่คืนเป็น variance คือ ᾱ และ 1 − ᾱ ซึ่งเป็นค่าที่กราฟ Alpha Values แสดง</td></tr>
 </table>
+</details>
 
-<figure class="viz"><img src="../assets/viz/l14-schedules.svg" alt="ᾱ ตามเวลาของ linear, cosine และ offset cosine schedule"></figure>
-<p>linear schedule ทำให้ ᾱ ตกเร็วมาก ที่ครึ่งทาง t = 0.5 รูปเดิมเหลือ 0.08 หลัง t ≈ 0.6 แทบเป็นศูนย์ ขั้นที่เหลือเกือบครึ่งเป็น noise ล้วนที่ไม่มีอะไรให้เรียน cosine schedule ค่อยๆ ลดตลอดช่วง ที่ครึ่งทางยังเหลือ 0.50</p>
-
-<table>
-<tr><th>Schedule</th><th>ลักษณะ</th></tr>
-<tr><td>Linear</td><td>β เพิ่มเป็นเส้นตรง ตามงานของ Ho และคณะ 2020</td></tr>
-<tr><td>Cosine แบบไม่มี offset</td><td>ᾱ ลดตามโค้ง cos² ทำได้ดีกว่า linear</td></tr>
-<tr><td>Cosine แบบมี offset และ scaling</td><td>ไม่ให้ขั้นเติม noise ช่วงต้นเล็กเกินไป notebook ตั้ง signal rate สูงสุด 0.95 ไม่ใช่ 1 และต่ำสุด 0.02</td></tr>
-</table>
-
-<figure class="thumb">
-<img src="../assets/slides/dl14-p12.png" alt="Lecture14 หน้า 12: More Diffusion Schedules: Signal over Time และ Noise over Time ของ linear, cosine, offset_cosine" loading="lazy">
-<figcaption>Lecture14 หน้า 12 — More Diffusion Schedules: Signal over Time และ Noise over Time ของ linear, cosine, offset_cosine</figcaption>
-</figure>
-<p>เส้น offset_cosine เริ่มที่ signal rate 0.95 และ noise rate ราว 0.31 จาก √(1 − 0.95²) ≈ 0.312 ไม่ได้เริ่มที่ 1 และ 0 ขั้นแรกสุดก็มี noise ให้โมเดลเรียนทาย</p>
-
-<p class="trap">ตัวคูณในสูตร x<sub>t</sub> คือ √ᾱ และ √(1 − ᾱ) ไม่ใช่ ᾱ ใน notebook ddim ของคาบ <code>signal_rates = cos(angle)</code> และ <code>noise_rates = sin(angle)</code> เป็นค่าที่ถอดรากแล้ว ยกกำลังสองรวมกันได้ 1 เสมอ ใช้ใน <code>noisy = signal_rates * images + noise_rates * noises</code> ได้ตรงๆ อ่านโค้ดให้ดูว่าตัวแปร rate เป็น variance หรือ standard deviation</p>
+<p class="bridge">ทางไปครบแล้ว ทางกลับจากฝุ่นไปเป็นรูปไม่มีสูตร</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. Reverse diffusion: ฝึกให้ทาย noise</h2>
 
-<div class="arc"><b>ปัญหา</b><span>ทางกลับจาก noise ไปเป็นรูปไม่มีสูตร</span><b>ทางแก้ในตอนนี้</b><span>ฝึก network ให้ทาย noise ที่เติมไป เฉลยมีอยู่แล้วเพราะเราเติมเอง</span></div>
+<p>ทางกลับจากฝุ่นไปเป็นรูปไม่มีสูตร ต้องฝึก network ให้ทายฝุ่น</p>
 
 <section class="card">
-<h3 id="s3-reverse"><small>3.1</small>ทางกลับต้องเรียนรู้</h3>
+<h3 id="s3-reverse"><small>ขั้นที่ 6</small>ทางกลับต้องเรียนรู้</h3>
+
+<p class="problem">ทางกลับจาก noise ไปเป็นรูปไม่มีสูตร</p>
 
 <p class="lead">ถ้าย้อน q ได้ ก็สุ่ม noise แล้วย้อนซ้ำๆ จนได้รูปใหม่</p>
 
@@ -309,10 +336,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td>ฝั่งแปลงรูปเป็น noise</td><td>encoder เรียนการแปลงรูปเป็นการแจกแจงใน latent</td><td>forward process เติม noise ตาม schedule ไม่มี parameter</td></tr>
 <tr><td>ฝั่งแปลง noise เป็นรูป</td><td>decoder สร้างรูปจาก latent ครั้งเดียว</td><td>network ที่ train แล้วลบ noise ทีละขั้นหลายรอบ</td></tr>
 </table>
+
+<p class="bridge">รู้ว่าต้องเรียนทางกลับ แต่จะฝึกอย่างไร เฉลยมาจากไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s3-train"><small>3.2</small>ฝึกอย่างไร</h3>
+<h3 id="s3-train"><small>ขั้นที่ 7</small>ฝึกอย่างไร</h3>
+
+<p class="problem">ฝึกทางกลับต้องมีเฉลย</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>noise prediction</dfn>ให้ network ทาย ε ที่เติมลงไป</span><span><dfn>sampling</dfn>สร้างรูปใหม่จาก noise</span></div>
 
@@ -329,7 +360,7 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 </table>
 
 <figure class="viz"><img src="../assets/viz/l14-train-sample.svg" alt="การ train ให้ทาย noise และการ sampling ที่วนลบ noise"></figure>
-<p>ตอน train ไม่ต้องไล่ทีละขั้น เพราะสูตรในการ์ด 2.3 สร้าง \(x_t\) ได้ทันที และ ε ที่ใช้สร้างคือเฉลย ตอน sampling ต้องวนจริงทีละขั้น เพราะไม่มีรูปเดิมให้ใช้</p>
+<p>ตอน train ไม่ต้องไล่ทีละขั้น เพราะสูตรในขั้นที่ 4 สร้าง \(x_t\) ได้ทันที และ ε ที่ใช้สร้างคือเฉลย ตอน sampling ต้องวนจริงทีละขั้น เพราะไม่มีรูปเดิมให้ใช้</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl14-p14.png" alt="Lecture14 หน้า 14: How does the Reverse Diffusion Work: forward ทีละขั้น และ reverse ที่ลบ predicted noise" loading="lazy">
@@ -339,21 +370,25 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 
 <table>
 <tr><th>จุดที่ต้องจำ</th><th>คำตอบ</th></tr>
-<tr><td>network ทายอะไร</td><td><b>noise</b> ไม่ได้ทายรูปสะอาดตรงๆ รูปสะอาดคำนวณย้อนจาก noise ในการ์ด 5.1</td></tr>
+<tr><td>network ทายอะไร</td><td><b>noise</b> ไม่ได้ทายรูปสะอาดตรงๆ รูปสะอาดคำนวณย้อนจาก noise ในขั้นที่ 10</td></tr>
 <tr><td>input มีกี่อย่าง</td><td>สอง คือรูปที่มี noise กับเวลา t ใน notebook คือ noise variance</td></tr>
 <tr><td>loss</td><td>สไลด์บอก MSE หรือ L2 notebook ของคาบใช้ mean absolute error ทั้งคู่วัดความต่างระหว่าง noise ที่ทายกับ noise จริง</td></tr>
 </table>
 
 <p class="trap">ถ้าไม่บอก t โมเดลไม่รู้ว่าควรลบ noise มากแค่ไหน รูปที่ t น้อยมี noise บางๆ รูปที่ t มากเกือบเป็น noise ล้วน</p>
+
+<p class="bridge">รู้วิธีฝึกแล้ว ต่อไปคือ network ที่ใช้ทาย noise</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. U-Net: network ที่ใช้ทาย noise</h2>
 
-<div class="arc"><b>ปัญหา</b><span>output ต้องขนาดเท่ารูป และต้องเก็บรายละเอียดเล็กๆ ไว้</span><b>ทางแก้ในตอนนี้</b><span>U-Net ย่อแล้วขยาย พร้อม skip connection ข้ามฝั่ง</span></div>
+<p>network ที่ทายฝุ่นต้องให้ output ขนาดเท่ารูป และเก็บรายละเอียดเล็กๆ ไว้ได้</p>
 
 <section class="card">
-<h3 id="s4-unet"><small>4.1</small>ทำไมใช้ U-Net</h3>
+<h3 id="s4-unet"><small>ขั้นที่ 8</small>ทำไมใช้ U-Net</h3>
+
+<p class="problem">output ต้องขนาดเท่ารูป และต้องเก็บรายละเอียดเล็กๆ ไว้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>U-Net</dfn>network ทรงตัว U ย่อแล้วขยาย</span><span><dfn>skip connection</dfn>ทางลัดส่ง feature ข้ามไปอีกฝั่ง</span></div>
 
@@ -375,10 +410,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td>สองทางรวมกัน</td><td>concatenate แล้วเข้า DownBlock</td><td>64×64×64</td></tr>
 <tr><td>output</td><td>Conv2D ชั้นสุดท้าย</td><td>predicted noise 64×64×3 เท่ารูปเดิม</td></tr>
 </table>
+
+<p class="bridge">รู้ภาพรวมของ U-Net แล้ว ต่อไปดูว่าแต่ละ block ข้างในทำอะไร</p>
 </section>
 
 <section class="card">
-<h3 id="s4-blocks"><small>4.2</small>ResidualBlock, DownBlock และ UpBlock</h3>
+<h3 id="s4-blocks"><small>ขั้นที่ 9</small>ResidualBlock, DownBlock และ UpBlock</h3>
+
+<p class="problem">U-Net ประกอบจาก block อะไรบ้าง</p>
 
 <p class="lead">ข้างใน block ใช้บวก ข้ามฝั่ง U ใช้ต่อกัน</p>
 
@@ -412,15 +451,19 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <figcaption>Lecture14 หน้า 17 — DownBlocks and UpBlocks</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">network ทาย noise ได้แล้ว ต่อไปคือใช้มันสร้างรูปจากฝุ่นล้วน</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. Sampling: สร้างรูปจาก noise</h2>
 
-<div class="arc"><b>ปัญหา</b><span>มี network ทาย noise แล้ว แต่ทายครั้งเดียวได้รูปเบลอ</span><b>ทางแก้ในตอนนี้</b><span>วนหลายขั้น แต่ละขั้นถอด noise แล้วใส่กลับบางส่วน</span></div>
+<p>ช่างทายฝุ่นได้แล้ว ตอนนี้ใช้สร้างรูปใหม่จากฝุ่นล้วน ผลบน Oxford Flowers อยู่ในกล่องพับท้ายการ์ด</p>
 
 <section class="card">
-<h3 id="s5-step"><small>5.1</small>หนึ่งขั้นของการ sampling</h3>
+<h3 id="s5-step"><small>ขั้นที่ 10</small>หนึ่งขั้นของการ sampling</h3>
+
+<p class="problem">ทาย noise ครั้งเดียวแล้วถอดออก ได้รูปเบลอ</p>
 
 <p class="lead">ทาย noise แล้วถอดออกได้รูปสะอาดที่ประมาณ จากนั้นผสม noise กลับในสัดส่วนของขั้นถัดไป</p>
 
@@ -447,14 +490,11 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <p>สูตร \(\hat x_0\) มาจากการย้ายข้างสูตร \(x_t=\text{signal}\cdot x_0+\text{noise}\cdot\varepsilon\) ใน notebook อยู่ในฟังก์ชัน <code>denoise</code> บรรทัด <code>pred_images = (noisy_images - noise_rates * pred_noises) / signal_rates</code></p>
 
 <p class="trap">ได้ \(\hat x_0\) ตั้งแต่ขั้นแรกแล้วก็ยังไม่หยุด การทายจาก noise ล้วนในขั้นเดียวยังหยาบ ได้รูปเบลอ เลยใส่ noise กลับบางส่วนแล้วทายใหม่ ยิ่งหลายขั้นรูปยิ่งละเอียด</p>
-</section>
 
-<section class="card">
-<h3 id="s5-code"><small>5.2</small>reverse_diffusion ในโค้ด</h3>
+<details class="code" id="s5-code"><summary>โค้ด reverse_diffusion และคำอธิบายทีละบรรทัด</summary>
+<div class="terms"><b>ศัพท์ใหม่ในกล่องนี้</b><span><dfn>DDIM</dfn>วิธี sampling ที่ข้ามขั้นได้</span></div>
 
-<div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>DDIM</dfn>วิธี sampling ที่ข้ามขั้นได้</span></div>
-
-<p class="lead">ตอน train ใช้ 1000 ขั้น ตอน sampling ด้วย DDIM ใช้ 20 ขั้นก็ได้</p>
+<p>ตอน train ใช้ 1000 ขั้น ตอน sampling ด้วย DDIM ใช้ 20 ขั้นก็ได้</p>
 
 <p>จำนวนขั้นเลือกได้ตามสมการของ Song และคณะ ปี 2020 คือ DDIM ไม่ต้องเดินครบทุกขั้นแบบตอน train</p>
 
@@ -484,10 +524,15 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td><code>current_images = next_signal·pred_images + next_noise·pred_noises</code></td><td>ผสมกลับด้วยสัดส่วนของเวลาถัดไป ได้รูปที่ noise น้อยลง</td></tr>
 <tr><td><code>return pred_images</code></td><td>หลังครบ 20 ขั้น คืน \(\hat x_0\) ตัวสุดท้าย</td></tr>
 </table>
+</details>
+
+<p class="bridge">วนสร้างได้แล้ว แต่ผลยังอยู่ในสเกลของ noise ต้องแปลงกลับเป็นพิกเซล</p>
 </section>
 
 <section class="card">
-<h3 id="s5-gen"><small>5.3</small>generate และ denormalize</h3>
+<h3 id="s5-gen"><small>ขั้นที่ 11</small>generate และ denormalize</h3>
+
+<p class="problem">output อยู่ในสเกล mean 0 variance 1 แสดงเป็นรูปไม่ได้</p>
 
 <p class="lead">output ของ network อยู่ในสเกล mean 0 variance 1 ต้องแปลงกลับเป็นพิกเซล 0–1</p>
 
@@ -503,12 +548,9 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td><code>denormalize</code></td><td>คำนวณ <code>mean + images * variance ** 0.5</code> ด้วย mean และ variance ของ training data แล้ว <code>clip_by_value</code> ให้อยู่ใน 0–1</td></tr>
 </table>
 <p>ต้อง denormalize เพราะตอน train รูปถูก normalize ให้ mean 0 variance 1 เท่ากับ noise output ของ network เลยอยู่ในสเกลนั้น</p>
-</section>
 
-<section class="card">
-<h3 id="s5-result"><small>5.4</small>ผลบน Oxford Flowers</h3>
-
-<p class="lead"><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> noise loss ที่ลดลงตรงกับรูปที่ชัดขึ้น และจำนวนขั้น sampling มีผลต่อคุณภาพ</p>
+<details class="code" id="s5-result"><summary>ลองกับข้อมูลจริง: ผลบน Oxford Flowers</summary>
+<p><b>ตัวอย่างนี้มีไว้ให้เห็นว่า</b> noise loss ที่ลดลงตรงกับรูปที่ชัดขึ้น และจำนวนขั้น sampling มีผลต่อคุณภาพ</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl14-p21.png" alt="Lecture14 หน้า 21: Result: Oxford Flowers 102 หลัง epoch 1 และ epoch 14" loading="lazy">
@@ -526,15 +568,20 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <figcaption>Lecture14 หน้า 22 — Analysis of the Diffusion Model: ผลตาม epoch และตามจำนวน diffusion steps</figcaption>
 </figure>
 <p>ตาม epoch รูปเริ่มจาก noise ที่ epoch 0 เริ่มมีสีดอกไม้ราว epoch 6 และเป็นดอกไม้ชัดเกิน epoch 12 ตามจำนวน diffusion step sampling ขั้นเดียวได้ก้อนสีเบลอ 20 หรือ 100 ขั้นได้กลีบและรายละเอียดชัด</p>
+</details>
+
+<p class="bridge">สร้างรูปได้แล้ว แต่บน pixel แพงมาก และยังสั่งด้วยข้อความไม่ได้</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s6">6. Multimodal และ Stable Diffusion</h2>
 
-<div class="arc"><b>ปัญหา</b><span>diffusion บน pixel แพงมาก และยังสั่งด้วยข้อความไม่ได้</span><b>ทางแก้ในตอนนี้</b><span>ทำ diffusion ใน latent ของ VAE และให้ U-Net ฟังข้อความผ่าน cross-attention</span></div>
+<p>สร้างรูปบน pixel แพงมาก และยังสั่งด้วยข้อความไม่ได้ ตอนนี้แก้ทั้งสองข้อ</p>
 
 <section class="card">
-<h3 id="s6-multi"><small>6.1</small>จากข้อความเป็นรูป</h3>
+<h3 id="s6-multi"><small>ขั้นที่ 12</small>จากข้อความเป็นรูป</h3>
+
+<p class="problem">อยากสั่งด้วยข้อความ ต้องให้ความหมายของข้อความตรงกับรูป</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>multimodal</dfn>ข้อมูลหลายชนิด เช่นข้อความกับรูป</span><span><dfn>prompt</dfn>ข้อความที่ป้อนสั่งโมเดล</span></div>
 
@@ -560,10 +607,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <figcaption>Lecture14 หน้า 26 — Stable Diffusion: ตัวอย่างรูปจาก Stable Diffusion 2.1</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">รู้โจทย์แล้ว แต่ diffusion บนรูปความละเอียดสูงแพงเกินไป</p>
 </section>
 
 <section class="card">
-<h3 id="s6-sd"><small>6.2</small>Stable Diffusion และ latent diffusion</h3>
+<h3 id="s6-sd"><small>ขั้นที่ 13</small>Stable Diffusion และ latent diffusion</h3>
+
+<p class="problem">diffusion บน pixel ของรูปใหญ่แพงมาก</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>LDM</dfn>Latent Diffusion Model ทำ diffusion ใน latent</span></div>
 
@@ -610,10 +661,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <p>หน้านี้ให้ตัวเลข 786,432 ค่าของรูป 512 × 512 RGB ให้เห็นว่า diffusion บน pixel แพงแค่ไหน การบีบเป็น latent ช่วยทั้งตอน train และตอนสร้างรูป</p>
 
 <p class="trap">ตอน inference ใช้ VAE แค่ decoder encoder ใช้ตอน train และงานที่เริ่มจากรูปจริง เช่น inpainting และ latent ของ Stable Diffusion มี 4 channel ไม่ใช่ 3</p>
+
+<p class="bridge">ทำงานใน latent ได้แล้ว ต่อไปดูทุกขั้นตั้งแต่ข้อความจนได้รูป</p>
 </section>
 
 <section class="card">
-<h3 id="s6-steps"><small>6.3</small>สร้างรูปจากข้อความทีละขั้น</h3>
+<h3 id="s6-steps"><small>ขั้นที่ 14</small>สร้างรูปจากข้อความทีละขั้น</h3>
+
+<p class="problem">จากข้อความจนได้รูป มีกี่ขั้น</p>
 
 <p class="lead">ทุกขั้นที่วนอยู่ใน latent 64×64×4 มีแค่ขั้นสุดท้ายที่ออกเป็น pixel</p>
 
@@ -630,10 +685,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <figcaption>Lecture14 หน้า 29 — Text-to-Image Step-by-Step</figcaption>
 </figure>
 <p>สไลด์หน้า 29 วาดสี่ขั้นนี้เป็นแผนภาพเดียวกับตาราง</p>
+
+<p class="bridge">รู้ลำดับแล้ว แต่ข้อความต้องกลายเป็น vector ก่อน U-Net จะฟังได้</p>
 </section>
 
 <section class="card">
-<h3 id="s6-clip"><small>6.4</small>Text encoder และ CLIP</h3>
+<h3 id="s6-clip"><small>ขั้นที่ 15</small>Text encoder และ CLIP</h3>
+
+<p class="problem">U-Net ฟังข้อความดิบไม่ได้ ต้องแปลงเป็น vector ที่เข้าใจความหมาย</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>CLIP</dfn>โมเดลที่ฝึกจับคู่ข้อความกับรูป</span><span><dfn>embedding</dfn>vector ที่แทนความหมาย</span><span><dfn>cosine similarity</dfn>วัดว่าสอง vector ชี้ทางเดียวกันแค่ไหน</span></div>
 
@@ -677,10 +736,14 @@ diffusion_times = [x / T for x in range(T)]</code></pre>
 <tr><td>ImageNet Adversarial</td><td>2.7%</td><td>77.1%</td></tr>
 </table>
 <p>CLIP <mark class="src" data-p="33" title="more robust">ทนทานกว่ามาก</mark> เพราะเรียนความเข้าใจเชิงแนวคิดของ<mark class="src" data-p="33" title="text descriptions and images">คำบรรยายและรูปทั้งชุด</mark> ไม่ได้เก่งแค่ติด label เดียวให้รูป ตอนสร้างโมเดลอย่าง Stable Diffusion เลย<mark class="src" data-p="33" title="take the trained text encoder for converting text to a text embedding">นำ text encoder ที่ train แล้วมาแปลงข้อความเป็น text embedding</mark> แต่ละ token กลายเป็น vector ขนาด 768</p>
+
+<p class="bridge">ได้ embedding ของข้อความแล้ว เหลือว่า U-Net ใช้มันตรงไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s6-xattn"><small>6.5</small>U-Net และ cross-attention</h3>
+<h3 id="s6-xattn"><small>ขั้นที่ 16</small>U-Net และ cross-attention</h3>
+
+<p class="problem">U-Net ต้องรู้ว่าแต่ละตำแหน่งในรูปควรฟังคำไหน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>cross-attention</dfn>attention ที่ Q มาจากแหล่งหนึ่ง K, V มาจากอีกแหล่ง</span></div>
 
