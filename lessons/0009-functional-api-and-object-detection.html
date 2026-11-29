@@ -79,7 +79,7 @@ x = layers.Dense(32, activation='relu')(input_tensor)</code></div>
 <p class="trap">Sequential ไม่ได้เขียนโมเดลลึกไม่ได้ ข้อจำกัดคือ 1 input 1 output และไม่มีกิ่ง · ใน <code>Dense(32)(x)</code> วงเล็บที่สองคือ tensor ที่ป้อน ไม่ใช่ argument ของ layer</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
-<p>โค้ดข้างล่างสร้างโมเดลเดียวกันสองแบบ ทั้งคู่มี parameter 64·32 + 32 = 2,080, 32·32 + 32 = 1,056 และ 32·10 + 10 = 330 รวม 3,466 ตัว ต่างแค่วิธีเขียน</p>
+<p>โค้ดนี้สร้างโมเดลเดียวกันสองแบบ ทั้งคู่มี parameter 64·32 + 32 = 2,080, 32·32 + 32 = 1,056 และ 32·10 + 10 = 330 รวม 3,466 ตัวเท่ากัน ต่างกันแค่วิธีเขียน</p>
 
 <pre><code>from keras.models import Sequential, Model
 from keras import layers
@@ -217,7 +217,7 @@ model = Model(inputs=[input_A, input_B], outputs=[output])</code></pre>
 </details>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
-<p>ให้ดูกราฟแล้วเติมโค้ด ช่องที่ต้องเติมคือ 32, input, conv1, 16, 8, input, conv2, Dense, merge, activation, input, output โค้ดที่เติมครบแล้วอยู่ข้างล่าง</p>
+<p>โจทย์แบบนี้ให้ดูกราฟของโมเดลแล้วเติมโค้ด ช่องที่ต้องเติมคือ 32, input, conv1, 16, 8, input, conv2, Dense, merge, activation, input, output ซึ่งโค้ดที่เติมครบแล้วอยู่ในกล่องโค้ดท้ายการ์ด</p>
 
 <pre><code>from keras.utils import plot_model
 from keras import Model
@@ -419,17 +419,17 @@ y_pred_main, y_pred_aux = model.predict([X_new_A, X_new_B])</code></pre>
 <img src="../assets/slides/dl9-p14.png" alt="Lecture 9 หน้า 14: Visualizing Feature Maps: สี่ข้อสังเกต" loading="lazy">
 <figcaption>Lecture 9 หน้า 14 — Visualizing Feature Maps: สี่ข้อสังเกต</figcaption>
 </figure>
-<p>แถวบนสุดคือ layer แรกขนาด 148×148 ทุกช่องยังเห็นโครงแมว แถวล่างสุดคือ layer ที่สี่ขนาด 15×15 เกือบทุกช่องมืด มีจุดสว่างไม่กี่จุด สรุปได้สี่ข้อ</p>
+<p>feature map ของ layer แรกขนาด 148×148 ยังเห็นโครงแมวทุกแผ่น แต่พอถึง layer ที่สี่ขนาด 15×15 เกือบทุกแผ่นมืด เหลือจุดสว่างไม่กี่จุด จากความต่างนี้สรุปได้สี่ข้อ</p>
 
 <table>
 <tr><th>ข้อสังเกต</th><th>ความหมาย</th></tr>
 <tr><td><mark class="src" data-p="14" title="first layer">layer แรก</mark>คือ<mark class="src" data-p="14" title="edge detectors">ตัวตรวจขอบ</mark></td><td>activation ยังเก็บข้อมูลภาพเดิมเกือบหมด</td></tr>
 <tr><td>ยิ่ง<mark class="src" data-p="14" title="higher">สูงขึ้น</mark> ยิ่ง<mark class="src" data-p="14" title="abstract and less visually interpretable">นามธรรมและตีความด้วยตายากขึ้น</mark></td><td>เริ่มเข้ารหัสแนวคิดเช่นหูแมว ตาแมว</td></tr>
 <tr><td><mark class="src" data-p="14" title="Higher presentations">representation ชั้นสูง</mark>มี<mark class="src" data-p="14" title="less information about the visual contents of the image">ข้อมูลหน้าตาของภาพน้อยลง</mark></td><td>แต่มีข้อมูลเรื่อง class มากขึ้น</td></tr>
-<tr><td><mark class="src" data-p="14" title="sparsity of the activations">ความว่างของ activation</mark>เพิ่มตามความลึก</td><td>ช่องว่างคือ pattern ของ filter นั้นไม่พบในภาพ</td></tr>
+<tr><td><mark class="src" data-p="14" title="sparsity of the activations">ความว่างของ activation</mark>เพิ่มตามความลึก</td><td>ช่องว่างหมายถึง pattern ของ filter นั้นไม่พบในภาพนี้</td></tr>
 </table>
 
-<p class="trap">layer ลึกเห็นหน้าตาภาพน้อยลง ไม่ใช่มากขึ้น · ช่องว่างใน layer ลึกไม่ใช่ filter เสีย แต่คือ pattern นั้นไม่มีในภาพ</p>
+<p class="trap">layer ลึกเห็นหน้าตาภาพน้อยลง ไม่ใช่มากขึ้น · ช่องว่างใน layer ลึกไม่ใช่ filter เสีย แต่คือ pattern นั้นไม่มีในภาพที่ป้อน</p>
 
 <details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>!pip install gdown
@@ -467,7 +467,7 @@ model.summary()</code></pre>
 <img src="../assets/slides/dl9-p16.png" alt="Lecture 9 หน้า 16: Filter patterns: block1_conv1 และ block2_conv1" loading="lazy">
 <figcaption>Lecture 9 หน้า 16 — Filter patterns: block1_conv1 และ block2_conv1</figcaption>
 </figure>
-<p>รูปข้างล่างคือ pattern ที่ทำให้ filter ของ VGG16 ตอบสนองแรงที่สุด block1_conv1 เป็นสีพื้นและเส้นขอบตามทิศต่างๆ block2_conv1 เริ่มเป็น texture ง่ายๆ ที่เกิดจากขอบผสมสี</p>
+<p>ถ้าหา pattern ที่ทำให้ filter ของ VGG16 ตอบสนองแรงที่สุด จะเห็นว่า block1_conv1 ตอบสนองต่อสีพื้นและเส้นขอบตามทิศต่างๆ ส่วน block2_conv1 เริ่มตอบสนองต่อ texture ง่ายๆ ที่เกิดจากขอบผสมสี</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl9-p17.png" alt="Lecture 9 หน้า 17: Filter patterns: block3_conv1 และ block4_conv1" loading="lazy">
@@ -598,7 +598,7 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 <img src="../assets/slides/dl9-p24.png" alt="Lecture 9 หน้า 24: Motivation: Self-driving Cars" loading="lazy">
 <figcaption>Lecture 9 หน้า 24 — Motivation: Self-driving Cars</figcaption>
 </figure>
-<p>Object detection คือ<mark class="src" data-p="25" title="localizing">หาตำแหน่ง</mark><mark class="src" data-p="25" title="one or more objects">วัตถุหนึ่งชิ้นหรือมากกว่า</mark>ในภาพ และ<mark class="src" data-p="25" title="classifying">จำแนก</mark>ว่าแต่ละชิ้นคืออะไร localization ทายกรอบ \((b_x, b_y, b_w, b_h)\) classification ทาย class</p>
+<p>Object detection คือการ<mark class="src" data-p="25" title="localizing">หาตำแหน่ง</mark><mark class="src" data-p="25" title="one or more objects">วัตถุหนึ่งชิ้นหรือมากกว่า</mark>ในภาพ แล้ว<mark class="src" data-p="25" title="classifying">จำแนก</mark>ว่าแต่ละชิ้นคืออะไร ส่วน localization ทายกรอบ \((b_x, b_y, b_w, b_h)\) ส่วน classification ทาย class</p>
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[y = [\,p_c,\ b_x,\ b_y,\ b_h,\ b_w,\ c_1,\ \ldots,\ c_K\,] \quad \text{ยาว } 5 + K\]</div>
@@ -756,7 +756,7 @@ heatmap = make_gradcam_heatmap(img_array, model, last_conv_layer_name)</code></p
 
 <p class="problem">วิธีที่ง่ายที่สุดคือเลื่อนหน้าต่างไปทั่วภาพ</p>
 
-<p class="pic">หาเพื่อนในรูปรวมรุ่นด้วยกระดาษเจาะช่อง เลื่อนทีละนิดจนทั่วรูปแล้วถามทุกครั้งว่าใช่เพื่อนไหม เจอแน่ แต่ช้ามาก</p>
+<p class="pic">หาเพื่อนในรูปถ่ายรวมรุ่นด้วยกระดาษเจาะช่อง เลื่อนทีละนิดจนทั่วรูปแล้วถามทุกครั้งว่าใช่เพื่อนไหม วิธีนี้เจอแน่ แต่ช้ามาก</p>
 
 <p class="lead">หน้าต่างเยอะ และหน้าต่างติดกันซ้อนกันเกือบหมด แต่คำนวณใหม่ทุกรอบ</p>
 
@@ -936,7 +936,7 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 
 <div class="formula"><b>เขียนเป็นสูตร</b>
 <div class="eq">\[\text{output} = S \times S \times (5 + K) \times B\]</div>
-<p class="say">จำนวนช่อง × ค่าต่อกรอบ × จำนวนกรอบต่อช่อง สไลด์เขียน<mark class="src" data-p="41" title="S*S*(5+K)*B">S·S·(5+K)·B</mark></p>
+<p class="say">อ่านว่า จำนวนช่อง × ค่าต่อกรอบ × จำนวนกรอบต่อช่อง หรือเขียนสั้นๆ ว่า<mark class="src" data-p="41" title="S*S*(5+K)*B">S·S·(5+K)·B</mark></p>
 </div>
 
 <figure class="viz"><img src="../assets/viz/l9-yolo.svg" alt="YOLO output tensor และ 3 scale"></figure>
@@ -949,7 +949,7 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <tr><td>ต่อ cell 85 × 3</td><td>255</td></tr>
 <tr><td>ทั้งภาพ 13 × 13 × 255</td><td>43,095 ค่า · 507 กรอบ</td></tr>
 </table>
-<p>ตัวอย่าง grid 5×5 ข้างบน 5 × 5 × (5 + 3) × 1 = 200</p>
+<p>ส่วน grid 5×5 ที่มี 3 class และ 1 กรอบต่อช่อง ได้ 5 × 5 × (5 + 3) × 1 = 200</p>
 </div>
 
 <p class="trap">K คือจำนวน class ไม่ใช่จำนวน anchor · ต่อกรอบมี 5 + K ไม่ใช่ 4 + K</p>
@@ -1055,7 +1055,7 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <img src="../assets/slides/dl9-p47.png" alt="Lecture 9 หน้า 47: YOLOv3 Architecture: Darknet-53" loading="lazy">
 <figcaption>Lecture 9 หน้า 47 — YOLOv3 Architecture: Darknet-53</figcaption>
 </figure>
-<p>จุดตรวจทั้งสามอยู่ที่ layer 84, 94 และ 106 ตรงกับ stride 32, 16, 8 ระหว่าง scale มีการ upsampling แล้ว concatenate กับ feature map ที่ละเอียดกว่าจาก layer 61 และ 36 grid ละเอียดได้ทั้งความหมายจากชั้นลึกและตำแหน่งจากชั้นตื้น แหล่งอื่นหลายแห่งนับจุดแรกเป็น layer 82 ถ้าข้อสอบถามให้ยึดตัวเลขในรูปนี้</p>
+<p>YOLOv3 ทายที่ layer 84, 94 และ 106 ตรงกับ stride 32, 16 และ 8 ระหว่างแต่ละ scale มีการ upsampling แล้ว concatenate กับ feature map ที่ละเอียดกว่าจาก layer 61 และ 36 grid ละเอียดเลยได้ทั้งความหมายจากชั้นลึกและตำแหน่งจากชั้นตื้น ระวังว่าแหล่งอื่นหลายแห่งนับจุดแรกเป็น layer 82 ถ้าข้อสอบถาม ให้ยึดตัวเลข 84, 94, 106 ของอาจารย์</p>
 
 <table>
 <tr><th>สรุป YOLOv3 ปี 2018</th><th></th></tr>
@@ -1122,7 +1122,7 @@ model.compile(loss=["sparse_categorical_crossentropy", "mse"],
 <img src="../assets/slides/dl9-p52.png" alt="Lecture 9 หน้า 52: From YOLOv3 to Modern YOLO" loading="lazy">
 <figcaption>Lecture 9 หน้า 52 — From YOLOv3 to Modern YOLO</figcaption>
 </figure>
-<p>ตารางเทียบ YOLOv3 กับ detector รุ่นใหม่ สี่แถวแรกเหมือนกัน สิ่งที่เปลี่ยนคือ anchor box ที่รุ่นใหม่ใช้ Not always และ NMS ที่ Common, but not universal</p>
+<p>เมื่อเทียบ YOLOv3 กับ detector รุ่นใหม่ หัวข้อส่วนใหญ่ยังเหมือนกัน สิ่งที่เปลี่ยนมีสองข้อ คือ anchor box ที่รุ่นใหม่ใช้แบบ Not always และ NMS ที่ใช้แบบ Common, but not universal</p>
 
 <p>detection ไม่จำเป็นต้องใช้ CNN อย่างเดียว DETR ปี 2020 มองโจทย์เป็น set prediction ทายเซตของวัตถุทั้งหมดในครั้งเดียว ใช้ object query หนึ่งตัวต่อวัตถุหนึ่งชิ้น แต่ละ query ทาย class และกรอบ และใช้ attention จับความสัมพันธ์ทั่วภาพ DETR ดั้งเดิมไม่ต้องมี anchor และไม่ต้องใช้ NMS เพราะแต่ละ query จับคู่กับวัตถุคนละชิ้นอยู่แล้ว detector แบบ CNN ยังสำคัญมากเมื่อต้องการความเร็ว รุ่นต่อมาคือ RT-DETR ที่ออกแบบให้ทำงาน real-time</p>
 
