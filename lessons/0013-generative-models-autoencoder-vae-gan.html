@@ -22,29 +22,23 @@
 
 <p class="kicker">Lecture 13 — Part 5.1 Generative Models</p>
 <h1>Generative Models: Autoencoder, VAE และ GAN</h1>
-<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · ตัวอักษรขีดเส้นประแตะแล้วเห็นความหมาย · รูปสไลด์กดเพื่อขยาย</p>
+<p class="readmeta">อ่านประมาณ 30 นาที · ข้อความ<mark class="src" title="highlighted slide text">ไฮไลต์</mark>คือคำแปลของถ้อยคำที่อาจารย์ทำสีบนสไลด์ แตะหรือชี้เพื่อดูภาษาอังกฤษต้นฉบับ · ตัวอักษรขีดเส้นประแตะแล้วเห็นความหมาย · รูปสไลด์กดเพื่อขยาย · กล่องโค้ดกดเพื่อกาง</p>
 
 <p class="lead">บทก่อนๆ สอนโมเดลที่ตอบคำถาม บทนี้สอนโมเดลที่สร้างของใหม่</p>
 
+<p>บทนี้ติดตามการสร้างเครื่องวาดรูป ที่วาดรูปใหม่ได้เองโดยไม่ลอกรูปเดิม เครื่องแรกย่อรูปแล้วขยายกลับได้แต่วาดรูปใหม่ไม่ดี เครื่องที่สองวาดได้แต่เบลอ เครื่องที่สามให้ช่างปลอมแข่งกับตำรวจจนรูปคม ทุกการ์ดเริ่มด้วยปัญหา และจบด้วยปัญหาที่การ์ดถัดไปแก้ โค้ดเต็มอยู่ในกล่องที่กดกางได้</p>
+
 <p>ตัวอย่างของใหม่ เช่นรูปเสื้อที่ไม่เคยมีใน dataset หรือหน้าคนที่ไม่มีตัวตนจริง เครื่องมือทั้งสามแบบในบทนี้ใช้ CNN จาก Lesson 7 ของใหม่มีแค่สองอย่าง คือ layer ที่ขยายรูปกลับชื่อ Conv2DTranspose และวิธีตั้ง loss ให้โมเดลยอมสร้างของที่ไม่มีคำตอบตายตัว</p>
-
-<div class="arc"><b>ตอน 1</b><span>generative model คืออะไร และ latent space คืออะไร</span><b>ตอน 2</b><span>autoencoder ย่อแล้วขยายกลับได้ แต่สร้างของใหม่ไม่ดี</span><b>ตอน 3</b><span>VAE แก้ด้วยการย่อเป็นก้อนแทนจุด</span><b>ตอน 4–5</b><span>GAN ให้สองโมเดลแข่งกัน ได้รูปคมแต่ฝึกยาก</span></div>
-
-<table class="map">
-<tr><th></th><th>Autoencoder</th><th>VAE</th><th>GAN</th></tr>
-<tr><td>ภาพในหัว</td><td>ย่อรูปเหลือ 2 ตัวเลข แล้วขยายกลับ</td><td>ย่อเป็นก้อน μ, σ แทนจุด แล้วสุ่มจุดในก้อน</td><td>ช่างปลอมแบงก์ แข่งกับตำรวจตรวจแบงก์</td></tr>
-<tr><td>loss</td><td>reconstruction</td><td>reconstruction + KL</td><td>binary cross-entropy สองจังหวะ</td></tr>
-<tr><td>สร้างรูปใหม่ได้ดีไหม</td><td>ไม่ดี latent space มีช่องโหว่</td><td>ได้ latent ต่อเนื่อง แต่รูปเบลอกว่า</td><td>รูปคมสมจริง แต่ฝึกยาก</td></tr>
-<tr><td>อ่านที่</td><td><a href="#s2">ตอน 2</a></td><td><a href="#s3">ตอน 3</a></td><td><a href="#s4">ตอน 4</a>, <a href="#s5">ตอน 5</a></td></tr>
-</table>
 
 <!-- ===================================================== -->
 <h2 id="s1">1. Generative model คืออะไร</h2>
 
-<div class="arc"><b>ปัญหา</b><span>โมเดลที่ป้อนเหมือนเดิมแล้วได้ผลเดิมทุกครั้งเป็นแค่เครื่องจำ ไม่ใช่เครื่องสร้าง</span><b>ทางแก้ในตอนนี้</b><span>ป้อน noise สุ่มเข้าไป และเรียนรูปแบบสำคัญไว้ใน latent space</span></div>
+<p>โมเดลที่ป้อนเหมือนเดิมแล้วได้ผลเดิมทุกครั้งเป็นแค่เครื่องจำ ตอนนี้ดูว่าเครื่องวาดรูปต้องมีอะไร</p>
 
 <section class="card">
-<h3 id="s1-def"><small>1.1</small>สร้างของที่ยังไม่เคยมี</h3>
+<h3 id="s1-def"><small>ขั้นที่ 1</small>สร้างของที่ยังไม่เคยมี</h3>
+
+<p class="problem">โมเดลที่ป้อนเหมือนเดิมแล้วได้ผลเดิมทุกครั้ง สร้างของใหม่ไม่ได้</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>generative model</dfn>โมเดลที่สร้างข้อมูลใหม่คล้าย training data</span><span><dfn>probabilistic</dfn>ผลมีความสุ่ม ป้อนเหมือนเดิมได้ผลต่างกัน</span></div>
 
@@ -61,10 +55,14 @@
 <p>กระบวนการมีสองขั้น ขั้น training โมเดลดูรูปม้าจริงจำนวนมาก รูปหนึ่งรูปคือ observation หนึ่งตัว และแต่ละพิกเซลคือค่า RGB เช่น 136, 141, 78 ขั้น sampling โมเดลรับ random noise แล้วสร้างรูปม้ารูปใหม่</p>
 
 <p class="trap">generative ไม่ได้หมายถึงโมเดลใหญ่หรือโมเดลภาษา ต้องมีสองข้อ คือผลออกมาเป็นข้อมูลชนิดเดียวกับ training data และสุ่มได้หลายแบบ โมเดลจำแนกรูปที่ให้ผล แมว 0.9 ทุกครั้งไม่ใช่ generative</p>
+
+<p class="bridge">รู้แล้วว่าต้องสุ่มได้ แต่จะสุ่มอะไร รูปหนึ่งมีพิกเซลเป็นพันค่า</p>
 </section>
 
 <section class="card">
-<h3 id="s1-latent"><small>1.2</small>Latent space: เก็บแค่ส่วนที่สำคัญ</h3>
+<h3 id="s1-latent"><small>ขั้นที่ 2</small>Latent space: เก็บแค่ส่วนที่สำคัญ</h3>
+
+<p class="problem">รูปหนึ่งมีพิกเซลเป็นพันค่า สุ่มทีละพิกเซลไม่ได้รูป</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>latent representation</dfn>ตัวเลขไม่กี่ตัวที่ใช้สร้างข้อมูลเดิมกลับได้</span><span><dfn>latent space</dfn>พื้นที่ของตัวเลขเหล่านั้น</span></div>
 
@@ -106,15 +104,19 @@
 <figcaption>Lecture13 หน้า 19 — Agenda (ครึ่งหลัง: GANs, DCGANs)</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">ต้องมีเครื่องที่หาตัวเลขไม่กี่ตัวนั้นเองจากรูป โดยไม่ต้องมี label</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s2">2. Autoencoder: ย่อแล้วขยายกลับ</h2>
 
-<div class="arc"><b>ปัญหา</b><span>อยากให้โมเดลเรียนส่วนสำคัญของรูปเองโดยไม่ต้องมี label</span><b>ทางแก้ในตอนนี้</b><span>บีบรูปผ่านคอขวด แล้วให้สร้างรูปเดิมกลับ</span><b>ปัญหาที่เหลือ</b><span>latent space มีช่องว่าง สุ่มจุดแล้วได้รูปพัง ตอน 3 แก้</span></div>
+<p>เครื่องแรกคือ autoencoder บีบรูปผ่านคอขวดแล้วสร้างรูปเดิมกลับ</p>
 
 <section class="card">
-<h3 id="s2-idea"><small>2.1</small>Encoder, latent และ decoder</h3>
+<h3 id="s2-idea"><small>ขั้นที่ 3</small>Encoder, latent และ decoder</h3>
+
+<p class="problem">อยากให้โมเดลหาส่วนสำคัญของรูปเองโดยไม่มี label</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>encoder</dfn>บีบ input เป็น latent</span><span><dfn>decoder</dfn>สร้าง input กลับจาก latent</span><span><dfn>self-supervised</dfn>ใช้ข้อมูลตัวเองเป็นเฉลย</span></div>
 
@@ -142,10 +144,14 @@
 <p>autoencoder ที่เล็กที่สุดในสไลด์มี input 3 ตัว x₁, x₂, x₃ hidden layer 2 unit เป็นคอขวด และ output 3 ตัวที่พยายามให้เท่ากับ input หลักเดียวกับรูปขนาดใหญ่</p>
 
 <p class="trap">output ของ autoencoder ใกล้เคียง input ไม่ใช่เท่ากันทุกพิกเซล ถ้าคอขวดใหญ่เท่า input โมเดลจะลอกพิกเซลตรงๆ ได้ loss ต่ำ แต่ไม่ได้เรียน feature อะไรเลย</p>
+
+<p class="bridge">เข้าใจแนวคิดแล้ว ต่อไปดูว่า encoder ย่อรูปทีละชั้นอย่างไร</p>
 </section>
 
 <section class="card">
-<h3 id="s2-enc"><small>2.2</small>Encoder ในโค้ด Fashion MNIST</h3>
+<h3 id="s2-enc"><small>ขั้นที่ 4</small>Encoder ในโค้ด Fashion MNIST</h3>
+
+<p class="problem">ย่อรูป 784 ค่าให้เหลือ 2 ค่าทีละชั้นได้อย่างไร</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Fashion MNIST</dfn>รูปเสื้อผ้าขาวดำ 28×28 สิบประเภท</span></div>
 
@@ -176,10 +182,14 @@
 <p>จุดดำแต่ละจุดคือรูป test หนึ่งรูปหลังผ่าน encoder สไลด์ยกตัวอย่างกางเกงหนึ่งรูปที่ encode ได้ [6.3, −0.9] decode กลับได้กางเกงที่ขอบเบลอกว่าต้นฉบับเล็กน้อย เพราะข้อมูล 784 ค่าถูกบีบผ่าน 2 ค่า</p>
 
 <p>ตัวเลขสองตัวนี้ไม่ได้มีความหมายที่ตั้งชื่อได้ เช่นความยาวหรือสี โมเดลเลือกเองว่าจะใช้แกนแต่ละแกนเก็บอะไร</p>
+
+<p class="bridge">ย่อได้แล้ว แต่ต้องขยาย 2 ค่ากลับเป็นรูป ซึ่ง Conv2D ทำไม่ได้เพราะมันย่ออย่างเดียว</p>
 </section>
 
 <section class="card">
-<h3 id="s2-dec"><small>2.3</small>Decoder และ Conv2DTranspose: คลี่กลับทีละขั้น</h3>
+<h3 id="s2-dec"><small>ขั้นที่ 5</small>Decoder และ Conv2DTranspose: คลี่กลับทีละขั้น</h3>
+
+<p class="problem">Conv2D ย่อรูปได้อย่างเดียว ต้องมี layer ที่ขยายรูปกลับ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>Conv2DTranspose</dfn>layer ที่ขยายรูปด้วยการแทรกศูนย์แล้วทำ convolution</span><span><dfn>Reshape</dfn>เปลี่ยนรูปร่าง vector กลับเป็นตาราง</span></div>
 
@@ -218,10 +228,14 @@
 <details class="check"><summary>Conv2DTranspose(16, 3, strides=2, padding="same") รับ input (10, 10, 8) จะได้ shape และ parameter เท่าใด</summary>
 <p>shape (20, 20, 16) เพราะ 10 × 2 = 20 และ channel เท่ากับจำนวน filter parameter = (3·3·8 + 1)·16 = 73·16 = 1,168</p>
 </details>
+
+<p class="bridge">ย่อแล้วขยายกลับได้ครบแล้ว ต่อไปดูว่า latent ที่ได้หน้าตาเป็นอย่างไร</p>
 </section>
 
 <section class="card">
-<h3 id="s2-space"><small>2.4</small>latent space ที่ได้: จัดกลุ่มเป็น แต่มีช่องว่าง</h3>
+<h3 id="s2-space"><small>ขั้นที่ 6</small>latent space ที่ได้: จัดกลุ่มเป็น แต่มีช่องว่าง</h3>
+
+<p class="problem">latent 2 ค่าที่ได้ จัดรูปไว้อย่างไร</p>
 
 <p class="lead">autoencoder จัดกลุ่มเสื้อผ้าได้เองทั้งที่ไม่เคยเห็น label แต่การจัดแบบนี้ยังไม่เหมาะกับการสร้างรูปใหม่</p>
 
@@ -230,10 +244,14 @@
 <figcaption>Lecture13 หน้า 10 — Analysis of Fashion MNIST: จุดใน latent space ระบายสีตาม label และรูปที่ decode จากแต่ละตำแหน่ง</figcaption>
 </figure>
 <p>ระบายสีจุดตาม label ทีหลัง ของที่หน้าตาคล้ายกันอยู่ใกล้กัน เช่นรองเท้าแตะ รองเท้าผ้าใบ และบูทอยู่ด้วยกัน เสื้อหลายแบบอยู่อีกกลุ่ม แต่แกนไม่สมมาตร แกนนอนยืดจากราว −10 ถึง 7.5 บางกลุ่มกระจายกว้าง บางกลุ่มอัดในพื้นที่เล็ก และมีช่องว่างระหว่างกลุ่ม</p>
+
+<p class="bridge">จัดกลุ่มได้ แต่มีช่องว่างระหว่างกลุ่ม ถ้าสุ่มจุดไปตกตรงนั้นจะเป็นอย่างไร</p>
 </section>
 
 <section class="card">
-<h3 id="s2-problem"><small>2.5</small>ปัญหา: สุ่มจุดแล้วไม่ได้รูป</h3>
+<h3 id="s2-problem"><small>ขั้นที่ 7</small>ปัญหา: สุ่มจุดแล้วไม่ได้รูป</h3>
+
+<p class="problem">สุ่มจุดใน latent แล้ว decode ออกมาไม่เป็นเสื้อผ้า</p>
 
 <p class="pic">แผนที่เมืองที่บ้านเรือนกระจุกอยู่ไม่กี่ย่าน ระหว่างย่านเป็นทุ่งโล่ง ถ้าปักหมุดสุ่มบนแผนที่ โอกาสสูงที่หมุดจะตกกลางทุ่งซึ่งไม่มีบ้าน</p>
 
@@ -252,17 +270,21 @@
 <p>รากของทุกข้อคือ autoencoder <mark class="src" data-p="11" title="is not forced to ensure that the space is continuous">ไม่ได้ถูกบังคับให้ latent space ต่อเนื่อง</mark></p>
 
 <p class="trap">autoencoder reconstruct ได้ชัด แต่ reconstruct ได้กับสร้างของใหม่ได้เป็นคนละเรื่อง ถ้าข้อสอบถามว่าปัญหาของ autoencoder คืออะไร คำตอบคือ latent space ไม่ต่อเนื่องและไม่มีการแจกแจงที่นิยามไว้ ไม่ใช่ reconstruct ไม่ได้</p>
+
+<p class="bridge">ต้องบังคับให้ latent ต่อเนื่อง ไม่มีช่องว่าง และอยู่รอบจุดที่รู้ว่าจะสุ่มตรงไหน</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s3">3. Variational Autoencoder หรือ VAE</h2>
 
-<div class="arc"><b>ปัญหา</b><span>latent ของ autoencoder เป็นจุดกระจัดกระจายที่มีช่องว่าง</span><b>ทางแก้ในตอนนี้</b><span>encode เป็นก้อนแทนจุด แล้วใช้ KL ดึงทุกก้อนมาซ้อนกันรอบ 0</span></div>
+<p>เครื่องที่สองคือ VAE แก้ช่องว่างใน latent ด้วยการย่อเป็นก้อนแทนจุด</p>
 
 <p class="legend">สีในสมการของตอนนี้: <span class="k-w">สีฟ้า</span> คือค่าสุ่ม ε · <span class="k-p">สีส้ม</span> คือค่าที่ encoder คำนวณออกมา μ และ log σ²</p>
 
 <section class="card">
-<h3 id="s3-dist"><small>3.1</small>encode เป็นการแจกแจง ไม่ใช่จุด</h3>
+<h3 id="s3-dist"><small>ขั้นที่ 8</small>encode เป็นการแจกแจง ไม่ใช่จุด</h3>
+
+<p class="problem">latent ของ autoencoder เป็นจุดเดี่ยว มีช่องว่างระหว่างจุด</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>μ</dfn>จุดกลางของก้อน</span><span><dfn>σ</dfn>standard deviation ความกว้างของก้อน</span><span><dfn>ε</dfn>ตัวเลขสุ่มจาก normal มาตรฐาน</span></div>
 
@@ -299,10 +321,14 @@
 </div>
 
 <p class="trap">สไลด์เขียนว่า encoder ให้ mean μ และ variance σ² แต่สูตร z ใช้ σ ซึ่งเป็น standard deviation ถ้าโจทย์ให้ variance 0.04 ต้องถอดรากเป็น 0.2 ก่อนคูณ ε</p>
+
+<p class="bridge">ต้องสุ่มจุดจากก้อน แต่ backprop ผ่านการสุ่มไม่ได้ และ σ ต้องเป็นบวกเสมอ</p>
 </section>
 
 <section class="card">
-<h3 id="s3-sampling"><small>3.2</small>Sampling layer และ log variance</h3>
+<h3 id="s3-sampling"><small>ขั้นที่ 9</small>Sampling layer และ log variance</h3>
+
+<p class="problem">สุ่มจุดจากก้อนแล้ว gradient ไหลผ่านไม่ได้ และ Dense อาจให้ σ ติดลบ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>log variance</dfn>ลอการิทึมของ σ² ค่าติดลบได้</span><span><dfn>reparameterization trick</dfn>แยกความสุ่มออกเป็น ε ให้ gradient ผ่านได้</span></div>
 
@@ -336,6 +362,17 @@
 <img src="../assets/slides/dl13-p13.png" alt="Lecture13 หน้า 13: Sampling Layer: คลาส Sampling ที่คืนค่า z_mean + exp(0.5 · z_log_var) · epsilon" loading="lazy">
 <figcaption>Lecture13 หน้า 13 — Sampling Layer: คลาส Sampling ที่คืนค่า z_mean + exp(0.5 · z_log_var) · epsilon</figcaption>
 </figure>
+
+<figure class="viz"><img src="../assets/viz/l13-reparam.svg" alt="z = mu + sigma * epsilon โดย gradient ไหลผ่าน mu และ sigma"></figure>
+<p>การสุ่มอยู่ที่ ε ซึ่งมาจากนอกโมเดล ส่วน μ และ σ ยังเป็นการคูณและบวกธรรมดา backpropagation หา gradient เทียบกับ μ และ σ ได้ แล้วส่งกลับไปปรับ weight ของ encoder ถ้าสุ่ม z จาก N(μ, σ²) ตรงๆ การสุ่มจะขวางทาง gradient</p>
+
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ Sampling layer รับ z_mean กับ z_log_var</b><code>class Sampling(layers.Layer):
+    def call(self, inputs):
+        z_mean, z_log_var = inputs</code></div>
+
+<p class="trap">โค้ดใช้ exp(0.5 * z_log_var) ไม่ใช่ exp(z_log_var) ถ้าลืม 0.5 จะได้ σ² แทน σ และ Sampling layer ไม่มี weight ที่เรียนได้ parameter ใน summary เป็น 0</p>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <p>สไลด์หน้า 13 เขียน Sampling layer เป็นโค้ดนี้</p>
 
 <pre><code>class Sampling(layers.Layer):
@@ -352,15 +389,15 @@
 <tr><td><code>keras.random.normal(...)</code></td><td>สุ่ม ε จาก N(0, 1) ทุกตัวในทุกมิติ</td></tr>
 <tr><td><code>ops.exp(0.5 * z_log_var)</code></td><td>แปลง log σ² เป็น σ ก่อนคูณ ε</td></tr>
 </table>
+</details>
 
-<figure class="viz"><img src="../assets/viz/l13-reparam.svg" alt="z = mu + sigma * epsilon โดย gradient ไหลผ่าน mu และ sigma"></figure>
-<p>การสุ่มอยู่ที่ ε ซึ่งมาจากนอกโมเดล ส่วน μ และ σ ยังเป็นการคูณและบวกธรรมดา backpropagation หา gradient เทียบกับ μ และ σ ได้ แล้วส่งกลับไปปรับ weight ของ encoder ถ้าสุ่ม z จาก N(μ, σ²) ตรงๆ การสุ่มจะขวางทาง gradient</p>
-
-<p class="trap">โค้ดใช้ exp(0.5 * z_log_var) ไม่ใช่ exp(z_log_var) ถ้าลืม 0.5 จะได้ σ² แทน σ และ Sampling layer ไม่มี weight ที่เรียนได้ parameter ใน summary เป็น 0</p>
+<p class="bridge">สุ่มได้แล้ว ต่อไปประกอบ encoder กับ decoder เป็น VAE ทั้งตัว</p>
 </section>
 
 <section class="card">
-<h3 id="s3-model"><small>3.3</small>VAE ในโค้ด</h3>
+<h3 id="s3-model"><small>ขั้นที่ 10</small>VAE ในโค้ด</h3>
+
+<p class="problem">encoder ของ VAE ต้องให้ทั้งจุดกลางและความกว้าง ต่างจาก autoencoder</p>
 
 <p class="lead">encoder ของ VAE เหมือน autoencoder จนถึง Flatten แล้วแยกเป็นสองหัว z_mean กับ z_log_var</p>
 
@@ -383,10 +420,14 @@
 <p>decoder เหมือนของ autoencoder ต่างแค่ชั้นสุดท้ายใช้ Conv2DTranspose(1, 3, sigmoid) ที่ stride 1 แทน Conv2D parameter ยังเป็น 289 รวม 65,089 เท่าเดิม</p>
 
 <p class="trap">z_mean และ z_log_var เป็น Dense สองตัวแยกกันที่รับ input จาก layer เดียวกัน parameter เท่ากัน 34 และ 34 ไม่ใช่ Dense(4) ตัวเดียว และ z_log_var ไม่มี activation เพราะต้องให้ค่าติดลบได้</p>
+
+<p class="bridge">ประกอบโมเดลได้แล้ว แต่ถ้าใช้ loss แค่สร้างรูปเดิมกลับ ก้อนจะหดเป็นจุดและแยกห่างกันเหมือนเดิม</p>
 </section>
 
 <section class="card">
-<h3 id="s3-loss"><small>3.4</small>Loss: reconstruction + KL divergence</h3>
+<h3 id="s3-loss"><small>ขั้นที่ 11</small>Loss: reconstruction + KL divergence</h3>
+
+<p class="problem">loss สร้างรูปเดิมกลับอย่างเดียว ไม่บังคับให้ก้อนซ้อนกัน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>reconstruction loss</dfn>วัดว่าสร้างรูปเดิมกลับได้แค่ไหน</span><span><dfn>KL divergence</dfn>วัดว่าการแจกแจงสองแบบต่างกันแค่ไหน</span></div>
 
@@ -428,6 +469,15 @@
 </figure>
 <p>การ train เขียนเป็นคลาส<mark class="src" data-p="16" title="Custom VAE Model">VAE ที่ override train_step</mark> เพราะ loss ไม่ได้เทียบ output กับ label ตามปกติ ขั้น <mark class="src" data-p="16" title="Train">train</mark> ใช้ MNIST ทั้ง train และ test รวม 70,000 รูป หาร 255 ให้พิกเซลอยู่ใน 0–1 แล้ว vae.fit(mnist_digits, epochs=30, batch_size=128) ไม่มี label เพราะ VAE เป็น self-supervised</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ KL divergence ในโค้ด</b><code>kl_loss = -0.5 * (1 + z_log_var - ops.square(z_mean) - ops.exp(z_log_var))</code></div>
+
+<p class="trap">KL ต่ำสุดที่ σ = 1 ไม่ใช่ σ = 0 ถ้าตอบ 0 คือเข้าใจว่า KL ทำให้ทุกอย่างหดเป็นจุด ซึ่งตรงข้ามกับความจริง σ = 0 จะทำให้ VAE กลับเป็น autoencoder ธรรมดา และ −log σ² พุ่งเป็นอนันต์</p>
+
+<details class="check"><summary>latent 2 มิติ มิติแรก μ = 1, σ = 1 มิติที่สอง μ = 0, σ = 1 latent loss รวมเท่าใด</summary>
+<p>มิติแรก ½(1 + 1 − 1 − 0) = 0.5 มิติที่สอง ½(1 + 0 − 1 − 0) = 0 รวม 0.5</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>reconstruction_loss = ops.mean(ops.sum(
     keras.losses.binary_crossentropy(data, reconstruction), axis=(1, 2)))
 kl_loss = -0.5 * (1 + z_log_var - ops.square(z_mean) - ops.exp(z_log_var))
@@ -440,16 +490,15 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <tr><td><code>sum(kl_loss, axis=1)</code></td><td>รวมทุกมิติของ latent (Σ ในสูตร) แล้ว mean ข้าม batch</td></tr>
 <tr><td><code>tape.gradient(total_loss, self.trainable_weights)</code></td><td>หา gradient ของ loss รวมเทียบ weight ทั้ง encoder และ decoder แล้วให้ optimizer อัปเดต</td></tr>
 </table>
-
-<p class="trap">KL ต่ำสุดที่ σ = 1 ไม่ใช่ σ = 0 ถ้าตอบ 0 คือเข้าใจว่า KL ทำให้ทุกอย่างหดเป็นจุด ซึ่งตรงข้ามกับความจริง σ = 0 จะทำให้ VAE กลับเป็น autoencoder ธรรมดา และ −log σ² พุ่งเป็นอนันต์</p>
-
-<details class="check"><summary>latent 2 มิติ มิติแรก μ = 1, σ = 1 มิติที่สอง μ = 0, σ = 1 latent loss รวมเท่าใด</summary>
-<p>มิติแรก ½(1 + 1 − 1 − 0) = 0.5 มิติที่สอง ½(1 + 0 − 1 − 0) = 0 รวม 0.5</p>
 </details>
+
+<p class="bridge">มีสอง loss แล้ว แต่ต้องตัดสินว่าจะให้น้ำหนักฝั่งไหนมากกว่า</p>
 </section>
 
 <section class="card">
-<h3 id="s3-beta"><small>3.5</small>β-VAE: ชั่งน้ำหนักสอง loss</h3>
+<h3 id="s3-beta"><small>ขั้นที่ 12</small>β-VAE: ชั่งน้ำหนักสอง loss</h3>
+
+<p class="problem">reconstruction กับ KL ดึงคนละทาง ให้น้ำหนักเท่าไรดี</p>
 
 <p class="lead">น้ำหนักของสอง loss เปลี่ยนหน้าตาของรูปที่สร้างได้ทั้งตาราง</p>
 
@@ -466,10 +515,14 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <figcaption>Lecture13 หน้า 17 — Results: total_loss = 0.9·reconstruction + 0.1·kl เทียบกับ 0.1·reconstruction + 0.9·kl</figcaption>
 </figure>
 <p>ทั้งสองตารางคือตัวเลขที่ decoder สร้างจากจุดที่เรียงเป็นตารางใน latent space ฝั่ง 0.9·reconstruction + 0.1·kl ตัวเลขคมกว่าและมีหลายแบบ ฝั่ง 0.1·reconstruction + 0.9·kl ตัวเลขเบลอกว่าและหลายแถวกลายเป็นแบบเดียวกัน</p>
+
+<p class="bridge">VAE ครบแล้ว ลองเทียบกับ autoencoder ว่าดีขึ้นจริงไหม</p>
 </section>
 
 <section class="card">
-<h3 id="s3-compare"><small>3.6</small>Autoencoder เทียบ VAE</h3>
+<h3 id="s3-compare"><small>ขั้นที่ 13</small>Autoencoder เทียบ VAE</h3>
+
+<p class="problem">VAE ดีกว่า autoencoder จริงไหม</p>
 
 <p class="lead">VAE สุ่มจาก normal มาตรฐานแล้วได้รูปที่ใช้ได้ และเลื่อนจุดนิดเดียวรูปก็เปลี่ยนนิดเดียว</p>
 
@@ -498,15 +551,19 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <figcaption>Lecture13 หน้า 15 — Cost Function: reconstruction loss, latent loss (KL), β-VAE</figcaption>
 </figure>
 </div></details>
+
+<p class="bridge">VAE สุ่มได้รูปที่ใช้ได้ แต่รูปเบลอกว่า</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s4">4. GAN: ช่างปลอมแข่งกับคนตรวจ</h2>
 
-<div class="arc"><b>ปัญหา</b><span>รูปจาก VAE เบลอ</span><b>ทางแก้ในตอนนี้</b><span>ให้ generator สร้างรูปหลอก discriminator ทั้งสองแข่งกันจนรูปคมสมจริง</span></div>
+<p>เครื่องที่สามคือ GAN ให้สอง network แข่งกันจนรูปคมสมจริง ตัวอย่างหน้าดาราอยู่ในกล่องพับท้ายการ์ดวงจรฝึก</p>
 
 <section class="card">
-<h3 id="s4-idea"><small>4.1</small>สอง network ที่แข่งกัน</h3>
+<h3 id="s4-idea"><small>ขั้นที่ 14</small>สอง network ที่แข่งกัน</h3>
+
+<p class="problem">รูปจาก VAE เบลอ</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>generator G</dfn>ช่างปลอม แปลง noise เป็นรูป</span><span><dfn>discriminator D</dfn>ตำรวจ บอกว่ารูปจริงแค่ไหน</span></div>
 
@@ -527,10 +584,14 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <figcaption>Lecture13 หน้า 20 — GANs: generator หรือ decoder กับ discriminator และ training feedback</figcaption>
 </figure>
 <p>generator รับ latent vector แบบสุ่มแล้วสร้างรูป รูปปลอมผสมกับรูปจริงแล้วส่งให้ discriminator ตัดสินว่า Real หรือ Fake ผลย้อนกลับไปเป็น feedback ให้ generator ปรับตัว generator ทำหน้าที่เดียวกับ decoder ของ VAE คือแปลง latent เป็นรูป</p>
+
+<p class="bridge">รู้บทบาทของสอง network แล้ว ต่อไปคือฝึกสองตัวที่แข่งกันอย่างไร</p>
 </section>
 
 <section class="card">
-<h3 id="s4-dcgan"><small>4.2</small>DCGAN และการฝึกสองจังหวะ</h3>
+<h3 id="s4-dcgan"><small>ขั้นที่ 15</small>DCGAN และการฝึกสองจังหวะ</h3>
+
+<p class="problem">สอง network แข่งกัน จะฝึกพร้อมกันอย่างไรไม่ให้ตีกัน</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>DCGAN</dfn>GAN ที่ใช้ convolutional layer เป็นหลัก</span><span><dfn>freeze</dfn>ล็อก weight ไม่ให้อัปเดต</span></div>
 
@@ -554,10 +615,14 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <figcaption>Lecture13 หน้า 21 — Deep Convolutional GANs: แผนภาพ discriminator training และ generator training</figcaption>
 </figure>
 <p>ฝั่ง discriminator training ข้อมูลปลอมจาก generator กับข้อมูลจริงเข้า discriminator แล้ว update จากผล binary classification ฝั่ง generator training input vector เข้า generator ได้รูปปลอม ส่งเข้า discriminator ที่ freeze แล้วนำผลไป update weight ของ generator</p>
+
+<p class="bridge">รู้จังหวะการฝึกแล้ว ต่อไปดูข้างในแต่ละตัว เริ่มจากคนตรวจ</p>
 </section>
 
 <section class="card">
-<h3 id="s4-d"><small>4.3</small>Discriminator: binary classifier รูปจริงกับรูปปลอม</h3>
+<h3 id="s4-d"><small>ขั้นที่ 16</small>Discriminator: binary classifier รูปจริงกับรูปปลอม</h3>
+
+<p class="problem">คนตรวจต้องบอกได้ว่ารูปไหนจริงรูปไหนปลอม</p>
 
 <p class="lead">รูปจริงได้ label 1 รูปปลอมได้ label 0 ใช้ binary cross-entropy</p>
 
@@ -590,10 +655,14 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 </table>
 
 <p class="trap">LeakyReLU(negative_slope=0.2) และ Dropout ไม่มี parameter discriminator ลดขนาดด้วย strides=2 ไม่ได้ใช้ MaxPooling 64 → 32 → 16 → 8 และ output เป็น Dense(1, sigmoid) ค่าเดียว</p>
+
+<p class="bridge">คนตรวจพร้อมแล้ว ต่อไปคือช่างปลอมที่ต้องสร้างรูปจาก noise</p>
 </section>
 
 <section class="card">
-<h3 id="s4-g"><small>4.4</small>Generator: ConvNet กลับหัว</h3>
+<h3 id="s4-g"><small>ขั้นที่ 17</small>Generator: ConvNet กลับหัว</h3>
+
+<p class="problem">ช่างปลอมต้องสร้างรูปจาก noise โดยไม่เคยเห็นรูปจริง</p>
 
 <p class="lead">generator ไม่เคยเห็นรูปจริงโดยตรง สิ่งที่รู้เกี่ยวกับรูปจริงมาจาก discriminator ทั้งหมด</p>
 
@@ -631,10 +700,14 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 </table>
 
 <p class="trap">generator ใหญ่กว่า discriminator เกือบ 10 เท่า 3,979,651 เทียบ 404,801 ส่วนใหญ่มาจาก Conv2DTranspose(512) generator ขยายด้วย strides=2 จาก 8 → 16 → 32 → 64 และชั้นสุดท้ายเป็น Conv2D(3) sigmoid ให้ได้ 3 channel RGB ในช่วง 0–1</p>
+
+<p class="bridge">มีครบทั้งสองตัวแล้ว เหลือเขียนวงจรฝึกให้สลับกันทีละรอบ</p>
 </section>
 
 <section class="card">
-<h3 id="s4-loop"><small>4.5</small>วงจรฝึกทั้งหมดหกขั้น</h3>
+<h3 id="s4-loop"><small>ขั้นที่ 18</small>วงจรฝึกทั้งหมดหกขั้น</h3>
+
+<p class="problem">ต้องสลับฝึก D กับ G ทุกรอบ จะเขียนเป็นขั้นอย่างไร</p>
 
 <p class="lead">ขั้น 1–4 ฝึก D ขั้น 5–6 ฝึก G และขั้น 5 สุ่ม noise ชุดใหม่</p>
 
@@ -654,7 +727,7 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 <img src="../assets/slides/dl13-p28.png" alt="Lecture13 หน้า 28: End-to-End Adversarial Network: 6 ขั้นต่อ epoch จากหนังสือ Deep Learning Illustrated" loading="lazy">
 <figcaption>Lecture13 หน้า 28 — End-to-End Adversarial Network: 6 ขั้นต่อ epoch จากหนังสือ Deep Learning Illustrated</figcaption>
 </figure>
-<p>ขั้น 1–4 คือจังหวะ ① ขั้น 5–6 คือจังหวะ ② ในรูปสองจังหวะของการ์ด 4.2</p>
+<p>ขั้น 1–4 คือจังหวะ ① ขั้น 5–6 คือจังหวะ ② ในรูปสองจังหวะของขั้นที่ 15</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl13-p29.png" alt="Lecture13 หน้า 29: คลาส GAN: compile ที่รับสอง optimizer และ train_step" loading="lazy">
@@ -662,6 +735,15 @@ total_loss = reconstruction_loss + kl_loss</code></pre>
 </figure>
 <p>สไลด์หน้า 29 เขียนวงจรนี้เป็น train_step ของคลาส GAN</p>
 
+<div class="snip"><b>ในโค้ดหน้าตาแบบนี้ ผสมรูปปลอมกับรูปจริงก่อนฝึก D</b><code>combined_images = ops.concatenate([generated_images, real_images], axis=0)</code></div>
+
+<p class="trap">ในโค้ดนี้ label กลับด้านจากขั้นที่ 16 <mark class="src" data-p="29" title="Note that in this celeb dataset, we use Keras API - dataset flow from directory API which has one directory and then labeled with ‘0’ for real images.">dataset ดาราโหลดด้วย Keras API แบบ flow from directory ที่มีโฟลเดอร์เดียว ติด label ‘0’ ให้รูปจริง</mark> ถ้าข้อสอบถามว่า misleading_labels เป็นศูนย์ทั้งหมดเพราะอะไร คำตอบคือ 0 หมายถึงจริงในโค้ดนี้ หลักการไม่เปลี่ยน label ของ G คือ label เดียวกับรูปจริงเสมอ</p>
+
+<details class="check"><summary>ถ้าแก้โค้ดให้รูปจริงได้ label 1 และรูปที่สร้างได้ 0 ตามทฤษฎีในตอน 4.3 ต้องแก้ misleading_labels อย่างไร</summary>
+<p>เปลี่ยนเป็น <code>ops.ones((batch_size, 1))</code> เพราะ generator ต้องการให้ D ตอบว่า "จริง" ซึ่งตอนนี้คือ 1</p>
+</details>
+
+<details class="code"><summary>โค้ดเต็มและคำอธิบายทีละบรรทัด</summary>
 <pre><code>generated_images = self.generator(random_latent_vectors)
 combined_images = ops.concatenate([generated_images, real_images], axis=0)
 labels = ops.concatenate([ops.ones((batch_size, 1)), ops.zeros((batch_size, 1))], axis=0)
@@ -680,18 +762,10 @@ grads = tape.gradient(g_loss, self.generator.trainable_weights)</code></pre>
 <tr><td><code>misleading_labels = zeros</code></td><td>ในโค้ดนี้ 0 แปลว่า "จริง" label ศูนย์ทั้งหมดจึงคือคำโกหกว่ารูปปลอมเป็นรูปจริง</td></tr>
 <tr><td><code>tape.gradient(g_loss, generator.trainable_weights)</code></td><td>ขั้นฝึก G หา gradient เฉพาะ weight ของ G นี่คือการ "freeze" D ในโค้ด: D อยู่ในเส้นทางคำนวณแต่ไม่ถูกอัปเดต</td></tr>
 </table>
-
-<p class="trap">ในโค้ดนี้ label กลับด้านจากการ์ด 4.3 <mark class="src" data-p="29" title="Note that in this celeb dataset, we use Keras API - dataset flow from directory API which has one directory and then labeled with ‘0’ for real images.">dataset ดาราโหลดด้วย Keras API แบบ flow from directory ที่มีโฟลเดอร์เดียว ติด label ‘0’ ให้รูปจริง</mark> ถ้าข้อสอบถามว่า misleading_labels เป็นศูนย์ทั้งหมดเพราะอะไร คำตอบคือ 0 หมายถึงจริงในโค้ดนี้ หลักการไม่เปลี่ยน label ของ G คือ label เดียวกับรูปจริงเสมอ</p>
-
-<details class="check"><summary>ถ้าแก้โค้ดให้รูปจริงได้ label 1 และรูปที่สร้างได้ 0 ตามทฤษฎีในตอน 4.3 ต้องแก้ misleading_labels อย่างไร</summary>
-<p>เปลี่ยนเป็น <code>ops.ones((batch_size, 1))</code> เพราะ generator ต้องการให้ D ตอบว่า "จริง" ซึ่งตอนนี้คือ 1</p>
 </details>
-</section>
 
-<section class="card">
-<h3 id="s4-celeba"><small>4.6</small>DCGAN กับหน้าดารา</h3>
-
-<p class="lead">GAN ค่อยๆ สร้างหน้าคนที่ดูออกได้ ต้องใช้หลาย epoch</p>
+<details class="code" id="s4-celeba"><summary>ลองกับข้อมูลจริง: DCGAN กับหน้าดารา CelebA</summary>
+<p>GAN ค่อยๆ สร้างหน้าคนที่ดูออกได้ ต้องใช้หลาย epoch</p>
 
 <figure class="thumb">
 <img src="../assets/slides/dl13-p30.png" alt="Lecture13 หน้า 30: Example on DCGAN: CelebA 64×64" loading="lazy">
@@ -711,15 +785,20 @@ grads = tape.gradient(g_loss, self.generator.trainable_weights)</code></pre>
 <figcaption>Lecture13 หน้า 22 — Discriminator Architecture</figcaption>
 </figure>
 </div></details>
+</details>
+
+<p class="bridge">GAN ฝึกได้และให้รูปคม แต่ในทางปฏิบัติพังง่าย</p>
 </section>
 
 <!-- ===================================================== -->
 <h2 id="s5">5. ความยากของ GAN การวัดผล และ VAE เทียบ GAN</h2>
 
-<div class="arc"><b>ปัญหา</b><span>GAN ฝึกยาก และ loss บอกคุณภาพไม่ได้</span><b>ตอนนี้</b><span>สี่ปัญหาที่เจอบ่อย สองตัวชี้วัด และเลือกระหว่าง VAE กับ GAN</span></div>
+<p>GAN ได้รูปคมแต่ฝึกยาก ตอนนี้ดูปัญหาที่เจอบ่อย วิธีวัดผล และเลือกระหว่าง VAE กับ GAN</p>
 
 <section class="card">
-<h3 id="s5-challenge"><small>5.1</small>ทำไม GAN ฝึกยาก</h3>
+<h3 id="s5-challenge"><small>ขั้นที่ 19</small>ทำไม GAN ฝึกยาก</h3>
+
+<p class="problem">GAN ฝึกยาก ฝั่งไหนเก่งเกินก็พัง</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>mode collapse</dfn>generator สร้างรูปไม่กี่แบบซ้ำๆ</span></div>
 
@@ -738,10 +817,14 @@ grads = tape.gradient(g_loss, self.generator.trainable_weights)</code></pre>
 <p>ช่วงหลังมี GAN อีกหลายแบบที่ปรับโครงสร้างเพื่อแก้ปัญหาเหล่านี้</p>
 
 <p class="trap">mode collapse เกิดตอน generator ชนะ ไม่ใช่ discriminator ชนะ ถ้า discriminator ชนะ ผลคือ generator ไม่พัฒนาเพราะ gradient อ่อน</p>
+
+<p class="bridge">ฝึกยากแล้ว ยังวัดผลยากอีก เพราะ loss บอกคุณภาพไม่ได้</p>
 </section>
 
 <section class="card">
-<h3 id="s5-eval"><small>5.2</small>วัดผล GAN อย่างไร</h3>
+<h3 id="s5-eval"><small>ขั้นที่ 20</small>วัดผล GAN อย่างไร</h3>
+
+<p class="problem">loss ของ GAN บอกไม่ได้ว่ารูปดีขึ้นไหม</p>
 
 <div class="terms"><b>ศัพท์ใหม่ในการ์ดนี้</b><span><dfn>FID</dfn>Fréchet inception distance ระยะห่างจากรูปจริง</span></div>
 
@@ -758,10 +841,14 @@ grads = tape.gradient(g_loss, self.generator.trainable_weights)</code></pre>
 <p>ยังไม่มีข้อตกลงว่าวิธีวัด GAN ที่ถูกต้องคืออะไร และยังเป็นหัวข้อวิจัยอยู่</p>
 
 <p class="trap">FID เป็น distance ยิ่งน้อยยิ่งใกล้รูปจริง ส่วน inception score เป็น score ยิ่งมากยิ่งดี</p>
+
+<p class="bridge">รู้จักทั้ง VAE และ GAN แล้ว เหลือคำถามว่างานไหนใช้ตัวไหน</p>
 </section>
 
 <section class="card">
-<h3 id="s5-vs"><small>5.3</small>VAE เทียบ GAN</h3>
+<h3 id="s5-vs"><small>ขั้นที่ 21</small>VAE เทียบ GAN</h3>
+
+<p class="problem">มีทั้ง VAE และ GAN จะเลือกตัวไหน</p>
 
 <p class="lead">VAE เหมาะกับการแก้ไขรูปใน latent GAN เหมาะกับรูปเดี่ยวที่สมจริง</p>
 
